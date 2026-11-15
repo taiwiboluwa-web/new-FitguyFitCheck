@@ -1,0 +1,239 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_constants.dart';
+import '../../models/user_model.dart';
+import '../../providers/app_providers.dart';
+
+class PhoneAuthScreen extends ConsumerStatefulWidget {
+  const PhoneAuthScreen({super.key});
+  @override
+  ConsumerState<PhoneAuthScreen> createState() => _PhoneAuthScreenState();
+}
+
+class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
+  final _phone = TextEditingController(text: '+234');
+  final _otp = TextEditingController();
+  String? _verificationId;
+  int? _resendToken;
+  bool _otpSent = false;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _otp.dispose();
+    super.dispose();
+  }
+
+  String _message(FirebaseAuthException e) => switch (e.code) {
+    'invalid-phone-number' => 'Enter a valid international phone number.',
+    'too-many-requests' => 'Too many attempts. Try again later.',
+    'quota-exceeded' => 'SMS quota exceeded. Try again later.',
+    'invalid-verification-code' => 'The verification code is incorrect.',
+    'session-expired' => 'The code expired. Request another code.',
+    'network-request-failed' => 'Check your internet connection.',
+    _ => e.message ?? 'Authentication failed. Please try again.',
+  };
+
+  Future<void> _sendOtp({bool resend = false}) async {
+    final phone = _phone.text.trim();
+    if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(phone)) {
+      setState(() => _error = 'Use international format, e.g. +2348012345678.');
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      await ref.read(firebaseAuthProvider).verifyPhoneNumber(
+        phoneNumber: phone,
+        timeout: const Duration(seconds: 60),
+        forceResendingToken: resend ? _resendToken : null,
+        verificationCompleted: (credential) async {
+          try {
+            await ref.read(firebaseAuthProvider).signInWithCredential(credential);
+          } on FirebaseAuthException catch (e) {
+            if (mounted) setState(() { _loading = false; _error = _message(e); });
+          }
+        },
+        verificationFailed: (e) {
+          if (mounted) setState(() { _loading = false; _error = _message(e); });
+        },
+        codeSent: (id, token) {
+          if (!mounted) return;
+          setState(() { _verificationId = id; _resendToken = token; _otpSent = true; _loading = false; });
+        },
+        codeAutoRetrievalTimeout: (id) => _verificationId = id,
+      );
+    } on FirebaseAuthException catch (e) {
+      if (mounted) setState(() { _loading = false; _error = _message(e); });
+    } catch (_) {
+      if (mounted) setState(() { _loading = false; _error = 'Could not send the code. Please retry.'; });
+    }
+  }
+
+  Future<void> _verify() async {
+    if (_verificationId == null || _otp.text.trim().length != 6) {
+      setState(() => _error = 'Enter the six-digit code.');
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      final credential = PhoneAuthProvider.credential(
+        verificationId: _verificationId!, smsCode: _otp.text.trim(),
+      );
+      await ref.read(firebaseAuthProvider).signInWithCredential(credential);
+      // AuthGate observes authStateChanges and routes to role selection or home.
+    } on FirebaseAuthException catch (e) {
+      if (mounted) setState(() { _loading = false; _error = _message(e); });
+    } catch (_) {
+      if (mounted) setState(() { _loading = false; _error = 'Verification failed. Please retry.'; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(child: Center(child: SingleChildScrollView(
+      padding: const EdgeInsets.all(26),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 28),
+        Container(
+          width: 62, height: 62,
+          decoration: BoxDecoration(color: AppConstants.primaryText, borderRadius: BorderRadius.circular(18)),
+          child: const Icon(Icons.checkroom_rounded, color: AppConstants.gold, size: 32),
+        ),
+        const SizedBox(height: 34),
+        const Text('FITCHECK', style: TextStyle(letterSpacing: 4, fontWeight: FontWeight.w900, color: AppConstants.gold)),
+        const SizedBox(height: 12),
+        const Text('Your style.\nYour perfect fit.', style: TextStyle(fontSize: 34, height: 1.2, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 12),
+        Text(_otpSent ? 'Enter the verification code sent to your phone.' : 'Discover Abuja tailors and bring your favourite styles to life.',
+          style: const TextStyle(color: Colors.black54, height: 1.6)),
+        const SizedBox(height: 32),
+        Text(_otpSent ? 'Verification code' : 'Phone number', style: const TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _otpSent ? _otp : _phone,
+          keyboardType: TextInputType.phone,
+          textAlign: _otpSent ? TextAlign.center : TextAlign.start,
+          maxLength: _otpSent ? 6 : 16,
+          inputFormatters: [FilteringTextInputFormatter.allow(_otpSent ? RegExp(r'[0-9]') : RegExp(r'[0-9+]'))],
+          style: _otpSent ? const TextStyle(fontSize: 25, letterSpacing: 12, fontWeight: FontWeight.bold) : null,
+          decoration: InputDecoration(
+            hintText: _otpSent ? '000000' : '+2348012345678',
+            prefixIcon: _otpSent ? null : const Icon(Icons.phone_android),
+            counterText: '',
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+        ],
+        const SizedBox(height: 24),
+        ElevatedButton(
+          onPressed: _loading ? null : (_otpSent ? _verify : _sendOtp),
+          child: _loading
+            ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+            : Text(_otpSent ? 'Verify & Continue' : 'Send OTP'),
+        ),
+        if (_otpSent) ...[
+          Center(child: TextButton(onPressed: _loading ? null : () => _sendOtp(resend: true), child: const Text('Resend code'))),
+          Center(child: TextButton(onPressed: _loading ? null : () => setState(() {
+            _otpSent = false; _verificationId = null; _otp.clear(); _error = null;
+          }), child: const Text('Change phone number'))),
+        ],
+        const SizedBox(height: 28),
+        const Text('By continuing, you agree to our Terms of Service and Privacy Policy.',
+          textAlign: TextAlign.center, style: TextStyle(color: Colors.black45, fontSize: 11, height: 1.5)),
+      ]),
+    ))),
+  );
+}
+
+class RoleSelectionScreen extends ConsumerStatefulWidget {
+  const RoleSelectionScreen({super.key});
+  @override
+  ConsumerState<RoleSelectionScreen> createState() => _RoleSelectionScreenState();
+}
+
+class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
+  String _role = 'customer';
+  bool _loading = false;
+
+  Future<void> _saveRole() async {
+    final user = ref.read(firebaseAuthProvider).currentUser;
+    if (user == null) return;
+    setState(() => _loading = true);
+    try {
+      final now = DateTime.now();
+      await ref.read(userRepositoryProvider).saveUser(UserModel(
+        uid: user.uid,
+        phoneNumber: user.phoneNumber ?? '',
+        role: _role,
+        createdAt: now,
+        updatedAt: now,
+      ));
+      // AuthGate reacts to the Firestore profile stream.
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save your account. Please retry.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(automaticallyImplyLeading: false),
+    body: Padding(
+      padding: const EdgeInsets.all(25),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 25),
+        const Text('How will you use FitCheck?', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        const Text('Choose the account that best describes you.', style: TextStyle(color: Colors.black54)),
+        const SizedBox(height: 35),
+        _roleCard('customer', 'I want to find a tailor', 'Discover styles, create your fit and book tailors.', Icons.shopping_bag_outlined),
+        const SizedBox(height: 18),
+        _roleCard('tailor', 'I am a tailor', 'Showcase your work and receive customer bookings.', Icons.content_cut_rounded),
+        const Spacer(),
+        ElevatedButton(
+          onPressed: _loading ? null : _saveRole,
+          child: _loading ? const CircularProgressIndicator(color: Colors.white) : const Text('Continue'),
+        ),
+        const SizedBox(height: 20),
+      ]),
+    ),
+  );
+
+  Widget _roleCard(String role, String title, String subtitle, IconData icon) {
+    final selected = _role == role;
+    return InkWell(
+      onTap: () => setState(() => _role = role),
+      borderRadius: BorderRadius.circular(18),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: selected ? AppConstants.gold.withValues(alpha: .10) : Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: selected ? AppConstants.gold : const Color(0xFFEAE7E0), width: selected ? 2 : 1),
+        ),
+        child: Row(children: [
+          Icon(icon, size: 30),
+          const SizedBox(width: 16),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text(subtitle, style: const TextStyle(color: Colors.black54, fontSize: 12)),
+          ])),
+          Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: AppConstants.gold),
+        ]),
+      ),
+    );
+  }
+}
