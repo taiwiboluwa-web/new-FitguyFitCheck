@@ -1,0 +1,59 @@
+# Firebase project setup (required once)
+
+This repository now contains the FlutterFire initialization entry point and Firestore rules, but Firebase Console resources are owned by your Google account. GitHub repository access does not grant permission to create or configure Firebase projects.
+
+## 1. Generate native Flutter platforms
+Install Flutter stable, then from this repository root run:
+
+```bash
+flutter create --platforms=android,ios --org com.bluehaven.fitcheck .
+flutter pub get
+```
+
+This generates the Android Gradle project and Xcode workspace. Keep the existing `lib/` source files.
+
+## 2. Register apps with Firebase
+1. Open https://console.firebase.google.com/ and create/select the FitCheck project.
+2. Add an Android app. Use the application ID generated in `android/app/build.gradle` (or the namespace/applicationId in the generated Gradle file).
+3. Add an iOS app using the bundle identifier in the generated Xcode project.
+4. Install FlutterFire CLI and run:
+
+```bash
+dart pub global activate flutterfire_cli
+firebase login
+flutterfire configure
+```
+
+Select both Android and iOS. FlutterFire replaces the tracked configuration template in `lib/firebase_options.dart` with real project options.
+
+## 3. Enable Phone Authentication
+Firebase Console > Build > Authentication > Get started > Sign-in method > Phone > Enable > Save.
+
+For Android, add SHA-1 and SHA-256 fingerprints from your signing key to Project settings > Your apps. For iOS, enable Push Notifications and Background Modes > Remote notifications in Xcode, configure APNs credentials in Firebase Project settings > Cloud Messaging, and verify the app's bundle ID. Firebase may use reCAPTCHA fallback where silent APNs verification is unavailable.
+
+Use Firebase Authentication test phone numbers during development. Never commit real user phone numbers or signing credentials.
+
+## 4. Create Firestore and deploy rules
+Firebase Console > Build > Firestore Database > Create database. Choose a region close to your users and keep production mode enabled.
+
+Then install Firebase CLI, select the same project and deploy:
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase use --add
+firebase deploy --only firestore:rules,firestore:indexes
+```
+
+## 5. Run
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+The app uses `users/{uid}`, `styles/{styleId}`, `tailors/{tailorId}`, `reviews/{reviewId}`, `saved_looks/{lookId}`, and `orders/{orderId}`. See README for the styles document shape.
+
+## Important production boundary
+The client intentionally cannot create orders or change payment state. Implement order creation, amount calculation, Paystack initialization, and webhook verification in a trusted Cloud Function or backend before enabling checkout. Do not put Paystack secret keys in the app.
