@@ -24,13 +24,41 @@ class _FitCheckShellState extends State<FitCheckShell> {
       borderRadius: BorderRadius.circular(25),
       child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18), child: Container(
         decoration: BoxDecoration(color: Colors.white.withValues(alpha: .88), borderRadius: BorderRadius.circular(25), border: Border.all(color: Colors.white), boxShadow: [BoxShadow(color: _ink.withValues(alpha: .1), blurRadius: 25, offset: const Offset(0, 9))]),
-        child: NavigationBar(height: 68, selectedIndex: tab, onDestinationSelected: (v) => setState(() => tab = v), backgroundColor: Colors.transparent, indicatorColor: const Color(0xFFECE2EF), destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Discover'),
-          NavigationDestination(icon: Icon(Icons.accessibility_new_rounded), label: 'Avatar'),
-          NavigationDestination(icon: Icon(Icons.checkroom_rounded), label: 'Try-on'),
-          NavigationDestination(icon: Icon(Icons.content_cut_rounded), label: 'Tailors'),
-          NavigationDestination(icon: Icon(Icons.straighten_rounded), label: 'Fit'),
-        ]),
+        child: NavigationBar(
+          height: 72,
+          selectedIndex: tab,
+          onDestinationSelected: (v) => setState(() => tab = v),
+          backgroundColor: Colors.transparent,
+          indicatorColor: const Color(0xFFECE2EF),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.explore_outlined),
+              selectedIcon: Icon(Icons.explore_rounded),
+              label: 'Discover',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.view_in_ar_outlined),
+              selectedIcon: Icon(Icons.view_in_ar_rounded),
+              label: 'My Twin',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.checkroom_outlined),
+              selectedIcon: Icon(Icons.checkroom_rounded),
+              label: 'Try-on',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.design_services_outlined),
+              selectedIcon: Icon(Icons.design_services_rounded),
+              label: 'Makers',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.straighten_outlined),
+              selectedIcon: Icon(Icons.straighten_rounded),
+              label: 'Fit profile',
+            ),
+          ],
+        ),
       )),
     )),
   );
