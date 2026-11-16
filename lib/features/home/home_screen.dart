@@ -28,6 +28,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (const bool.fromEnvironment('FITCHECK_DEMO')) {
+      return const _FitCheckDemoHome();
+    }
     final styles = ref.watch(stylesProvider);
     final profile = ref.watch(currentUserProvider).valueOrNull;
     final firstName = profile?.fullName?.trim().split(' ').first;
@@ -171,4 +174,75 @@ class StyleCard extends StatelessWidget {
     color: const Color(0xFFECE7DD),
     child: const Center(child: Icon(Icons.checkroom_outlined, size: 42, color: AppConstants.gold)),
   );
+}
+
+/// Local sample content for the Vercel preview; no Firestore reads or writes.
+class _FitCheckDemoHome extends StatefulWidget {
+  const _FitCheckDemoHome();
+  @override
+  State<_FitCheckDemoHome> createState() => _FitCheckDemoHomeState();
+}
+
+class _FitCheckDemoHomeState extends State<_FitCheckDemoHome> {
+  String category = 'All';
+  final categories = const ['All', 'Ankara', 'Native', 'Lace', 'Casual'];
+  final styles = const [
+    ['Modern Ankara Set', 'Ankara', '₦45,000'],
+    ['Classic Senator Wear', 'Native', '₦38,000'],
+    ['Elegant Lace Gown', 'Lace', '₦85,000'],
+    ['Everyday Two-Piece', 'Casual', '₦32,000'],
+  ];
+  @override
+  Widget build(BuildContext context) {
+    final visible = styles.where((s) => category == 'All' || s[1] == category).toList();
+    return Scaffold(
+      body: SafeArea(child: CustomScrollView(slivers: [
+        SliverPadding(padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+          sliver: SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('FITCHECK', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 3, color: AppConstants.gold)),
+            const SizedBox(height: 10),
+            const Text('Hello, there.', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 5),
+            const Text('Find your next perfect fit.', style: TextStyle(color: Colors.black54)),
+            const SizedBox(height: 22),
+            TextField(decoration: InputDecoration(hintText: 'Search styles, outfits...', prefixIcon: const Icon(Icons.search))),
+          ]))),
+        SliverPadding(padding: const EdgeInsets.fromLTRB(22, 24, 22, 0),
+          sliver: SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Explore categories', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, children: categories.map((c) => ChoiceChip(
+              label: Text(c), selected: category == c,
+              selectedColor: AppConstants.primaryText,
+              labelStyle: TextStyle(color: category == c ? Colors.white : AppConstants.primaryText),
+              onSelected: (_) => setState(() => category = c),
+            )).toList()),
+            const SizedBox(height: 22),
+            const Text('Trending styles', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          ]))),
+        SliverPadding(padding: const EdgeInsets.fromLTRB(22, 16, 22, 30),
+          sliver: SliverGrid(
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final item = visible[index];
+              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(color: const Color(0xFFF3E8DA), borderRadius: BorderRadius.circular(17)),
+                  child: const Center(child: Icon(Icons.checkroom_outlined, size: 54, color: AppConstants.gold)),
+                )),
+                const SizedBox(height: 9),
+                Text(item[0], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(item[1], style: const TextStyle(color: Colors.black54, fontSize: 11)),
+                const SizedBox(height: 4),
+                Text('From ${item[2]}', style: const TextStyle(color: AppConstants.gold, fontWeight: FontWeight.w800)),
+              ]);
+            }, childCount: visible.length),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2, crossAxisSpacing: 15, mainAxisSpacing: 20, childAspectRatio: .78,
+            ),
+          )),
+      ])),
+    );
+  }
 }
