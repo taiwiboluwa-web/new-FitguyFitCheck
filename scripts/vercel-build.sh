@@ -27,7 +27,7 @@ p = Path("web/index.html")
 html = p.read_text()
 script = '<script type="module" src="./assets/packages/model_viewer_plus/assets/model-viewer.min.js" defer></script>'
 if script not in html:
-    html = html.replace("</head>", f"  {script}\\n</head>")
+    html = html.replace("</head>", "  " + script + chr(10) + "</head>")
 p.write_text(html)
 PY
 
