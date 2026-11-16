@@ -18,7 +18,30 @@ flutter precache --web
 flutter create . --platforms=web --project-name=fitcheck
 
 flutter pub get
-flutter build web --release --dart-define=FITCHECK_DEMO=true
+
+# model_viewer_plus ships the web component with the package. Load that local
+# copy instead of depending on an unpinned third-party CDN at runtime.
+python3 - <<'PY'
+from pathlib import Path
+p = Path("web/index.html")
+html = p.read_text()
+script = '<script type="module" src="./assets/packages/model_viewer_plus/assets/model-viewer.min.js" defer></script>'
+if script not in html:
+    html = html.replace("</head>", f"  {script}\\n</head>")
+p.write_text(html)
+PY
+
+# Optional licensed, rigged GLB assets can be configured as Vercel build
+# environment variables. Never put private credentials in these values.
+AVATAR_ARGS=()
+if [ -n "${FITCHECK_AVATAR_FEMININE_MODEL_URL:-}" ]; then
+  AVATAR_ARGS+=(--dart-define=FITCHECK_AVATAR_FEMININE_MODEL_URL="$FITCHECK_AVATAR_FEMININE_MODEL_URL")
+fi
+if [ -n "${FITCHECK_AVATAR_MASCULINE_MODEL_URL:-}" ]; then
+  AVATAR_ARGS+=(--dart-define=FITCHECK_AVATAR_MASCULINE_MODEL_URL="$FITCHECK_AVATAR_MASCULINE_MODEL_URL")
+fi
+
+flutter build web --release --dart-define=FITCHECK_DEMO=true "${AVATAR_ARGS[@]}"
 
 test -f build/web/index.html
 echo "FitCheck web preview built successfully."
