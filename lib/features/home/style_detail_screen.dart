@@ -175,8 +175,8 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
               child: Row(children: [
-                const Expanded(child: Text('YOUR DIGITAL TWIN', style: TextStyle(color: Color(0xFF4A3A2B), fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900))),
-                Text(_scenes.firstWhere((s) => s.$1 == _environment).$2.toUpperCase(), style: const TextStyle(color: Color(0xFF4A3A2B), fontSize: 8, fontWeight: FontWeight.w800)),
+                const Expanded(child: Text('YOUR DIGITAL TWIN', style: TextStyle(color: Color(0xFFD9B86C), fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900))),
+                Text(_scenes.firstWhere((s) => s.$1 == _environment).$2.toUpperCase(), style: const TextStyle(color: Color(0xFFD9B86C), fontSize: 8, fontWeight: FontWeight.w800)),
               ]),
             ),
             _personalisedViewer(wide),
@@ -337,13 +337,13 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
       ),
       const SizedBox(width: 11),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('SELECTED GARMENT', style: TextStyle(color: Color(0xFF4A3A2B), fontSize: 8, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+        const Text('SELECTED GARMENT', style: TextStyle(color: Color(0xFFD9B86C), fontSize: 8, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
         const SizedBox(height: 5),
         Text(widget.style.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
         const SizedBox(height: 3),
         Text(widget.style.category, style: const TextStyle(color: Colors.white70, fontSize: 10)),
       ])),
-      const Icon(Icons.checkroom_rounded, color: Color(0xFF4A3A2B), size: 22),
+      const Icon(Icons.checkroom_rounded, color: Color(0xFFD9B86C), size: 22),
     ]),
   );
 
