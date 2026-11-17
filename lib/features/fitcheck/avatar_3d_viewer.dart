@@ -1,5 +1,7 @@
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'ara_avatar_stage.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 
 /// Interactive GLB avatar stage. Supply a licensed, rigged FitCheck body model
@@ -152,6 +154,7 @@ class _Avatar3DViewerState extends State<Avatar3DViewer> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) return const AraAvatarStage(height: 440);
     final source = widget.modelUrl ?? _modelUrl;
     if (source.trim().isEmpty) return _buildUnconfiguredStudio();
     return Container(
