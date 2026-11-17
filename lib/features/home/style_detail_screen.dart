@@ -170,7 +170,7 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(7),
-          decoration: BoxDecoration(color: const Color(0xFFF7F0E6), borderRadius: BorderRadius.circular(25)),
+          decoration: BoxDecoration(color: AppConstants.surface, borderRadius: BorderRadius.circular(25)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
@@ -324,7 +324,7 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
 
   Widget _selectedLookCard() => Container(
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: const Color(0xFFF7F0E6), borderRadius: BorderRadius.circular(18)),
+    decoration: BoxDecoration(color: AppConstants.surface, borderRadius: BorderRadius.circular(18)),
     child: Row(children: [
       ClipRRect(
         borderRadius: BorderRadius.circular(11),
