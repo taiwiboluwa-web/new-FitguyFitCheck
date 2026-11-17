@@ -16,6 +16,10 @@ on:
       - ".github/workflows/backend-ci.yml"
   workflow_dispatch:
 
+concurrency:
+  group: fitcheck-backend-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
