@@ -71,7 +71,7 @@ class _AvatarEmulatorScreenState extends State<AvatarEmulatorScreen> {
                     children: [
                       const Icon(CupertinoIcons.info_circle, size: 15, color: _plum),
                       const SizedBox(width: 7),
-                      Expanded(child: Text('Live proportion preview • 2D fitting guide', style: TextStyle(color: _ink.withValues(alpha: .58), fontSize: 10, fontWeight: FontWeight.w600))),
+                      Expanded(child: Text('${kIsWeb ? 'Live proportion preview • Web 2D fallback' : 'Live 3D body • Morph targets enabled'}', style: TextStyle(color: _ink.withValues(alpha: .58), fontSize: 10, fontWeight: FontWeight.w600))),
                       const Text('BETA', style: TextStyle(color: _plum, fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
                     ],
                   ),
@@ -139,7 +139,7 @@ class _AvatarEmulatorScreenState extends State<AvatarEmulatorScreen> {
                         Icon(CupertinoIcons.cube_transparent, color: _plum, size: 19),
                         SizedBox(width: 10),
                         Expanded(child: Text(
-                          'This first emulator stage updates a live body-proportion guide. Full 3D reshaping and garment draping will be enabled with FitCheck’s rigged avatar model and named morph targets.',
+                          'Your body controls drive named morph targets on the live 3D mesh in the mobile app. This procedural body is FitCheck’s first interactive 3D base; a production anatomical model and garment draping are the next upgrades.',
                           style: TextStyle(color: _ink, fontSize: 10, height: 1.5),
                         )),
                       ],
