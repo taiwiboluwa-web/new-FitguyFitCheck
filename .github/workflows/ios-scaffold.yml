@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "pubspec.yaml"
+      - "ios/**"
+      - "lib/**"
       - ".github/workflows/ios-scaffold.yml"
   workflow_dispatch:
 
@@ -89,3 +91,17 @@ jobs:
           git fetch origin main
           git rebase origin/main
           git push origin HEAD:main
+
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+
+      - name: Build iOS simulator app
+        run: flutter build ios --simulator --no-codesign
+
+      - name: Upload iOS simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: fitcheck-ios-simulator-build
+          path: build/ios/iphonesimulator/Runner.app
+          if-no-files-found: error
+          retention-days: 14
