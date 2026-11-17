@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'avatar_3d_viewer.dart';
+import '../account/account_screen.dart';
 import 'body_scan_screen.dart';
 import '../../core/constants/app_constants.dart';
 import '../home/home_screen.dart';
@@ -95,6 +96,14 @@ class _FitCheckShellState extends ConsumerState<FitCheckShell> {
     return Scaffold(
       extendBody: true,
       body: IndexedStack(index: tab, children: pages),
+      floatingActionButton: isDemo ? null : FloatingActionButton.small(
+        heroTag: 'fitcheck-account',
+        tooltip: 'Account settings',
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const AccountScreen()),
+        ),
+        child: const Icon(Icons.person_outline_rounded),
+      ),
       bottomNavigationBar: SafeArea(minimum: const EdgeInsets.fromLTRB(8, 0, 8, 10), child: ClipRRect(
         borderRadius: BorderRadius.circular(25),
         child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18), child: Container(
