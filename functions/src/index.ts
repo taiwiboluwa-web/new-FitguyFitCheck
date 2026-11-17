@@ -297,6 +297,12 @@ export const initializeBookingPayment = onCall({ secrets: [paystackSecret] }, as
   if (snap.get("status") !== "accepted" || snap.get("paymentStatus") === "paid") {
     throw new HttpsError("failed-precondition", "This booking is not ready for payment.");
   }
+  if (snap.get("paymentStatus") === "initialized" && snap.get("paystackAuthorizationUrl")) {
+    return {
+      authorizationUrl: snap.get("paystackAuthorizationUrl"),
+      reference: snap.get("paystackReference")
+    };
+  }
   const amountNaira = Number(snap.get("depositAmount"));
   if (!Number.isSafeInteger(amountNaira) || amountNaira < 1) throw new HttpsError("failed-precondition", "Booking amount is invalid.");
   const reference = `fitcheck_${orderId}_${Date.now()}`;
@@ -317,6 +323,7 @@ export const initializeBookingPayment = onCall({ secrets: [paystackSecret] }, as
   }
   await ref.update({
     paystackReference: reference,
+    paystackAuthorizationUrl: result.data.authorization_url,
     paymentStatus: "initialized",
     paymentEmail: email,
     updatedAt: FieldValue.serverTimestamp()
@@ -351,8 +358,19 @@ export const paystackWebhook = onRequest({ secrets: [paystackSecret], invoker: "
       }
     }
   }
-  if (event.event === "refund.processed" && event.data?.reference) {
+  if (event.event === "charge.failed" && event.data?.reference) {
     const query = await db.collection("orders").where("paystackReference", "==", event.data.reference).limit(1).get();
+    if (!query.empty && query.docs[0].get("paymentStatus") !== "paid") {
+      await query.docs[0].ref.update({
+        paymentStatus: "failed",
+        paystackAuthorizationUrl: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+    }
+  }
+  const refundTransactionReference = event.data?.transaction?.reference ?? event.data?.reference;
+  if (event.event === "refund.processed" && refundTransactionReference) {
+    const query = await db.collection("orders").where("paystackReference", "==", refundTransactionReference).limit(1).get();
     if (!query.empty) {
       await query.docs[0].ref.update({
         paymentStatus: "refunded",
