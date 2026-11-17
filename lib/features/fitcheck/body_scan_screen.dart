@@ -7,9 +7,9 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-const _ink = Color(0xFF17131A);
-const _plum = Color(0xFF68436F);
-const _gold = Color(0xFFC8A96A);
+const _ink = Color(0xFFF7F0E6);
+const _plum = Color(0xFF754A91);
+const _gold = Color(0xFFD9B86C);
 
 class BodyScanScreen extends StatefulWidget {
   const BodyScanScreen({super.key});
@@ -158,9 +158,9 @@ class _BodyScanScreenState extends State<BodyScanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9F6),
+      backgroundColor: const Color(0xFF100B18),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFAF9F6),
+        backgroundColor: const Color(0xFF100B18),
         foregroundColor: _ink,
         elevation: 0,
         title: const Text('Body Studio', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -172,7 +172,7 @@ class _BodyScanScreenState extends State<BodyScanScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF21152A),
+                color: const Color(0xFFF7F0E6),
                 borderRadius: BorderRadius.circular(25),
               ),
               child: Column(
@@ -213,7 +213,7 @@ class _BodyScanScreenState extends State<BodyScanScreen> {
                       hintText: _heightUnit == 'cm' ? 'e.g. 172' : 'e.g. 67.7',
                       suffixText: _heightUnit,
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppConstants.elevatedSurface,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
                     ),
                   ),
@@ -288,7 +288,7 @@ class _BodyScanScreenState extends State<BodyScanScreen> {
             const Text(
               'Accuracy note: a photo scan is an estimate, not a certified tape measurement. FitCheck must connect and validate its measurement model before showing AI-generated centimetre values or recommending them to a tailor.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 10, height: 1.5, color: Color(0xFF77717A)),
+              style: TextStyle(fontSize: 10, height: 1.5, color: Color(0xFFB8AABD)),
             ),
           ],
         ),
@@ -324,7 +324,7 @@ class _Tip extends StatelessWidget {
     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Icon(Icons.check_circle_outline_rounded, color: _plum, size: 17),
       const SizedBox(width: 9),
-      Expanded(child: Text(text, style: const TextStyle(fontSize: 11, height: 1.45, color: Color(0xFF5F5863)))),
+      Expanded(child: Text(text, style: const TextStyle(fontSize: 11, height: 1.45, color: Color(0xFFB8AABD)))),
     ]),
   );
 }
@@ -340,12 +340,12 @@ class _PhotoStep extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 10),
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFFEAE3DC))),
+    decoration: BoxDecoration(color: AppConstants.surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFF403249))),
     child: Row(children: [
       Container(
         width: 72,
         height: 92,
-        decoration: BoxDecoration(color: const Color(0xFFECE3EA), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: const Color(0xFF33253D), borderRadius: BorderRadius.circular(12)),
         clipBehavior: Clip.antiAlias,
         child: bytes == null
             ? const Icon(Icons.person_outline_rounded, size: 42, color: _plum)
@@ -355,7 +355,7 @@ class _PhotoStep extends StatelessWidget {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ink)),
         const SizedBox(height: 4),
-        Text(subtitle, style: const TextStyle(fontSize: 10, height: 1.4, color: Color(0xFF716B75))),
+        Text(subtitle, style: const TextStyle(fontSize: 10, height: 1.4, color: Color(0xFFB8AABD))),
         const SizedBox(height: 8),
         Text(bytes == null ? 'NOT CAPTURED' : 'PHOTO READY', style: TextStyle(fontSize: 8, letterSpacing: 1, fontWeight: FontWeight.w900, color: bytes == null ? _plum : Colors.green.shade700)),
       ])),
