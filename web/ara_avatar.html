@@ -9,7 +9,23 @@
 .studio{height:100%;display:grid;grid-template-rows:auto minmax(280px,1fr) minmax(230px,42%);background:radial-gradient(ellipse at 50% 28%,#57415b 0%,#2b2030 48%,#17111d 100%)}
 .top{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid var(--line);background:#17111d75;backdrop-filter:blur(18px)}
 .brand{font-size:10px;font-weight:900;letter-spacing:2px;color:var(--gold)}.status{font-size:9px;color:#d7c6a6;letter-spacing:.8px}
-.stage{min-height:0;position:relative;display:grid;place-items:center;padding:0 5px}
+.stage{min-height:0;position:relative;display:grid;place-items:center;padding:0 5px;overflow:hidden;transition:background .25s ease}
+.stage::before,.stage::after{content:'';position:absolute;pointer-events:none;transition:all .25s ease}
+.stage::before{inset:0;background:radial-gradient(ellipse at 50% 22%,#765b7b 0%,#35263c 55%,#17111d 100%)}
+.stage::after{left:0;right:0;bottom:0;height:18%;background:linear-gradient(transparent,#17111d55)}
+.stage[data-environment="runway"]::before{background:linear-gradient(90deg,#211c28 0%,#5d4c62 18%,#c5a9b7 49%,#5d4c62 82%,#211c28 100%)}
+.stage[data-environment="runway"]::after{height:32%;background:linear-gradient(180deg,transparent,#e6d5b7aa 48%,#38283f 50%,#17111d 100%);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%)}
+.stage[data-environment="walkway"]::before{background:repeating-linear-gradient(90deg,#aeb4b0 0 2px,#d8ded8 2px 42px,#9aa39f 42px 44px);filter:saturate(.65)}
+.stage[data-environment="walkway"]::after{height:40%;background:linear-gradient(180deg,transparent,#65736b 100%);clip-path:polygon(35% 0,65% 0,100% 100%,0 100%)}
+.stage[data-environment="mall"]::before{background:linear-gradient(90deg,#e8d9cb 0 12%,#f8eee5 12% 20%,#b7a7b5 20% 22%,#e5d7d0 22% 78%,#b7a7b5 78% 80%,#f8eee5 80% 88%,#e8d9cb 88%),linear-gradient(#f6eee5,#b7a7b5)}
+.stage[data-environment="mall"]::after{height:24%;background:repeating-linear-gradient(90deg,#4a374d 0 4px,#ffffff00 4px 64px),linear-gradient(transparent,#b9a9a0)}
+.stage[data-environment="garden"]::before{background:radial-gradient(ellipse at 20% 25%,#9ab78b 0 8%,transparent 25%),radial-gradient(ellipse at 80% 30%,#6f9b73 0 12%,transparent 30%),linear-gradient(#d5e3df 0%,#a6c3ae 52%,#49684e 100%)}
+.stage[data-environment="garden"]::after{height:27%;background:linear-gradient(180deg,transparent,#385b3e)}
+.stage[data-environment="rooftop"]::before{background:linear-gradient(#9caec0 0%,#d8b8a1 55%,#5b5262 56%,#25212d 100%)}
+.stage[data-environment="rooftop"]::after{height:34%;background:repeating-linear-gradient(90deg,#282333 0 3px,#ffffff00 3px 60px),linear-gradient(transparent,#25212d)}
+.stage[data-environment="gallery"]::before{background:repeating-linear-gradient(90deg,#d5c9bd 0 7%,#f5eee5 7% 22%,#c5b6a9 22% 23%),linear-gradient(#eee5dc,#827a83)}
+.stage[data-environment="gallery"]::after{height:20%;background:linear-gradient(transparent,#6d5b65)}
+.stage ara-character{position:relative;z-index:1;background:transparent;}
 ara-character{display:block;width:100%;height:100%;min-height:280px;--ara-background:transparent}
 .loader{position:absolute;z-index:2;bottom:9px;left:50%;transform:translateX(-50%);font-size:10px;color:#f0dfc8;background:#211729d9;border:1px solid var(--line);border-radius:99px;padding:7px 12px;white-space:nowrap;pointer-events:none;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 .controls{overflow:auto;overscroll-behavior:contain;padding:12px 13px calc(15px + env(safe-area-inset-bottom));background:#17111deF;border-top:1px solid var(--line);backdrop-filter:blur(22px);display:grid;align-content:start;gap:12px}
@@ -79,6 +95,13 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
  const ids=['gender','heritage','units','height','bust','waist','hips','shoulders','armLength','inseam','muscle','proportions','expression','hair','skinTint','hairColor','eyes','cheekbones','chinWidth','chinProminence','headShape','outfit','outfitColor','detail','animation'];
  const outfitChoices=['set_pantsuit','set_suit_tie','set_street_tee_jeans','set_pastel_suit','set_thobe','set_wedding_gown','set_ankara_gown','set_ankara_peplum','set_aso_ebi'];
  const query=new URLSearchParams(window.location.search);
+ const requestedEnvironment=query.get('environment')||'studio';
+ const requestedAnimation=query.get('animation')||'idle';
+ const requestedDetail=query.get('detail')||'low';
+ const requestedColor=query.get('outfitColor')||'#60466b';
+ const environmentChoices=['studio','runway','walkway','mall','garden','rooftop','gallery'];
+ const animationChoices=['idle','walk','wave','cheer'];
+ const detailChoices=['low','medium','high'];
  const requestedOutfit=query.get('outfit');
  if(outfitChoices.includes(requestedOutfit)) defaults.outfit=requestedOutfit;
  let requestedModel={};
@@ -97,15 +120,24 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
  }
  function syncLabels(){document.querySelectorAll('.unit-label').forEach(el=>el.textContent=value('units'));}
  function render(){
-  readControls(); syncLabels(); clearTimeout(timer); loader.hidden=false; loader.textContent='Rebuilding your character…'; status.textContent='UPDATING 3D BODY';
+  readControls(); syncLabels(); clearTimeout(timer);
+  const scene=document.querySelector('.stage');
+  scene.dataset.environment=environmentChoices.includes(requestedEnvironment)?requestedEnvironment:'studio';
+  loader.hidden=false; loader.textContent='Preparing your fitting scene…'; status.textContent='UPDATING 3D BODY';
   timer=setTimeout(()=>{
    const params={name:'FitCheck personal avatar',gender:state.gender,height:norm(state.height,140,210),weight:norm(state.waist,55,145),muscle:state.muscle,proportions:state.proportions,breastSize:norm(state.bust,65,150),african:state.african,asian:state.asian,caucasian:state.caucasian,expression:state.expression,hair:state.hair,hairColor:state.hairColor,skinTint:state.skinTint,eyes:state.eyes,outfit:state.outfit,detail:state.detail,modifiers:{'cheek/cheek-bones':norm(state.cheekbones,9.5,17.5),'chin/chin-width':norm(state.chinWidth,2.5,8.5),'chin/chin-prominent':norm(state.chinProminence,.5,4),'head/head-square':norm(state.headShape,48,68)}};
    const config={kind:'ara-character',version:1,preset:state.gender===0?'The Female Executive':'The Corporate High-Flier',params};
-   const next=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'})); pendingUrl=next; twin.setAttribute('animation',state.animation); twin.setAttribute('expression',state.expression); twin.setAttribute('colors','outfit: '+state.outfitColor+'; top: '+state.outfitColor+'; jacket: '+state.outfitColor+'; bottom: '+state.outfitColor); twin.setAttribute('src',next);
+   const next=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'})); pendingUrl=next;
+   twin.setAttribute('animation',state.animation==='walk'?'walk 3s':state.animation);
+   twin.setAttribute('expression',state.expression);
+   twin.setAttribute('detail',state.detail);
+   twin.setAttribute('background','transparent');
+   twin.setAttribute('colors','outfit: '+state.outfitColor+'; top: '+state.outfitColor+'; jacket: '+state.outfitColor+'; bottom: '+state.outfitColor);
+   twin.setAttribute('src',next);
   },450);
  }
  function apply(s){
-  state={...defaults,...s};
+  state={...defaults,...s,animation:animationChoices.includes(requestedAnimation)?requestedAnimation:(s.animation||'idle'),detail:detailChoices.includes(requestedDetail)?requestedDetail:(s.detail||'low'),outfitColor:/^#[0-9a-f]{6}$/i.test(requestedColor)?requestedColor:(s.outfitColor||'#60466b')};
   const heritage=state.african>=.75?'african':state.asian>=.75?'asian':state.caucasian>=.75?'caucasian':'mixed';
   const displayFactor=state.units==='in'?1/2.54:1; const map={gender:state.gender,heritage,units:state.units,height:state.height*displayFactor,bust:state.bust*displayFactor,waist:state.waist*displayFactor,hips:state.hips*displayFactor,shoulders:state.shoulders*displayFactor,armLength:state.armLength*displayFactor,inseam:state.inseam*displayFactor,muscle:state.muscle,proportions:state.proportions,expression:state.expression,hair:state.hair,skinTint:state.skinTint,hairColor:state.hairColor,eyes:state.eyes,cheekbones:state.cheekbones*displayFactor,chinWidth:state.chinWidth*displayFactor,chinProminence:state.chinProminence*displayFactor,headShape:state.headShape*displayFactor,outfit:state.outfit,outfitColor:state.outfitColor,detail:state.detail,animation:state.animation};
   Object.entries(map).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=String(v)}); render();
@@ -126,8 +158,35 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
   });
   if(requestedModel.presentation==='Masculine')safeModel.gender=1;
   if(requestedModel.presentation==='Feminine')safeModel.gender=0;
-  apply({...restored,...safeModel,...(outfitChoices.includes(requestedOutfit)?{outfit:requestedOutfit}:{})});
+  apply({...restored,...safeModel,animation:requestedAnimation,detail:requestedDetail,outfitColor:requestedColor,...(outfitChoices.includes(requestedOutfit)?{outfit:requestedOutfit}:{})});
  }catch(_){apply({...defaults,...requestedModel});}
+
+ window.addEventListener('message',event=>{
+  if(event.origin!==window.location.origin)return;
+  const data=event.data;
+  if(!data||data.type!=='fitcheck-tryon-update')return;
+  const scene=document.querySelector('.stage');
+  if(environmentChoices.includes(data.environment))scene.dataset.environment=data.environment;
+  if(animationChoices.includes(data.animation)){
+   state.animation=data.animation;
+   twin.setAttribute('animation',data.animation==='walk'?'walk 3s':data.animation);
+  }
+  if(detailChoices.includes(data.detail)){
+   state.detail=data.detail;
+   twin.setAttribute('detail',data.detail);
+  }
+  if(typeof data.outfitColor==='string'&&/^#[0-9a-f]{6}$/i.test(data.outfitColor)){
+   state.outfitColor=data.outfitColor;
+   twin.setAttribute('colors','outfit: '+data.outfitColor+'; top: '+data.outfitColor+'; jacket: '+data.outfitColor+'; bottom: '+data.outfitColor);
+  }
+  if(outfitChoices.includes(data.outfit)&&data.outfit!==state.outfit){
+   state.outfit=data.outfit;
+   const outfitControl=document.getElementById('outfit');
+   if(outfitControl)outfitControl.value=data.outfit;
+   render();
+  }
+ });
+
  window.addEventListener('beforeunload',()=>{if(activeUrl)URL.revokeObjectURL(activeUrl);if(pendingUrl)URL.revokeObjectURL(pendingUrl);});
 })();
 </script>
