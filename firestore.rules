@@ -19,6 +19,25 @@ service cloud.firestore {
       match /measurements/{measurementId} {
         allow read, write: if owner(uid);
       }
+
+      // Full-body photos and scan results are private to the customer.
+      // Trusted AI processing must use Admin SDK credentials server-side.
+      match /body_scans/{scanId} {
+        allow create: if owner(uid)
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.analysisStatus == 'awaiting_ai_service'
+          && request.resource.data.photoPaths is map;
+        allow read: if owner(uid);
+        allow update: if owner(uid)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['isSavedBodyReference', 'updatedAt']);
+        allow delete: if owner(uid);
+      }
+
+      match /body_models/{modelId} {
+        allow read, write: if owner(uid);
+      }
     }
 
     match /styles/{styleId} {
