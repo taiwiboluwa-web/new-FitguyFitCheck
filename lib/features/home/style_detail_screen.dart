@@ -75,7 +75,7 @@ class StyleDetailScreen extends StatelessWidget {
               children: style.sizeMeasurements.entries.map((entry) => SizedBox(
                 width: 112,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(entry.key.replaceAll(RegExp(r'([A-Z])'), ' $1').toUpperCase(), style: const TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800)),
+                  Text(entry.key.replaceAll(RegExp(r'([A-Z])'), r' $1').toUpperCase(), style: const TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 3),
                   Text('${entry.value.toStringAsFixed(1)} ${style.sizeUnit}', style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w900)),
                 ]),
