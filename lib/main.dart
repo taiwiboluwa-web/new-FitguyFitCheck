@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/phone_auth_screen.dart';
 import 'features/fitcheck/fitcheck_screens.dart';
+import 'features/tailor/tailor_workspace_screen.dart';
 import 'firebase_options.dart';
 import 'providers/app_providers.dart';
 
@@ -39,7 +40,10 @@ class AuthGate extends ConsumerWidget {
           loading: () => const _LoadingScreen(),
           error: (error, stack) => _ErrorScreen(message: 'Profile error: $error'),
           data: (user) => user == null || (user.role != 'customer' && user.role != 'tailor')
-              ? const RoleSelectionScreen() : const FitCheckShell(),
+              ? const RoleSelectionScreen()
+              : user.role == 'tailor'
+                  ? const TailorWorkspaceScreen()
+                  : const FitCheckShell(),
         );
       },
     );
