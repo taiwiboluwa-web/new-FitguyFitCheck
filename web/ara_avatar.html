@@ -78,8 +78,14 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
  const defaults={preset:'The Female Executive',gender:0,african:1,asian:0,caucasian:0,units:'cm',height:170,bust:94,waist:82,hips:100,shoulders:42,armLength:60,inseam:78,muscle:.55,proportions:.70,expression:'neutral',hair:'cornrows',skinTint:'#ffffff',hairColor:'#24170f',eyes:'blackbrown',cheekbones:125,chinWidth:48,chinProminence:18,headShape:56,outfit:'set_pantsuit',outfitColor:'#60466b',detail:'medium',animation:'idle'};
  const ids=['gender','heritage','units','height','bust','waist','hips','shoulders','armLength','inseam','muscle','proportions','expression','hair','skinTint','hairColor','eyes','cheekbones','chinWidth','chinProminence','headShape','outfit','outfitColor','detail','animation'];
  const outfitChoices=['set_pantsuit','set_suit_tie','set_street_tee_jeans','set_pastel_suit','set_thobe','set_wedding_gown','set_ankara_gown','set_ankara_peplum','set_aso_ebi'];
- const requestedOutfit=new URLSearchParams(window.location.search).get('outfit');
+ const query=new URLSearchParams(window.location.search);
+ const requestedOutfit=query.get('outfit');
  if(outfitChoices.includes(requestedOutfit)) defaults.outfit=requestedOutfit;
+ let requestedModel={};
+ try {
+  const rawModel=query.get('model');
+  if(rawModel){const parsed=JSON.parse(rawModel);if(parsed&&typeof parsed==='object')requestedModel=parsed;}
+ } catch(_) { requestedModel={}; }
  let state={...defaults}, timer=null, activeUrl=null, pendingUrl=null, ready=false;
  const value=id=>document.getElementById(id).value;
  const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number(v)||min)); const norm=(v,min,max)=>(clamp(v,min,max)-min)/(max-min); const cmValue=id=>Number(value(id))*(value('units')==='in'?2.54:1);
@@ -111,7 +117,17 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
  twin.addEventListener('error',e=>{status.textContent='CHARACTER BUILD ERROR';loader.hidden=false;loader.textContent=e.detail?.message||'Could not build this character. Check connection and reload.';});
  document.getElementById('save').addEventListener('click',()=>{readControls();try{localStorage.setItem('fitcheck.avatar.v2',JSON.stringify(state));message.textContent='Avatar settings saved on this device. They are not uploaded to FitCheck or shared with a tailor.';}catch(e){message.textContent='Could not save settings in this browser. You can still use the live controls.';}});
  document.getElementById('reset').addEventListener('click',()=>{try{localStorage.removeItem('fitcheck.avatar.v2')}catch(_){}apply(defaults);message.textContent='Avatar controls reset to the FitCheck starting profile.';});
- try{const saved=localStorage.getItem('fitcheck.avatar.v2');if(saved){const restored=JSON.parse(saved);apply({...restored,...(outfitChoices.includes(requestedOutfit)?{outfit:requestedOutfit}:{})});}else apply(defaults);}catch(_){apply(defaults);}
+ try{
+  const saved=localStorage.getItem('fitcheck.avatar.v2');
+  const restored=saved?JSON.parse(saved):defaults;
+  const safeModel={};
+  ['height','bust','waist','hips','shoulders','armLength','inseam'].forEach(key=>{
+   const n=Number(requestedModel[key]);if(Number.isFinite(n)&&n>0)safeModel[key]=n;
+  });
+  if(requestedModel.presentation==='Masculine')safeModel.gender=1;
+  if(requestedModel.presentation==='Feminine')safeModel.gender=0;
+  apply({...restored,...safeModel,...(outfitChoices.includes(requestedOutfit)?{outfit:requestedOutfit}:{})});
+ }catch(_){apply({...defaults,...requestedModel});}
  window.addEventListener('beforeunload',()=>{if(activeUrl)URL.revokeObjectURL(activeUrl);if(pendingUrl)URL.revokeObjectURL(pendingUrl);});
 })();
 </script>

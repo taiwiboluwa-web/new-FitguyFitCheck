@@ -7,10 +7,19 @@ import 'package:model_viewer_plus/model_viewer_plus.dart';
 /// Interactive GLB avatar stage. Supply a licensed, rigged FitCheck body model
 /// at build time with --dart-define=FITCHECK_AVATAR_MODEL_URL=https://...
 class Avatar3DViewer extends StatefulWidget {
-  const Avatar3DViewer({super.key, this.modelUrl, this.outfit, this.height = 440});
+  const Avatar3DViewer({
+    super.key,
+    this.modelUrl,
+    this.outfit,
+    this.height = 440,
+    this.modelMeasurements,
+    this.modelPresentation,
+  });
   final String? modelUrl;
   final String? outfit;
   final double height;
+  final Map<String, double>? modelMeasurements;
+  final String? modelPresentation;
   @override
   State<Avatar3DViewer> createState() => _Avatar3DViewerState();
 }
@@ -156,7 +165,7 @@ class _Avatar3DViewerState extends State<Avatar3DViewer> {
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb) return AraAvatarStage(height: widget.height, outfit: widget.outfit);
+    if (kIsWeb) return AraAvatarStage(height: widget.height, outfit: widget.outfit, modelMeasurements: widget.modelMeasurements, modelPresentation: widget.modelPresentation);
     final source = widget.modelUrl ?? _modelUrl;
     if (source.trim().isEmpty) return _buildUnconfiguredStudio();
     return Container(

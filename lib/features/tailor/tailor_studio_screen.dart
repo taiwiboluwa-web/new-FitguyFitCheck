@@ -192,6 +192,12 @@ class _ProductsSectionState extends State<_ProductsSection> {
   final _shoulder = TextEditingController(text: '44');
   final _sleeve = TextEditingController(text: '62');
   final _length = TextEditingController(text: '105');
+  final _garmentChest = TextEditingController(text: '102');
+  final _garmentWaist = TextEditingController(text: '88');
+  final _garmentHips = TextEditingController(text: '104');
+  final _garmentShoulder = TextEditingController(text: '46');
+  final _garmentSleeve = TextEditingController(text: '64');
+  final _garmentLength = TextEditingController(text: '108');
   XFile? _image;
   String _unit = 'cm';
   String _presentation = 'Masculine';
@@ -200,7 +206,7 @@ class _ProductsSectionState extends State<_ProductsSection> {
 
   @override
   void dispose() {
-    for (final c in [_name,_category,_description,_price,_sizeLabel,_height,_chest,_waist,_hips,_shoulder,_sleeve,_length]) { c.dispose(); }
+    for (final c in [_name,_category,_description,_price,_sizeLabel,_height,_chest,_waist,_hips,_shoulder,_sleeve,_length,_garmentChest,_garmentWaist,_garmentHips,_garmentShoulder,_garmentSleeve,_garmentLength]) { c.dispose(); }
     super.dispose();
   }
 
@@ -226,7 +232,7 @@ class _ProductsSectionState extends State<_ProductsSection> {
   void _setUnit(String next) {
     if (next == _unit) return;
     final factor = next == 'in' ? 1 / 2.54 : 2.54;
-    for (final field in [_height,_chest,_waist,_hips,_shoulder,_sleeve,_length]) {
+    for (final field in [_height,_chest,_waist,_hips,_shoulder,_sleeve,_length,_garmentChest,_garmentWaist,_garmentHips,_garmentShoulder,_garmentSleeve,_garmentLength]) {
       final value = _number(field);
       if (value != null) field.text = (value * factor).toStringAsFixed(1);
     }
@@ -238,16 +244,29 @@ class _ProductsSectionState extends State<_ProductsSection> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Add a garment name, a product photo and a valid price.')));
       return;
     }
-    final sizes = <String, double>{};
+    final modelMeasurements = <String, double>{};
     for (final entry in {
-      'height':_height,'chest':_chest,'waist':_waist,'hips':_hips,'shoulder':_shoulder,'sleeve':_sleeve,'garmentLength':_length,
+      'height':_height,'chest':_chest,'waist':_waist,'hips':_hips,
+      'shoulder':_shoulder,'armLength':_sleeve,'inseam':_length,
     }.entries) {
       final value = _number(entry.value);
       if (value == null || value <= 0) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Enter a valid ${entry.key} measurement.')));
         return;
       }
-      sizes[entry.key] = value;
+      modelMeasurements[entry.key] = value;
+    }
+    final garmentMeasurements = <String, double>{};
+    for (final entry in {
+      'chestOrBust':_garmentChest,'waist':_garmentWaist,'hipOrSeat':_garmentHips,
+      'shoulder':_garmentShoulder,'sleeveLength':_garmentSleeve,'garmentLength':_garmentLength,
+    }.entries) {
+      final value = _number(entry.value);
+      if (value == null || value <= 0) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Enter a valid finished garment measurement for ' + entry.key + '.')));
+        return;
+      }
+      garmentMeasurements[entry.key] = value;
     }
     setState(() => _saving = true);
     try {
@@ -260,8 +279,10 @@ class _ProductsSectionState extends State<_ProductsSection> {
       await doc.set({
         'id':doc.id,'ownerUid':widget.uid,'name':_name.text.trim(),'category':_category.text.trim(),
         'description':_description.text.trim(),'imageUrl':imageUrl,'price':_number(_price),
-        'sizeLabel':_sizeLabel.text.trim(),'unit':_unit,'sizeMeasurements':sizes,
-        'displayModel':{'presentation':_presentation,'height':sizes['height'],'chest':sizes['chest'],'waist':sizes['waist'],'hips':sizes['hips'],'quality':_modelQuality},
+        'sizeLabel':_sizeLabel.text.trim(),'unit':_unit,
+        'sizeMeasurements':garmentMeasurements,
+        'modelMeasurements':modelMeasurements,
+        'displayModel':{'presentation':_presentation,...modelMeasurements,'quality':_modelQuality},
         'isActive':true,'createdAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),
       });
       if (!mounted) return;
@@ -306,10 +327,22 @@ class _ProductsSectionState extends State<_ProductsSection> {
     _field('Size label',_sizeLabel,'e.g. Size 7 · Male'),
     const Text('Enter the finished garment dimensions or your chosen pattern specification. Keep the measurement unit consistent.',style:TextStyle(color:_studioMuted,fontSize:11,height:1.45)),
     const SizedBox(height: 10),
+    const Text('Display model body measurements',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900)),
+    const SizedBox(height:5),
+    const Text('These dimensions shape the model wearing your piece. Enter the body measurements of the intended wearer, not the garment itself.',style:TextStyle(color:_studioMuted,fontSize:11,height:1.45)),
+    const SizedBox(height:10),
     _measurementGrid([
-      ('Model height',_height),('Chest / bust',_chest),('Waist',_waist),('Hip / seat',_hips),('Shoulder',_shoulder),('Sleeve length',_sleeve),('Garment length',_length),
+      ('Model height',_height),('Body chest / bust',_chest),('Body waist',_waist),('Body hips',_hips),('Body shoulder width',_shoulder),('Arm length',_sleeve),('Inseam',_length),
+    ], onChanged: (_) => setState(() {})),
+    const SizedBox(height:18),
+    const Text('Finished garment measurements',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900)),
+    const SizedBox(height:5),
+    const Text('These are the actual dimensions of the finished piece or pattern specification for the selected size.',style:TextStyle(color:_studioMuted,fontSize:11,height:1.45)),
+    const SizedBox(height:10),
+    _measurementGrid([
+      ('Garment chest / bust',_garmentChest),('Garment waist',_garmentWaist),('Garment hip / seat',_garmentHips),('Garment shoulder',_garmentShoulder),('Sleeve length',_garmentSleeve),('Garment length',_garmentLength),
     ]),
-    const SizedBox(height: 18),
+    const SizedBox(height:18),
     const Text('Display model settings',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900)),
     const SizedBox(height: 5),
     const Text('Choose the model proportions that best represent the intended wearer. These settings are saved with the product; they do not automatically generate a physically accurate garment simulation.',style:TextStyle(color:_studioMuted,fontSize:11,height:1.45)),
@@ -322,7 +355,20 @@ class _ProductsSectionState extends State<_ProductsSection> {
     const SizedBox(height:5),
     const Text('The preview loads the closest supported Ara outfit preset. It is useful for a first visual direction, not an exact rendering of your uploaded garment or the entered pattern dimensions.',style:TextStyle(color:_studioMuted,fontSize:11,height:1.45)),
     const SizedBox(height:8),
-    Avatar3DViewer(outfit:_outfitPreset,height:500),
+    Avatar3DViewer(
+      outfit:_outfitPreset,
+      height:500,
+      modelPresentation:_presentation,
+      modelMeasurements:{
+        'height':(_number(_height) ?? 175) * (_unit == 'in' ? 2.54 : 1),
+        'bust':(_number(_chest) ?? 96) * (_unit == 'in' ? 2.54 : 1),
+        'waist':(_number(_waist) ?? 82) * (_unit == 'in' ? 2.54 : 1),
+        'hips':(_number(_hips) ?? 98) * (_unit == 'in' ? 2.54 : 1),
+        'shoulders':(_number(_shoulder) ?? 44) * (_unit == 'in' ? 2.54 : 1),
+        'armLength':(_number(_sleeve) ?? 62) * (_unit == 'in' ? 2.54 : 1),
+        'inseam':(_number(_length) ?? 78) * (_unit == 'in' ? 2.54 : 1),
+      },
+    ),
     const SizedBox(height:18),
     SizedBox(width:double.infinity,height:54,child:FilledButton.icon(onPressed:_saving?null:_publish,icon:_saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.cloud_upload_outlined),label:Text(_saving?'Saving piece...':'Save garment to my catalogue'))),
     const SizedBox(height:24),
@@ -474,4 +520,4 @@ class _StudioAction extends StatelessWidget{
 }
 Widget _field(String label,TextEditingController controller,String hint,{int maxLines=1,TextInputType? keyboard})=>Padding(padding:const EdgeInsets.only(bottom:11),child:TextField(controller:controller,maxLines:maxLines,keyboardType:keyboard,decoration:InputDecoration(labelText:label,hintText:hint,filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE8E1DA))),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE8E1DA))))));
 Widget _unitPicker(String unit,ValueChanged<String> onChanged)=>SegmentedButton<String>(segments:const [ButtonSegment(value:'cm',label:Text('CM')),ButtonSegment(value:'in',label:Text('IN'))],selected:{unit},onSelectionChanged:(v)=>onChanged(v.first));
-Widget _measurementGrid(List<(String,TextEditingController)> fields)=>GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:2.4,crossAxisSpacing:10,mainAxisSpacing:0,children:fields.map((f)=>TextField(controller:f.$2,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:f.$1,border:const UnderlineInputBorder()))).toList());
+Widget _measurementGrid(List<(String,TextEditingController)> fields,{ValueChanged<String>? onChanged})=>GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:2.4,crossAxisSpacing:10,mainAxisSpacing:0,children:fields.map((f)=>TextField(controller:f.$2,onChanged:onChanged,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:f.$1,border:const UnderlineInputBorder()))).toList());

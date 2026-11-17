@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-Widget buildAraAvatarStage(double height, {String? outfit}) => Container(
+Widget buildAraAvatarStage(double height, {String? outfit, Map<String, double>? modelMeasurements, String? modelPresentation}) => Container(
   height: height,
   width: double.infinity,
   decoration: BoxDecoration(
