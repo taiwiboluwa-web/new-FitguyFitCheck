@@ -257,7 +257,7 @@ class _ProductsSectionState extends State<_ProductsSection> {
     const SizedBox(height:24),
     const Text('Your saved catalogue',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
     const SizedBox(height:10),
-    StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('tailor_products').where('ownerUid',isEqualTo:widget.uid).orderBy('createdAt',descending:true).snapshots(),builder:(context,snapshot){
+    StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('tailor_products').where('ownerUid',isEqualTo:widget.uid).snapshots(),builder:(context,snapshot){
       if(snapshot.hasError)return const Text('Could not load your catalogue.');
       if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
       if(snapshot.data!.docs.isEmpty)return const Text('Your uploaded pieces will appear here.');
