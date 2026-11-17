@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "235010229978",
+    "project_id": "fitcheck-403da",
+    "storage_bucket": "fitcheck-403da.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:235010229978:android:c0d6a4b88d8b4c9d62c7e3",
+        "android_client_info": {
+          "package_name": "com.fitcheck.fitcheck"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyBFZ3UKX4DYib4inljr-AsslPO1z2bgKnA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
