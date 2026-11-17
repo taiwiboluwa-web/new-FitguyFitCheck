@@ -33,7 +33,7 @@ FitCheck's web Avatar Atelier embeds the open-source Ara 3D Gen character engine
 
 - The Flutter web screen mounts this experience through `AraAvatarStage`.
 - Character generation, rigging, skin, hair, clothing and animation are provided by Ara 3D Gen.
-- Current in-app controls: live Ara character rebuilds from supported macro body parameters (gender, height proportion, weight, muscle, proportions, breast/chest volume), heritage/skin tint, hairstyle/hair colour, facial expression, garment selection/colour, detail level and animation. Avatar settings are stored locally in the browser only; no account sync is claimed.
+- Current in-app controls: live Ara character rebuilds from supported macro body parameters (gender, height proportion, weight, muscle, proportions, breast/chest volume), heritage/skin tint, hairstyle/hair colour, eye colour, facial expression, cheekbone/chin/head-shape morphs, garment selection/colour, detail level and animation. The controls use Ara's documented `ara-character` JSON schema and body `modifiers` IDs verified against the upstream source. Avatar settings are stored locally in the browser only; no account sync is claimed.
 - Ara's generator currently loads its public character data from jsDelivr. The character is generated in the visitor's browser; FitCheck does not send body measurements or face references to Ara.
 - The native Flutter fallback is intentionally separate; a bundled native GLB export is still required before native iOS/Android builds can display the same generated character engine.
 
