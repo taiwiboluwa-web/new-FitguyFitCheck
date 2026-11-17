@@ -119,8 +119,6 @@ class AvatarBuilderScreen extends StatefulWidget {
 
 class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
   String bodyModel = 'Feminine';
-  String selectedLook = 'Natural';
-  static const looks = ['Natural', 'Soft glam', 'Editorial'];
 
   @override
   Widget build(BuildContext context) {
@@ -257,24 +255,6 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
             subtitle: 'Use your saved fit measurements as the source of truth',
             status: 'FIT PROFILE',
           ),
-          const SizedBox(height: 24),
-          const FitHeading('Preview atmosphere'),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            children: looks.map((look) => ChoiceChip(
-              label: Text(look),
-              selected: selectedLook == look,
-              onSelected: (_) => setState(() => selectedLook = look),
-              selectedColor: const Color(0xFFECE2EF),
-              labelStyle: const TextStyle(
-                color: _ink,
-                fontWeight: FontWeight.w700,
-                fontSize: 11,
-              ),
-            )).toList(),
-          ),
-          const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
