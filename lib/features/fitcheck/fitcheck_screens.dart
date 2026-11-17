@@ -488,7 +488,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
     ('set_street_tee_jeans','Tee & jeans'),('set_pastel_suit','Resort suit'),('set_thobe','Thobe'),
   ];
   static const scenes=< (String,String,IconData)>[
-    ('studio','Studio',Icons.studio_rounded),('runway','Runway',Icons.directions_walk_rounded),
+    ('studio','Studio',Icons.view_in_ar_rounded),('runway','Runway',Icons.directions_walk_rounded),
     ('walkway','Walkway',Icons.route_rounded),('mall','Fashion mall',Icons.storefront_rounded),
     ('garden','Garden',Icons.park_rounded),('rooftop','Rooftop',Icons.location_city_rounded),
     ('gallery','Gallery',Icons.museum_rounded),
