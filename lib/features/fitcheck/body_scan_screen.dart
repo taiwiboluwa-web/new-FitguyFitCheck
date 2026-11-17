@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -63,6 +64,10 @@ class _BodyScanScreenState extends State<BodyScanScreen> {
   }
 
   Future<void> _submitScan() async {
+    if (Firebase.apps.isEmpty) {
+      setState(() => _error = 'Camera capture is available in this preview, but secure saving needs the live Firebase sign-in and Storage connection.');
+      return;
+    }
     final user = FirebaseAuth.instance.currentUser;
     final height = double.tryParse(_height.text.trim());
     if (user == null) {
