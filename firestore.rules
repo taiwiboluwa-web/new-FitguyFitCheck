@@ -119,10 +119,16 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.customerId == request.auth.uid
         && request.resource.data.status == 'submitted'
+        && request.resource.data.keys().hasAll([
+          'customerId', 'tailorId', 'brief', 'status', 'createdAt'
+        ])
         && request.resource.data.keys().hasOnly([
           'customerId', 'tailorId', 'styleId', 'brief',
           'requestedDate', 'status', 'createdAt'
-        ]);
+        ])
+        && exists(/databases/$(database)/documents/tailors/$(request.resource.data.tailorId))
+        && get(/databases/$(database)/documents/tailors/$(request.resource.data.tailorId)).data.isActive == true
+        && get(/databases/$(database)/documents/tailors/$(request.resource.data.tailorId)).data.isVerified == true;
       allow read: if signedIn()
         && (resource.data.customerId == request.auth.uid
           || resource.data.tailorId == request.auth.uid || admin());
@@ -193,9 +199,14 @@ service cloud.firestore {
         && request.resource.data.rating is number
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5
+        && request.resource.data.keys().hasAll([
+          'orderId', 'customerId', 'tailorId', 'rating', 'createdAt'
+        ])
         && request.resource.data.keys().hasOnly([
           'orderId', 'customerId', 'tailorId', 'rating', 'comment', 'createdAt'
         ])
+        && request.resource.data.orderId == reviewId
+        && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerId == request.auth.uid
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.tailorId == request.resource.data.tailorId
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == 'completed';
