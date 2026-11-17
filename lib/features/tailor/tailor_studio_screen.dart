@@ -67,7 +67,7 @@ class _TailorStudioScreenState extends ConsumerState<TailorStudioScreen> {
                       decoration: BoxDecoration(
                         color: _studioInk,
                         borderRadius: BorderRadius.circular(24),
-                        gradient: const LinearGradient(colors: [Color(0xFFF7F0E6), Color(0xFF49305D)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                        gradient: const LinearGradient(colors: [Color(0xFF211426), Color(0xFF49305D)], begin: Alignment.topLeft, end: Alignment.bottomRight),
                       ),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const Text('THE DESIGNER WORKSPACE', style: TextStyle(color: _studioGold, fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w900)),
@@ -151,7 +151,7 @@ class _TailorStudioDemoScreen extends StatelessWidget {
         ])),
       ]),
       const SizedBox(height:20),
-      Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:_studioInk,borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(colors:[Color(0xFFF7F0E6),Color(0xFF49305D)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:_studioInk,borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(colors:[Color(0xFF211426),Color(0xFF49305D)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('DESIGNER WORKSPACE PREVIEW',style:TextStyle(color:_studioGold,fontSize:9,letterSpacing:1.8,fontWeight:FontWeight.w900)),
         SizedBox(height:10),Text('Everything you make, in one beautiful place.',style:TextStyle(color:Colors.white,fontSize:25,height:1.1,fontWeight:FontWeight.w900)),
         SizedBox(height:8),Text('The live preview shows the tailor experience. Connect the production Firebase project to upload products and save private business records.',style:TextStyle(color:Colors.white70,fontSize:12,height:1.5)),
@@ -576,7 +576,7 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
   final List<List<Offset>> _strokes=[];
   final List<int> _strokeColors=[];
   List<Offset> _active=[];
-  Color _ink=const Color(0xFFF7F0E6);
+  Color _ink=const Color(0xFF21152A);
   double _width=3;
   bool _saving=false;
 
@@ -591,7 +591,7 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
       IconButton(onPressed:()=>setState(() { _strokes.clear(); _strokeColors.clear(); _active.clear(); }),icon:const Icon(Icons.delete_outline)),
       IconButton(onPressed:()=>setState(() { if(_strokes.isNotEmpty) { _strokes.removeLast(); if(_strokeColors.isNotEmpty) _strokeColors.removeLast(); } }),icon:const Icon(Icons.undo)),
     ]),
-    Container(height:380,width:double.infinity,decoration:BoxDecoration(color:AppConstants.surface,borderRadius:BorderRadius.circular(18),border:Border.all(color:AppConstants.border)),child:GestureDetector(
+    Container(height:380,width:double.infinity,decoration:BoxDecoration(color:const Color(0xFFF4EFE8),borderRadius:BorderRadius.circular(18),border:Border.all(color:AppConstants.border)),child:GestureDetector(
       onPanStart:(d)=>setState(()=>_active=[d.localPosition]),
       onPanUpdate:(d)=>setState(()=>_active.add(d.localPosition)),
       onPanEnd:(d)=>setState(() { _strokes.add(List.of(_active)); _strokeColors.add(_ink.value); _active=[]; }),
@@ -846,7 +846,7 @@ class _StudioPage extends StatelessWidget{
 }
 class _MetricCard extends StatelessWidget{
   const _MetricCard({required this.label,required this.value,required this.icon});final String label,value;final IconData icon;
-  @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFF403249))),child:Row(children:[Icon(icon,color:_studioPlum),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900)),Text(label,style:const TextStyle(fontSize:10,color:_studioMuted))]))]));
+  @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:AppConstants.surface,borderRadius:BorderRadius.circular(18),border:Border.all(color:AppConstants.border)),child:Row(children:[Icon(icon,color:_studioPlum),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900)),Text(label,style:const TextStyle(fontSize:10,color:_studioMuted))]))]));
 }
 class _StudioFeature extends StatelessWidget{
   const _StudioFeature({required this.icon,required this.title,required this.detail,required this.onTap});final IconData icon;final String title,detail;final VoidCallback onTap;
@@ -854,8 +854,8 @@ class _StudioFeature extends StatelessWidget{
 }
 class _StudioAction extends StatelessWidget{
   const _StudioAction(this.label,this.icon,this.onTap);final String label;final IconData icon;final VoidCallback onTap;
-  @override Widget build(BuildContext context)=>OutlinedButton.icon(onPressed:onTap,icon:Icon(icon,size:16),label:Text(label),style:OutlinedButton.styleFrom(foregroundColor:Colors.white,side:BorderSide(color:Colors.white.withValues(alpha:.3))));
+  @override Widget build(BuildContext context)=>OutlinedButton.icon(onPressed:onTap,icon:Icon(icon,size:16),label:Text(label),style:OutlinedButton.styleFrom(foregroundColor:AppConstants.primaryText,side:BorderSide(color:AppConstants.border)));
 }
-Widget _field(String label,TextEditingController controller,String hint,{int maxLines=1,TextInputType? keyboard})=>Padding(padding:const EdgeInsets.only(bottom:11),child:TextField(controller:controller,maxLines:maxLines,keyboardType:keyboard,decoration:InputDecoration(labelText:label,hintText:hint,filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFF403249))),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFF403249))))));
+Widget _field(String label,TextEditingController controller,String hint,{int maxLines=1,TextInputType? keyboard})=>Padding(padding:const EdgeInsets.only(bottom:11),child:TextField(controller:controller,maxLines:maxLines,keyboardType:keyboard,decoration:InputDecoration(labelText:label,hintText:hint,filled:true,fillColor:AppConstants.elevatedSurface,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFF403249))),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFF403249))))));
 Widget _unitPicker(String unit,ValueChanged<String> onChanged)=>SegmentedButton<String>(segments:const [ButtonSegment(value:'cm',label:Text('CM')),ButtonSegment(value:'in',label:Text('IN'))],selected:{unit},onSelectionChanged:(v)=>onChanged(v.first));
 Widget _measurementGrid(List<(String,TextEditingController)> fields,{ValueChanged<String>? onChanged})=>GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:2.4,crossAxisSpacing:10,mainAxisSpacing:0,children:fields.map((f)=>TextField(controller:f.$2,onChanged:onChanged,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:f.$1,border:const UnderlineInputBorder()))).toList());
