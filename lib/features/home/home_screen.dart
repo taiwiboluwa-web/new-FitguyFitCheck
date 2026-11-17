@@ -14,7 +14,7 @@ const _ink = AppConstants.primaryText;
 const _plum = AppConstants.primary;
 const _gold = AppConstants.gold;
 const _muted = AppConstants.muted;
-const _line = Color(0xFFEAE3DC);
+const _line = Color(0xFF403249);
 const _heroImage = 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=1400&q=90';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -206,7 +206,7 @@ class _HomeHeader extends StatelessWidget {
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)),
+            decoration: BoxDecoration(color: AppConstants.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)),
             child: const Icon(Icons.notifications_none_rounded, color: _ink, size: 22),
           ),
         ],
@@ -228,7 +228,7 @@ class _SearchField extends StatelessWidget {
           prefixIcon: const Icon(Icons.search_rounded, color: _plum),
           suffixIcon: const Icon(Icons.tune_rounded, color: _muted, size: 19),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: AppConstants.elevatedSurface,
           contentPadding: const EdgeInsets.symmetric(vertical: 17),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(17), borderSide: const BorderSide(color: _line)),
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(17), borderSide: const BorderSide(color: _line)),
@@ -297,7 +297,7 @@ class _HeroBanner extends StatelessWidget {
                       onTap: onTap,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30)),
+                        decoration: BoxDecoration(color: AppConstants.surface, borderRadius: BorderRadius.circular(30)),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -353,7 +353,7 @@ class _CategoryRail extends StatelessWidget {
               label: Text(item),
               selected: active,
               selectedColor: _ink,
-              backgroundColor: Colors.white,
+              backgroundColor: AppConstants.surface,
               showCheckmark: false,
               side: BorderSide(color: active ? _ink : _line),
               labelStyle: TextStyle(color: active ? Colors.white : _ink, fontSize: 11, fontWeight: FontWeight.w700),
@@ -404,7 +404,7 @@ class _StyleTile extends StatelessWidget {
                     bottom: 10,
                     child: Container(
                       padding: const EdgeInsets.all(9),
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                      decoration: const BoxDecoration(color: AppConstants.surface, shape: BoxShape.circle),
                       child: const Icon(Icons.arrow_outward_rounded, size: 15, color: _ink),
                     ),
                   ),
