@@ -65,7 +65,7 @@ const footR=sphere('right_foot',[.17,-.68,.12],[.12,.08,.24]);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(1.15,64),shadowMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.77;floor.scale.set(1.3,1,1);scene.add(floor);
 let tone=0xb97850,turn=0,drag=false,lastX=0,lastY=0,tilt=0;
 function setTone(hex){tone=Number(hex);skinMat.color.setHex(tone);}
-function setMorph(name,value){const idx=torso.morphTargetDictionary[name];if(idx!==undefined)torso.morphTargetInfluences[idx]=Math.max(0,Math.min(1,Number(value)));}
+function setMorph(name,value){const idx=torso.morphTargetDictionary[name];if(idx!==undefined)torso.morphTargetInfluences[idx]=Math.max(-1,Math.min(1,(Number(value)-.55)*2.2));}
 function setShape(name,value){const v=Number(value);if(name==='thigh_volume'){legL.scale.x=legR.scale.x=.85+v*.55;}if(name==='arm_volume'){armL.scale.x=armR.scale.x=.8+v*.5;}if(name==='body_height'){avatar.scale.y=.91+v*.18;}}
 window.fitcheckAvatar={setMorph,setTone,setShape,ready:true};
 canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
