@@ -272,7 +272,7 @@ class _AvatarEmulatorScreenState extends State<AvatarEmulatorScreen> {
               Text('${(value * 100).round()}%', style: const TextStyle(color: _plum, fontSize: 11, fontWeight: FontWeight.w900)),
             ],
           ),
-          Slider(value: value.clamp(min, max), min: min, max: max, onChanged: onChanged, activeColor: _plum, inactiveColor: const Color(0xFFEAE3EC)),
+          Slider(value: value.clamp(min, max).toDouble(), min: min, max: max, onChanged: onChanged, activeColor: _plum, inactiveColor: const Color(0xFFEAE3EC)),
         ],
       ),
     );
