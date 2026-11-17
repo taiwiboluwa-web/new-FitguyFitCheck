@@ -138,7 +138,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     if (widget.demoMode)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                        decoration: BoxDecoration(color: const Color(0xFFF0E9F1), borderRadius: BorderRadius.circular(20)),
+                        decoration: BoxDecoration(color: const Color(0xFF33253D), borderRadius: BorderRadius.circular(20)),
                         child: const Text('PREVIEW', style: TextStyle(fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
                       ),
                   ]),
@@ -147,22 +147,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   const SizedBox(height: 12),
                   const Text(
                     'Discover your style, find talented designers and make every outfit feel like it was made for you.',
-                    style: TextStyle(fontSize: 14, height: 1.65, color: Color(0xFF716B72)),
+                    style: TextStyle(fontSize: 14, height: 1.65, color: Color(0xFFB8AABD)),
                   ),
                   if (widget.demoMode) ...[
                     const SizedBox(height: 20),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(13),
-                      decoration: BoxDecoration(color: const Color(0xFFF2EDF3), borderRadius: BorderRadius.circular(14)),
+                      decoration: BoxDecoration(color: const Color(0xFF2B2035), borderRadius: BorderRadius.circular(14)),
                       child: const Text(
                         'Preview mode: these options demonstrate the signup journey. No Google, Apple or phone account is created and no SMS is sent.',
-                        style: TextStyle(fontSize: 11, height: 1.5, color: Color(0xFF4D4050)),
+                        style: TextStyle(fontSize: 11, height: 1.5, color: Color(0xFFE9DFF0)),
                       ),
                     ),
                   ],
                   const SizedBox(height: 34),
-                  const Text('CREATE YOUR ACCOUNT', style: TextStyle(fontSize: 10, letterSpacing: 1.7, fontWeight: FontWeight.w900, color: Color(0xFF817783))),
+                  const Text('CREATE YOUR ACCOUNT', style: TextStyle(fontSize: 10, letterSpacing: 1.7, fontWeight: FontWeight.w900, color: Color(0xFFB8AABD))),
                   const SizedBox(height: 14),
                   _ProviderButton(
                     label: 'Continue with Google',
@@ -172,7 +172,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   const SizedBox(height: 11),
                   _ProviderButton(
                     label: 'Continue with Apple',
-                    leading: const Text('A', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, fontFamily: 'serif', color: Colors.black)),
+                    leading: const Text('A', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, fontFamily: 'serif', color: AppConstants.primaryText)),
                     onPressed: _busy ? null : _continueWithApple,
                   ),
                   const SizedBox(height: 11),
@@ -199,12 +199,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     child: Text(
                       'By continuing, you agree to FitCheck’s Terms of Service and Privacy Policy.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 10, height: 1.6, color: Color(0xFF8B858D)),
+                      style: TextStyle(fontSize: 10, height: 1.6, color: Color(0xFF9F93A8)),
                     ),
                   ),
                   const SizedBox(height: 24),
                   const Center(
-                    child: Text('YOUR STYLE. YOUR PEOPLE. YOUR PERFECT FIT.', style: TextStyle(fontSize: 8, letterSpacing: 1.5, fontWeight: FontWeight.w800, color: Color(0xFF9A929B))),
+                    child: Text('YOUR STYLE. YOUR PEOPLE. YOUR PERFECT FIT.', style: TextStyle(fontSize: 8, letterSpacing: 1.5, fontWeight: FontWeight.w800, color: Color(0xFF9F93A8))),
                   ),
                 ],
               ),
@@ -229,9 +229,9 @@ class _ProviderButton extends StatelessWidget {
     child: OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFF171419),
-        backgroundColor: Colors.white,
-        side: const BorderSide(color: Color(0xFFE5DFE6)),
+        foregroundColor: const Color(0xFF100B18),
+        backgroundColor: AppConstants.surface,
+        side: const BorderSide(color: AppConstants.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       child: Row(children: [
@@ -277,7 +277,7 @@ class _DemoPhoneSignupScreenState extends State<_DemoPhoneSignupScreen> {
         const SizedBox(height: 10),
         const Text(
           'Preview only. FitCheck will use phone verification in the live app. No SMS is sent in this preview.',
-          style: TextStyle(color: Color(0xFF716B72), height: 1.5),
+          style: TextStyle(color: Color(0xFFB8AABD), height: 1.5),
         ),
         const SizedBox(height: 24),
         if (!_codeSent)
@@ -350,7 +350,7 @@ class _DemoRoleSelectionScreenState extends State<_DemoRoleSelectionScreen> {
       children: [
         const Text('How will you use FitCheck?', style: TextStyle(fontSize: 30, height: 1.1, fontWeight: FontWeight.w900)),
         const SizedBox(height: 10),
-        Text('You continued with ${widget.provider}. Choose your account type to shape your FitCheck experience.', style: const TextStyle(color: Color(0xFF716B72), height: 1.5)),
+        Text('You continued with ${widget.provider}. Choose your account type to shape your FitCheck experience.', style: const TextStyle(color: Color(0xFFB8AABD), height: 1.5)),
         const SizedBox(height: 26),
         _RoleChoice(
           selected: _role == 'customer',
@@ -380,7 +380,7 @@ class _DemoRoleSelectionScreenState extends State<_DemoRoleSelectionScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        const Center(child: Text('This is a preview. Your selection is not saved.', style: TextStyle(fontSize: 10, color: Color(0xFF817783)))),
+        const Center(child: Text('This is a preview. Your selection is not saved.', style: TextStyle(fontSize: 10, color: Color(0xFFB8AABD)))),
       ],
     ),
   );
@@ -404,15 +404,15 @@ class _RoleChoice extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected ? const Color(0xFFFFF8E7) : Colors.white,
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: selected ? AppConstants.gold : const Color(0xFFE5DFE6), width: selected ? 2 : 1),
+        border: Border.all(color: selected ? AppConstants.gold : const Color(0xFF51415B), width: selected ? 2 : 1),
       ),
       child: Row(children: [
-        Container(width: 43, height: 43, decoration: BoxDecoration(color: const Color(0xFFF2EDF3), borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 22)),
+        Container(width: 43, height: 43, decoration: BoxDecoration(color: const Color(0xFF2B2035), borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 22)),
         const SizedBox(width: 13),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
           const SizedBox(height: 5),
-          Text(description, style: const TextStyle(fontSize: 11, height: 1.45, color: Color(0xFF716B72))),
+          Text(description, style: const TextStyle(fontSize: 11, height: 1.45, color: Color(0xFFB8AABD))),
         ])),
         Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: selected ? AppConstants.primaryText : const Color(0xFFB6ADB8)),
       ]),
