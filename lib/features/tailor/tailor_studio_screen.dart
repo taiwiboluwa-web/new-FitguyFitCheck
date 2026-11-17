@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../fitcheck/avatar_3d_viewer.dart';
 
 const _studioInk = AppConstants.primaryText;
 const _studioPlum = AppConstants.primary;
@@ -174,6 +175,18 @@ class _ProductsSectionState extends State<_ProductsSection> {
 
   double? _number(TextEditingController c) => double.tryParse(c.text.trim());
 
+  String get _outfitPreset {
+    final category = '${_name.text} ${_category.text}'.toLowerCase();
+    if (category.contains('wedding') || category.contains('bridal')) return 'set_wedding_gown';
+    if (category.contains('aso-ebi') || category.contains('aso ebi') || category.contains('lace')) return 'set_aso_ebi';
+    if (category.contains('ankara') || category.contains('native') || category.contains('traditional')) return 'set_ankara_peplum';
+    if (category.contains('gown') || category.contains('dress')) return 'set_ankara_gown';
+    if (category.contains('thobe') || category.contains('kaftan')) return 'set_thobe';
+    if (category.contains('suit') || category.contains('corporate')) return 'set_pantsuit';
+    if (category.contains('men') || category.contains('male')) return 'set_suit_tie';
+    return 'set_street_tee_jeans';
+  }
+
   void _setUnit(String next) {
     if (next == _unit) return;
     final factor = next == 'in' ? 1 / 2.54 : 2.54;
@@ -262,6 +275,12 @@ class _ProductsSectionState extends State<_ProductsSection> {
     DropdownButtonFormField<String>(value:_presentation,decoration:const InputDecoration(labelText:'Model presentation'),items:const [DropdownMenuItem(value:'Masculine',child:Text('Masculine')),DropdownMenuItem(value:'Feminine',child:Text('Feminine'))],onChanged:(v)=>setState(()=>_presentation=v??_presentation)),
     const SizedBox(height:10),
     DropdownButtonFormField<String>(value:_modelQuality,decoration:const InputDecoration(labelText:'Preview quality preference'),items:const [DropdownMenuItem(value:'Performance',child:Text('Performance')),DropdownMenuItem(value:'Balanced',child:Text('Balanced')),DropdownMenuItem(value:'High detail',child:Text('High detail'))],onChanged:(v)=>setState(()=>_modelQuality=v??_modelQuality)),
+    const SizedBox(height:14),
+    const Text('3D display model preview',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900)),
+    const SizedBox(height:5),
+    const Text('The preview loads the closest supported Ara outfit preset. It is useful for a first visual direction, not an exact rendering of your uploaded garment or the entered pattern dimensions.',style:TextStyle(color:_studioMuted,fontSize:11,height:1.45)),
+    const SizedBox(height:8),
+    Avatar3DViewer(outfit:_outfitPreset,height:500),
     const SizedBox(height:18),
     SizedBox(width:double.infinity,height:54,child:FilledButton.icon(onPressed:_saving?null:_publish,icon:_saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.cloud_upload_outlined),label:Text(_saving?'Saving piece...':'Save garment to my catalogue'))),
     const SizedBox(height:24),
