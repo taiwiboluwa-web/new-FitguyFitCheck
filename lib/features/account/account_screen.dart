@@ -328,11 +328,18 @@ class _AccountRow extends StatelessWidget {
   );
 }
 
-class MyBookingsScreen extends ConsumerWidget {
+class MyBookingsScreen extends ConsumerStatefulWidget {
   const MyBookingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyBookingsScreen> createState() => _MyBookingsScreenState();
+}
+
+class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
+  bool _customerView = false;
+
+  @override
+  Widget build(BuildContext context) {
     final profile = ref.watch(currentUserProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Bookings & orders')),
@@ -341,48 +348,63 @@ class MyBookingsScreen extends ConsumerWidget {
         error: (_, __) => const Center(child: Text('Your account could not be loaded.')),
         data: (user) {
           if (user == null) return const Center(child: Text('Sign in to view your bookings.'));
-          final isTailor = user.role == 'tailor';
+          final hasTailorAccess = user.role == 'tailor';
+          final isTailorView = hasTailorAccess && !_customerView;
           final stream = FirebaseFirestore.instance.collection('orders')
-              .where(isTailor ? 'tailorId' : 'customerId', isEqualTo: user.uid)
+              .where(isTailorView ? 'tailorId' : 'customerId', isEqualTo: user.uid)
               .snapshots();
-          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: stream,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) return const Center(child: Text('Bookings could not be loaded. Check your connection.'));
-              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-              final docs = [...snapshot.data!.docs]
-                ..sort((a, b) {
-                  final aDate = a.data()['createdAt'];
-                  final bDate = b.data()['createdAt'];
-                  final aTime = aDate is Timestamp ? aDate.millisecondsSinceEpoch : 0;
-                  final bTime = bDate is Timestamp ? bDate.millisecondsSinceEpoch : 0;
-                  return bTime.compareTo(aTime);
-                });
-              if (docs.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.calendar_today_outlined, size: 38, color: Color(0xFF68436F)),
-                        const SizedBox(height: 12),
-                        Text(isTailor ? 'No booking requests yet' : 'Your next great fit starts here', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-                        const SizedBox(height: 6),
-                        Text(isTailor ? 'New customer requests will appear here.' : 'When you request an appointment, its status will appear here.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF77717A))),
-                      ],
+          return Column(children: [
+            if (hasTailorAccess)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'tailor', label: Text('Studio requests'), icon: Icon(Icons.design_services_outlined)),
+                    ButtonSegment(value: 'customer', label: Text('My orders'), icon: Icon(Icons.shopping_bag_outlined)),
+                  ],
+                  selected: {_customerView ? 'customer' : 'tailor'},
+                  onSelectionChanged: (selection) => setState(() => _customerView = selection.first == 'customer'),
+                ),
+              ),
+            Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: stream,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) return const Center(child: Text('Bookings could not be loaded. Check your connection.'));
+                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                final docs = [...snapshot.data!.docs]
+                  ..sort((a, b) {
+                    final aDate = a.data()['createdAt'];
+                    final bDate = b.data()['createdAt'];
+                    final aTime = aDate is Timestamp ? aDate.millisecondsSinceEpoch : 0;
+                    final bTime = bDate is Timestamp ? bDate.millisecondsSinceEpoch : 0;
+                    return bTime.compareTo(aTime);
+                  });
+                if (docs.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.calendar_today_outlined, size: 38, color: Color(0xFF68436F)),
+                          const SizedBox(height: 12),
+                          Text(isTailorView ? 'No booking requests yet' : 'Your next great fit starts here', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                          const SizedBox(height: 6),
+                          Text(isTailorView ? 'New customer requests will appear here.' : 'When you request an appointment, its status will appear here.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF77717A))),
+                        ],
+                      ),
                     ),
-                  ),
+                  );
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: docs.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) => _BookingCard(order: docs[index], isTailor: isTailorView),
                 );
-              }
-              return ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: docs.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) => _BookingCard(order: docs[index], isTailor: isTailor),
-              );
-            },
-          );
+              },
+            )),
+          ]);
         },
       ),
     );
