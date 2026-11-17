@@ -9,6 +9,7 @@ import '../repositories/tailor_repository.dart';
 import '../repositories/order_repository.dart';
 import '../repositories/review_repository.dart';
 import '../repositories/saved_look_repository.dart';
+import '../repositories/booking_repository.dart';
 
 final firebaseAuthProvider = Provider<FirebaseAuth>((ref) => FirebaseAuth.instance);
 final firestoreProvider = Provider<FirebaseFirestore>((ref) => FirebaseFirestore.instance);
@@ -18,6 +19,7 @@ final tailorRepositoryProvider = Provider((ref) => TailorRepository(ref.watch(fi
 final orderRepositoryProvider = Provider((ref) => OrderRepository(ref.watch(firestoreProvider)));
 final reviewRepositoryProvider = Provider((ref) => ReviewRepository(ref.watch(firestoreProvider)));
 final savedLookRepositoryProvider = Provider((ref) => SavedLookRepository(ref.watch(firestoreProvider)));
+final bookingRepositoryProvider = Provider((ref) => BookingRepository(ref.watch(firestoreProvider)));
 
 final authStateProvider = StreamProvider<User?>((ref) =>
   ref.watch(firebaseAuthProvider).authStateChanges());
