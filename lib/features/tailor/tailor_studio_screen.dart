@@ -28,6 +28,7 @@ class _TailorStudioScreenState extends ConsumerState<TailorStudioScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (const bool.fromEnvironment('FITCHECK_DEMO')) return const _TailorStudioDemoScreen();
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       return const _StudioPage(
@@ -135,6 +136,41 @@ class _TailorStudioScreenState extends ConsumerState<TailorStudioScreen> {
     _StudioFeature(icon: Icons.storefront_outlined, title: 'Customer marketplace', detail: 'Your Discover, My Twin and Try-on spaces remain available in the main navigation.', onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Use Discover, My Twin and Try-on in the main navigation.')))),
   ]);
 }
+
+class _TailorStudioDemoScreen extends StatelessWidget {
+  const _TailorStudioDemoScreen();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(22,18,22,110), children: [
+      Row(children: [
+        Container(width:43,height:43,decoration:BoxDecoration(color:_studioInk,borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.design_services_rounded,color:_studioGold)),
+        const SizedBox(width:12),
+        const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('FITCHECK / FASHION STUDIO',style:TextStyle(fontSize:9,letterSpacing:1.4,fontWeight:FontWeight.w900,color:_studioPlum)),
+          SizedBox(height:4),Text('Your craft. Your business.',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:_studioInk)),
+        ])),
+      ]),
+      const SizedBox(height:20),
+      Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:_studioInk,borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(colors:[Color(0xFF21152A),Color(0xFF49305D)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('DESIGNER WORKSPACE PREVIEW',style:TextStyle(color:_studioGold,fontSize:9,letterSpacing:1.8,fontWeight:FontWeight.w900)),
+        SizedBox(height:10),Text('Everything you make, in one beautiful place.',style:TextStyle(color:Colors.white,fontSize:25,height:1.1,fontWeight:FontWeight.w900)),
+        SizedBox(height:8),Text('The live preview shows the tailor experience. Connect the production Firebase project to upload products and save private business records.',style:TextStyle(color:Colors.white70,fontSize:12,height:1.5)),
+      ])),
+      const SizedBox(height:18),
+      const _MetricCard(label:'Published pieces',value:'03',icon:Icons.checkroom_outlined),
+      const SizedBox(height:10),
+      const _MetricCard(label:'Saved client profiles',value:'12',icon:Icons.people_outline),
+      const SizedBox(height:20),
+      const _StudioFeature(icon:Icons.inventory_2_outlined,title:'Garment catalogue',detail:'Upload finished products, define size charts in cm or inches and choose the display model.',onTap:_demoNoop),
+      const _StudioFeature(icon:Icons.view_in_ar_outlined,title:'Model & fit preview',detail:'Set presentation, body dimensions and preview quality. Exact garment simulation is a later engine integration.',onTap:_demoNoop),
+      const _StudioFeature(icon:Icons.draw_outlined,title:'Freehand sketchbook',detail:'Sketch outfit concepts, save your drafts and build a reusable design library.',onTap:_demoNoop),
+      const _StudioFeature(icon:Icons.straighten_rounded,title:'Private client book',detail:'Organise client measurements, fitting notes and consent to store their records.',onTap:_demoNoop),
+      const SizedBox(height:16),
+      Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:const Color(0xFFECE3EA),borderRadius:BorderRadius.circular(16)),child:const Text('PREVIEW MODE  ·  Sample counts and content are illustrative. Saving and uploads become active when the production Firebase backend is enabled.',style:TextStyle(fontSize:10,color:_studioInk,height:1.5))),
+    ])),
+  );
+}
+void _demoNoop() {}
 
 class _ProductsSection extends StatefulWidget {
   const _ProductsSection({required this.uid});
