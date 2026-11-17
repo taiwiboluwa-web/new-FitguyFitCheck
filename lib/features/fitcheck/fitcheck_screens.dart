@@ -4,6 +4,7 @@ import 'avatar_3d_viewer.dart';
 import '../../core/constants/app_constants.dart';
 import '../home/home_screen.dart';
 import '../customer/tailor_directory_screen.dart';
+import '../customer/fit_profile_screen.dart';
 
 const _ink = AppConstants.primaryText;
 const _plum = AppConstants.primary;
@@ -17,7 +18,7 @@ class FitCheckShell extends StatefulWidget {
 }
 class _FitCheckShellState extends State<FitCheckShell> {
   int tab = 0;
-  final pages = const [HomeScreen(), AvatarBuilderScreen(), VirtualTryOnScreen(), TailorDirectoryScreen(), MeasurementsScreen()];
+  final pages = const [HomeScreen(), AvatarBuilderScreen(), VirtualTryOnScreen(), TailorDirectoryScreen(), FitProfileScreen()];
   @override Widget build(BuildContext context) => Scaffold(
     extendBody: true,
     body: IndexedStack(index: tab, children: pages),
