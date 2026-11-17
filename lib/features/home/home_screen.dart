@@ -49,6 +49,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return const _FitCheckDemoHome();
     }
     final styles = ref.watch(stylesProvider);
+    final tailorProducts = ref.watch(tailorProductsProvider).valueOrNull ?? const <StyleModel>[];
     final profile = ref.watch(currentUserProvider).valueOrNull;
     final firstName = profile?.fullName?.trim().split(' ').first;
     final greeting = firstName?.isNotEmpty == true ? firstName! : 'there';
@@ -140,7 +141,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               data: (allStyles) {
-                final items = _filter(allStyles);
+                final items = _filter([...allStyles, ...tailorProducts]);
                 if (items.isEmpty) {
                   return const SliverToBoxAdapter(
                     child: _EmptyState(
