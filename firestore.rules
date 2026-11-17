@@ -102,7 +102,8 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.keys().hasOnly([
-          'userId', 'styleId', 'renderConfig', 'imageRefs', 'createdAt'
+          'userId', 'styleId', 'bodyShape', 'skinTone', 'fabric',
+          'color', 'avatarImage', 'garmentImage', 'createdAt'
         ]);
       allow read, delete: if signedIn()
         && resource.data.userId == request.auth.uid;
@@ -110,7 +111,7 @@ service cloud.firestore {
         && resource.data.userId == request.auth.uid
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'renderConfig', 'imageRefs'
+          'bodyShape', 'skinTone', 'fabric', 'color', 'avatarImage', 'garmentImage'
         ]);
     }
 
@@ -193,8 +194,11 @@ service cloud.firestore {
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5
         && request.resource.data.keys().hasOnly([
-          'orderId', 'customerId', 'tailorId', 'rating', 'body', 'createdAt'
-        ]);
+          'orderId', 'customerId', 'tailorId', 'rating', 'comment', 'createdAt'
+        ])
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.tailorId == request.resource.data.tailorId
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == 'completed';
       allow update, delete: if admin();
     }
 
