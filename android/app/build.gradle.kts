@@ -4,6 +4,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.gms.google-services")
 }
 
 val signingProperties = Properties()
@@ -16,7 +17,7 @@ val hasReleaseSigning = listOf("storeFile", "storePassword", "keyAlias", "keyPas
     .all { !signingProperties.getProperty(it).isNullOrBlank() }
 
 android {
-    namespace = "com.bluehaven.fitcheck"
+    namespace = "com.fitcheck.fitcheck"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -30,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.bluehaven.fitcheck"
+        applicationId = "com.fitcheck.fitcheck"
         minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
