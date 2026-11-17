@@ -240,14 +240,28 @@ export const deleteMyAccount = onCall(async (request) => {
   }
   const uid = auth.uid;
   const userRef = db.collection("users").doc(uid);
-  const products = await db.collection("tailor_products").where("ownerUid", "==", uid).get();
-  const orders = await db.collection("orders").where("customerId", "==", uid).get();
-  const batch = db.batch();
-  for (const product of products.docs) batch.delete(product.ref);
-  for (const order of orders.docs) {
-    batch.update(order.ref, { customerId: "deleted_account", customerDeleted: true, updatedAt: FieldValue.serverTimestamp() });
+  const [products, customerOrders, tailorOrders] = await Promise.all([
+    db.collection("tailor_products").where("ownerUid", "==", uid).get(),
+    db.collection("orders").where("customerId", "==", uid).get(),
+    db.collection("orders").where("tailorId", "==", uid).get()
+  ]);
+  const writer = db.bulkWriter();
+  for (const product of products.docs) writer.delete(product.ref);
+  const orderRefs = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
+  for (const order of [...customerOrders.docs, ...tailorOrders.docs]) orderRefs.set(order.id, order);
+  for (const order of orderRefs.values()) {
+    const patch: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
+    if (order.get("customerId") === uid) {
+      patch.customerId = "deleted_account";
+      patch.customerDeleted = true;
+    }
+    if (order.get("tailorId") === uid) {
+      patch.tailorId = "deleted_account";
+      patch.tailorDeleted = true;
+    }
+    writer.update(order.ref, patch);
   }
-  await batch.commit();
+  await writer.close();
   await db.recursiveDelete(userRef);
   const tailorRef = db.collection("tailors").doc(uid);
   await db.recursiveDelete(tailorRef);
