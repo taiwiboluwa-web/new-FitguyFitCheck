@@ -39,6 +39,7 @@ cp pwa/fitcheck-icon.svg web/icons/Icon-192.svg
 base64 -d pwa/fitcheck-icon-192.png.base64 > web/icons/Icon-192.png
 cp web/icons/Icon-192.png web/icons/apple-touch-icon.png
 cp pwa/install.js web/install.js
+cp pwa/intro.js web/intro.js
 
 python3 - <<'PY'
 from pathlib import Path
@@ -60,6 +61,9 @@ for line in head:
 script = '<script src="install.js" defer></script>'
 if script not in html:
     html = html.replace("</body>", "  " + script + chr(10) + "</body>")
+intro = '<script src="intro.js" defer></script>'
+if intro not in html:
+    html = html.replace("</body>", "  " + intro + chr(10) + "</body>")
 p.write_text(html)
 PY
 
