@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-Widget buildAraAvatarStage(double height, {String? outfit, Map<String, double>? modelMeasurements, String? modelPresentation}) => Container(
+void updateAraAvatarStage({String? outfit, String environment = 'studio', String animation = 'idle', String detail = 'low', String outfitColor = '#60466b'}) {}
+
+Widget buildAraAvatarStage(double height, {String? outfit, Map<String, double>? modelMeasurements, String? modelPresentation, String environment = 'studio', String animation = 'idle', String detail = 'low', String outfitColor = '#60466b'}) => Container(
   height: height,
   width: double.infinity,
   decoration: BoxDecoration(
