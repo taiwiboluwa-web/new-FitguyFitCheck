@@ -14,8 +14,7 @@ class Avatar3DViewer extends StatefulWidget {
 class _Avatar3DViewerState extends State<Avatar3DViewer> {
   static const _modelUrl = String.fromEnvironment(
     'FITCHECK_AVATAR_MODEL_URL',
-    defaultValue:
-        'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CesiumMan/glTF-Binary/CesiumMan.glb',
+    defaultValue: '',
   );
 
   // Orbit presets: full 360-degree horizontal orbit remains available by drag.
@@ -28,8 +27,133 @@ class _Avatar3DViewerState extends State<Avatar3DViewer> {
   String _view = 'Front';
   bool _autoRotate = true;
 
+
+  Widget _buildUnconfiguredStudio() => Container(
+    height: 440,
+    width: double.infinity,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(23),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF30213A), Color(0xFF19131F), Color(0xFF45334A)],
+      ),
+      border: Border.all(color: Colors.white.withValues(alpha: .18)),
+    ),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Positioned(
+          top: 55,
+          child: Container(
+            width: 230,
+            height: 230,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  const Color(0xFFD8B98A).withValues(alpha: .22),
+                  const Color(0xFFD8B98A).withValues(alpha: .015),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 70,
+          child: Container(
+            width: 185,
+            height: 255,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(100),
+              border: Border.all(color: const Color(0xFFD8B98A).withValues(alpha: .2)),
+            ),
+          ),
+        ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 82,
+              height: 82,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: .08),
+                border: Border.all(color: const Color(0xFFD8B98A).withValues(alpha: .5)),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFD8B98A).withValues(alpha: .12),
+                    blurRadius: 34,
+                    spreadRadius: 6,
+                  ),
+                ],
+              ),
+              child: const Icon(Icons.view_in_ar_rounded, color: Color(0xFFE6D5B7), size: 34),
+            ),
+            const SizedBox(height: 17),
+            const Text(
+              'YOUR MODEL BELONGS HERE',
+              style: TextStyle(
+                color: Color(0xFFE6D5B7),
+                fontSize: 10,
+                letterSpacing: 1.8,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Connect the licensed FitCheck human model\nto activate your live 3D fitting twin.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: .7),
+                fontSize: 11,
+                height: 1.55,
+              ),
+            ),
+            const SizedBox(height: 17),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .09),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: Colors.white.withValues(alpha: .16)),
+              ),
+              child: const Text(
+                'NO GENERIC PLACEHOLDER MODEL',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 8,
+                  letterSpacing: 1.1,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        Positioned(
+          bottom: 16,
+          left: 0,
+          right: 0,
+          child: Text(
+            '360° VIEW  •  BODY MORPHING  •  REAL-TIME FIT',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: .42),
+              fontSize: 8,
+              letterSpacing: 1,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final source = widget.modelUrl ?? _modelUrl;
+    if (source.trim().isEmpty) return _buildUnconfiguredStudio();
     return Container(
       height: 440,
       clipBehavior: Clip.antiAlias,
@@ -53,7 +177,7 @@ class _Avatar3DViewerState extends State<Avatar3DViewer> {
         children: [
           Positioned.fill(
             child: ModelViewer(
-              src: widget.modelUrl ?? _modelUrl,
+              src: source,
               alt: 'Interactive FitCheck full-body 3D avatar',
               cameraControls: true,
               autoRotate: _autoRotate,
