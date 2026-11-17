@@ -365,7 +365,7 @@ class _DemoRoleSelectionScreenState extends State<_DemoRoleSelectionScreen> {
           icon: Icons.content_cut_rounded,
           onTap: () => setState(() => _role = 'tailor'),
         ),
-        const Spacer(),
+        const SizedBox(height: 28),
         SizedBox(
           width: double.infinity,
           height: 54,
