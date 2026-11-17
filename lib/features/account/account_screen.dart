@@ -1,4 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -255,6 +258,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               ),
               const SizedBox(height: 24),
               OutlinedButton.icon(
+                onPressed: _busy ? null : () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MyBookingsScreen()),
+                ),
+                icon: const Icon(Icons.receipt_long_outlined),
+                label: const Text('My bookings and orders'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
                 onPressed: _busy ? null : _signOut,
                 icon: const Icon(Icons.logout_rounded),
                 label: const Text('Sign out'),
@@ -294,4 +305,234 @@ class _AccountRow extends StatelessWidget {
     trailing: onTap == null ? null : const Icon(Icons.edit_outlined, size: 17),
     onTap: onTap,
   );
+}
+
+class MyBookingsScreen extends ConsumerWidget {
+  const MyBookingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(currentUserProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Bookings & orders')),
+      body: profile.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, __) => const Center(child: Text('Your account could not be loaded.')),
+        data: (user) {
+          if (user == null) return const Center(child: Text('Sign in to view your bookings.'));
+          final isTailor = user.role == 'tailor';
+          final stream = FirebaseFirestore.instance.collection('orders')
+              .where(isTailor ? 'tailorId' : 'customerId', isEqualTo: user.uid)
+              .snapshots();
+          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: stream,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) return const Center(child: Text('Bookings could not be loaded. Check your connection.'));
+              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+              final docs = [...snapshot.data!.docs]
+                ..sort((a, b) {
+                  final aDate = a.data()['createdAt'];
+                  final bDate = b.data()['createdAt'];
+                  final aTime = aDate is Timestamp ? aDate.millisecondsSinceEpoch : 0;
+                  final bTime = bDate is Timestamp ? bDate.millisecondsSinceEpoch : 0;
+                  return bTime.compareTo(aTime);
+                });
+              if (docs.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.calendar_today_outlined, size: 38, color: Color(0xFF68436F)),
+                        const SizedBox(height: 12),
+                        Text(isTailor ? 'No booking requests yet' : 'Your next great fit starts here', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                        const SizedBox(height: 6),
+                        Text(isTailor ? 'New customer requests will appear here.' : 'When you request an appointment, its status will appear here.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF77717A))),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: docs.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) => _BookingCard(order: docs[index], isTailor: isTailor),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BookingCard extends StatefulWidget {
+  const _BookingCard({required this.order, required this.isTailor});
+  final QueryDocumentSnapshot<Map<String, dynamic>> order;
+  final bool isTailor;
+
+  @override
+  State<_BookingCard> createState() => _BookingCardState();
+}
+
+class _BookingCardState extends State<_BookingCard> {
+  bool _busy = false;
+
+  String _money(dynamic value) => NumberFormat.currency(locale: 'en_NG', symbol: '₦', decimalDigits: 0)
+      .format(value is num ? value : 0);
+
+  Future<void> _call(String name, Map<String, dynamic> data) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await FirebaseFunctions.instance.httpsCallable(name).call(data);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booking updated successfully.')));
+    } on FirebaseFunctionsException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message ?? 'This action could not be completed.')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Connection issue. Please retry.')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pay() async {
+    final email = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Payment receipt email'),
+        content: TextField(
+          controller: email,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(labelText: 'Email address', hintText: 'you@example.com'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, email.text.trim()), child: const Text('Continue to Paystack')),
+        ],
+      ),
+    );
+    email.dispose();
+    if (value == null || value.isEmpty || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final result = await FirebaseFunctions.instance.httpsCallable('initializeBookingPayment').call({
+        'orderId': widget.order.id,
+        'email': value,
+      });
+      final url = Uri.tryParse(result.data['authorizationUrl'] as String? ?? '');
+      if (url == null || !await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        throw Exception('Could not open Paystack checkout.');
+      }
+    } on FirebaseFunctionsException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message ?? 'Payment could not be started.')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open secure checkout. Please retry.')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _dispute() async {
+    final description = TextEditingController();
+    final category = TextEditingController(text: 'Order quality');
+    final result = await showDialog<List<String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Open a booking dispute'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: category, decoration: const InputDecoration(labelText: 'Issue category')),
+            TextField(controller: description, maxLines: 4, decoration: const InputDecoration(labelText: 'Describe the issue')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, [category.text.trim(), description.text.trim()]), child: const Text('Submit dispute')),
+        ],
+      ),
+    );
+    category.dispose();
+    description.dispose();
+    if (result == null || result.any((v) => v.isEmpty)) return;
+    await _call('openOrderDispute', {'orderId': widget.order.id, 'category': result[0], 'description': result[1]});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.order.data();
+    final status = data['status']?.toString() ?? 'unknown';
+    final payment = data['paymentStatus']?.toString() ?? 'unpaid';
+    final date = DateTime.tryParse(data['appointmentDate']?.toString() ?? '');
+    final statusLabel = status.replaceAll('_', ' ');
+    final isTailor = widget.isTailor;
+    final canRespond = isTailor && status == 'awaiting_tailor_confirmation';
+    final canReviewCancellation = isTailor && status == 'cancellation_requested';
+    final canCancel = !isTailor && ['awaiting_tailor_confirmation', 'accepted'].contains(status);
+    final canPay = !isTailor && status == 'accepted' && payment != 'paid';
+    final canDispute = payment == 'paid' && status != 'disputed' && status != 'refunded';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFEAE3DC)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(isTailor ? 'Customer booking' : 'Tailoring appointment', style: const TextStyle(fontWeight: FontWeight.w900))),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                decoration: BoxDecoration(color: const Color(0xFFECE3EA), borderRadius: BorderRadius.circular(20)),
+                child: Text(statusLabel.toUpperCase(), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFF68436F))),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Text(date == null ? 'Appointment date pending' : DateFormat('EEE, d MMM yyyy · h:mm a').format(date.toLocal()), style: const TextStyle(fontSize: 12, color: Color(0xFF77717A))),
+          const SizedBox(height: 5),
+          Text('Total estimate: ${_money(data['totalPrice'])}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+          Text('Deposit: ${_money(data['depositAmount'])} · Payment: ${payment.replaceAll('_', ' ')}', style: const TextStyle(fontSize: 11, color: Color(0xFF77717A))),
+          if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
+          if (canRespond) ...[
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: OutlinedButton(onPressed: _busy ? null : () => _call('respondToBooking', {'orderId': widget.order.id, 'decision': 'declined'}), child: const Text('Decline'))),
+              const SizedBox(width: 8),
+              Expanded(child: FilledButton(onPressed: _busy ? null : () => _call('respondToBooking', {'orderId': widget.order.id, 'decision': 'accepted'}), child: const Text('Accept booking'))),
+            ]),
+          ],
+          if (canReviewCancellation) ...[
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: OutlinedButton(onPressed: _busy ? null : () => _call('reviewCancellationRequest', {'orderId': widget.order.id, 'decision': 'declined'}), child: const Text('Keep booking'))),
+              const SizedBox(width: 8),
+              Expanded(child: FilledButton(onPressed: _busy ? null : () => _call('reviewCancellationRequest', {'orderId': widget.order.id, 'decision': 'approved'}), child: const Text('Approve cancellation'))),
+            ]),
+          ],
+          if (canPay) ...[
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy ? null : _pay, child: const Text('Pay booking deposit securely'))),
+          ],
+          if (canCancel) ...[
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _busy ? null : () => _call('requestBookingCancellation', {'orderId': widget.order.id}), child: const Text('Request cancellation'))),
+          ],
+          if (canDispute) ...[
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _busy ? null : _dispute, child: const Text('Report an issue'))),
+          ],
+          if (payment == 'refunded') const Padding(padding: EdgeInsets.only(top: 8), child: Text('Refund processed', style: TextStyle(color: Colors.green, fontWeight: FontWeight.w800))),
+        ],
+      ),
+    );
+  }
 }
