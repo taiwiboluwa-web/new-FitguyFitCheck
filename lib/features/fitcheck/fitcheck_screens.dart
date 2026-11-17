@@ -89,155 +89,118 @@ class FitButton extends StatelessWidget {
 }
 class _Glass extends StatelessWidget {
   const _Glass({required this.child, this.padding = const EdgeInsets.all(14)});
-  final Widget child; final EdgeInsets padding;
-  @override Widget build(BuildContext c) => ClipRRect(borderRadius: BorderRadius.circular(20), child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14), child: Container(padding: padding, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .76), border: Border.all(color: Colors.white.withValues(alpha: .9)), borderRadius: BorderRadius.circlass AvatarBuilderScreen extends StatefulWidget {
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(20),
+    child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .76),
+          border: Border.all(color: Colors.white.withValues(alpha: .9)),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: child,
+      ),
+    ),
+  );
+}
+
+class AvatarBuilderScreen extends StatefulWidget {
   const AvatarBuilderScreen({super.key});
+
   @override
   State<AvatarBuilderScreen> createState() => _AvatarBuilderScreenState();
 }
 
 class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
   String bodyModel = 'Feminine';
-  String shape = 'Balanced';
   int tone = 2;
   double height = 165;
   double shoulder = 42;
   double waist = 76;
   double hips = 102;
 
-  static const tones = [
-    Color(0xFFF3D0B5), Color(0xFFDCA783), Color(0xFFB97850),
-    Color(0xFF8C5138), Color(0xFF573323),
+  static const tones = <Color>[
+    Color(0xFFF3D0B5),
+    Color(0xFFDCA783),
+    Color(0xFFB97850),
+    Color(0xFF8C5138),
+    Color(0xFF573323),
   ];
-  static const shapes = ['Slim', 'Balanced', 'Curvy', 'Athletic', 'Plus'];
 
   @override
-  Widget build(BuildContext c) {
+  Widget build(BuildContext context) {
     final modelUrl = bodyModel == 'Masculine'
-        ? const String.fromEnvironment(
-            'FITCHECK_AVATAR_MASCULINE_MODEL_URL',
-            defaultValue: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CesiumMan/glTF-Binary/CesiumMan.glb',
-          )
-        : const String.fromEnvironment(
-            'FITCHECK_AVATAR_FEMININE_MODEL_URL',
-            defaultValue: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CesiumMan/glTF-Binary/CesiumMan.glb',
-          );
+      ? const String.fromEnvironment('FITCHECK_AVATAR_MASCULINE_MODEL_URL')
+      : const String.fromEnvironment('FITCHECK_AVATAR_FEMININE_MODEL_URL');
 
     return FitPage(
       title: 'Your body. In 3D.',
-      subtitle: 'Build a digital fit profile and inspect your avatar from every angle.',
+      subtitle: 'Your digital fitting profile starts with accurate measurements.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Avatar3DViewer(modelUrl: modelUrl),
-          const SizedBox(height: 12),
-          const Row(
-            children: [
-              Icon(Icons.touch_app_rounded, size: 15, color: _plum),
-              SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  'Move your finger across the model to inspect the full 360° view.',
-                  style: TextStyle(fontSize: 10, color: _muted),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 25),
-          const FitHeading('Choose your avatar base'),
-          const SizedBox(height: 12),
+          Avatar3DViewer(modelUrl: modelUrl.isEmpty ? null : modelUrl),
+          const SizedBox(height: 20),
+          const FitHeading('Avatar base'),
+          const SizedBox(height: 10),
           Wrap(
-            spacing: 9,
+            spacing: 8,
             children: ['Feminine', 'Masculine'].map((item) => ChoiceChip(
               label: Text(item),
               selected: bodyModel == item,
+              onSelected: (_) => setState(() => bodyModel = item),
               selectedColor: _plum,
               labelStyle: TextStyle(
                 color: bodyModel == item ? Colors.white : _ink,
-                fontWeight: FontWeight.w800,
-              ),
-              onSelected: (_) => setState(() => bodyModel = item),
-            )).toList(),
-          ),
-          const SizedBox(height: 22),
-          const FitHeading('Body silhouette'),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: shapes.map((item) => ChoiceChip(
-              label: Text(item),
-              selected: shape == item,
-              selectedColor: _plum,
-              labelStyle: TextStyle(
-                color: shape == item ? Colors.white : _ink,
                 fontWeight: FontWeight.w700,
               ),
-              onSelected: (_) => setState(() => shape = item),
             )).toList(),
           ),
-          const SizedBox(height: 22),
-          const FitHeading('Skin tone'),
-          const SizedBox(height: 12),
-          Row(
-            children: List.generate(tones.length, (i) => GestureDetector(
-              onTap: () => setState(() => tone = i),
+          const SizedBox(height: 20),
+          const FitHeading('Skin tone reference'),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 12,
+            children: List.generate(tones.length, (index) => GestureDetector(
+              onTap: () => setState(() => tone = index),
               child: Container(
                 width: 42,
                 height: 42,
-                margin: const EdgeInsets.only(right: 13),
                 decoration: BoxDecoration(
-                  color: tones[i],
+                  color: tones[index],
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: tone == i ? _plum : Colors.white,
-                    width: tone == i ? 3 : 1,
+                    color: tone == index ? _plum : Colors.white,
+                    width: tone == index ? 3 : 1,
                   ),
                 ),
-                child: tone == i
-                    ? const Icon(Icons.check_rounded, color: Colors.white, size: 18)
-                    : null,
+                child: tone == index
+                  ? const Icon(Icons.check_rounded, color: Colors.white, size: 18)
+                  : null,
               ),
             )),
           ),
-          const SizedBox(height: 22),
-          _avatarSlider('Height', height, 135, 205, 'cm',
-              (v) => setState(() => height = v)),
-          _avatarSlider('Shoulder width', shoulder, 30, 60, 'cm',
-              (v) => setState(() => shoulder = v)),
-          _avatarSlider('Waist', waist, 50, 140, 'cm',
-              (v) => setState(() => waist = v)),
-          _avatarSlider('Hips', hips, 60, 160, 'cm',
-              (v) => setState(() => hips = v)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 20),
+          _avatarSlider('Height', height, 135, 205, 'cm', (v) => setState(() => height = v)),
+          _avatarSlider('Shoulder width', shoulder, 30, 60, 'cm', (v) => setState(() => shoulder = v)),
+          _avatarSlider('Waist', waist, 50, 140, 'cm', (v) => setState(() => waist = v)),
+          _avatarSlider('Hips', hips, 60, 160, 'cm', (v) => setState(() => hips = v)),
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(13),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: const Color(0xFFF0EAF1),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.auto_awesome_rounded, color: _plum, size: 18),
-                SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    'Avatar measurements and appearance controls are being prepared. '
-                    'Automatic body reshaping requires the final rigged FitCheck model with morph targets.',
-                    style: TextStyle(fontSize: 10, height: 1.45, color: _ink),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          FitButton(
-            'Save my avatar profile',
-            () => ScaffoldMessenger.of(c).showSnackBar(
-              const SnackBar(
-                content: Text('Avatar profile preview is ready. Account storage will be connected with the backend.'),
-              ),
+            child: const Text(
+              'The current GLB preview is a viewing placeholder. Appearance controls are profile inputs only until the production avatar mesh, face controls and morph targets are integrated. We will not present these controls as live body changes.',
+              style: TextStyle(fontSize: 11, height: 1.5, color: _ink),
             ),
           ),
         ],
@@ -252,39 +215,31 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
     double max,
     String unit,
     ValueChanged<double> onChanged,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 13),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(label, style: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w800, color: _ink,
-                )),
-              ),
-              Text('${value.round()} $unit', style: const TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w900, color: _plum,
-              )),
-            ],
-          ),
-          Slider(
-            value: value,
-            min: min,
-            max: max,
-            onChanged: onChanged,
-            activeColor: _plum,
-            inactiveColor: const Color(0xFFE5DDE8),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
- for this demo.')))),
-  ]));
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(label, style: const TextStyle(
+              fontSize: 12, fontWeight: FontWeight.w800, color: _ink,
+            ))),
+            Text('${value.round()} $unit', style: const TextStyle(
+              fontSize: 12, fontWeight: FontWeight.w900, color: _plum,
+            )),
+          ],
+        ),
+        Slider(
+          value: value,
+          min: min,
+          max: max,
+          onChanged: onChanged,
+          activeColor: _plum,
+          inactiveColor: const Color(0xFFE5DDE8),
+        ),
+      ],
+    ),
+  );
 }
 
 class MeasurementsScreen extends StatefulWidget { const MeasurementsScreen({super.key}); @override State<MeasurementsScreen> createState() => _MeasurementsScreenState(); }
