@@ -244,7 +244,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: selected ? AppConstants.gold.withValues(alpha: .10) : Colors.white,
+          color: selected ? AppConstants.blush : AppConstants.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: selected ? AppConstants.gold : const Color(0xFF403249), width: selected ? 2 : 1),
         ),
