@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import '../home/home_screen.dart';
 import '../customer/tailor_directory_screen.dart';
 import '../customer/fit_profile_screen.dart';
-import 'fitcheck_screens.dart' show AvatarBuilderScreen, VirtualTryOnScreen;
+import 'avatar_emulator_screen.dart';
+import 'fitcheck_screens.dart' show VirtualTryOnScreen;
 
 /// Floating liquid-glass navigation for the five primary FitCheck destinations.
 class FitCheckShell extends StatefulWidget {
@@ -21,7 +22,7 @@ class _FitCheckShellState extends State<FitCheckShell> {
 
   static const _pages = <Widget>[
     HomeScreen(),
-    AvatarBuilderScreen(),
+    AvatarEmulatorScreen(),
     VirtualTryOnScreen(),
     TailorDirectoryScreen(),
     FitProfileScreen(),
@@ -54,7 +55,6 @@ class _FitCheckShellState extends State<FitCheckShell> {
 
 class _FitDestination {
   const _FitDestination(this.label, this.icon);
-
   final String label;
   final IconData icon;
 }
@@ -72,7 +72,6 @@ class _LiquidGlassNavigationBar extends StatelessWidget {
 
   static const _ink = Color(0xFF211D25);
   static const _plum = Color(0xFF76518B);
-  static const _gold = Color(0xFFC8A96A);
 
   @override
   Widget build(BuildContext context) {
@@ -93,10 +92,7 @@ class _LiquidGlassNavigationBar extends StatelessWidget {
                 Colors.white.withValues(alpha: .78),
               ],
             ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: .94),
-              width: 1.15,
-            ),
+            border: Border.all(color: Colors.white.withValues(alpha: .94), width: 1.15),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF34243D).withValues(alpha: .13),
@@ -104,16 +100,11 @@ class _LiquidGlassNavigationBar extends StatelessWidget {
                 spreadRadius: -8,
                 offset: const Offset(0, 14),
               ),
-              BoxShadow(
-                color: Colors.white.withValues(alpha: .72),
-                blurRadius: 1,
-                offset: const Offset(0, -1),
-              ),
+              BoxShadow(color: Colors.white.withValues(alpha: .72), blurRadius: 1, offset: const Offset(0, -1)),
             ],
           ),
           child: Stack(
             children: [
-              // Soft top-edge reflection gives the glass a real light source.
               Positioned(
                 top: 0,
                 left: 28,
@@ -121,13 +112,9 @@ class _LiquidGlassNavigationBar extends StatelessWidget {
                 child: Container(
                   height: 1,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.white.withValues(alpha: 0),
-                        Colors.white,
-                        Colors.white.withValues(alpha: 0),
-                      ],
-                    ),
+                    gradient: LinearGradient(colors: [
+                      Colors.white.withValues(alpha: 0), Colors.white, Colors.white.withValues(alpha: 0),
+                    ]),
                   ),
                 ),
               ),
@@ -135,7 +122,6 @@ class _LiquidGlassNavigationBar extends StatelessWidget {
                 children: List.generate(destinations.length, (index) {
                   final destination = destinations[index];
                   final selected = selectedIndex == index;
-
                   return Expanded(
                     child: Semantics(
                       button: true,
@@ -151,41 +137,21 @@ class _LiquidGlassNavigationBar extends StatelessWidget {
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 420),
                               curve: Curves.easeOutCubic,
-                              padding: EdgeInsets.symmetric(
-                                horizontal: selected ? 13 : 8,
-                                vertical: 8,
-                              ),
+                              padding: EdgeInsets.symmetric(horizontal: selected ? 13 : 8, vertical: 8),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(22),
                                 gradient: selected
                                     ? LinearGradient(
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
-                                        colors: [
-                                          Colors.white.withValues(alpha: .98),
-                                          const Color(0xFFF0E8F2)
-                                              .withValues(alpha: .92),
-                                        ],
+                                        colors: [Colors.white.withValues(alpha: .98), const Color(0xFFF0E8F2).withValues(alpha: .92)],
                                       )
                                     : null,
-                                border: selected
-                                    ? Border.all(
-                                        color: Colors.white.withValues(alpha: .95),
-                                      )
-                                    : null,
+                                border: selected ? Border.all(color: Colors.white.withValues(alpha: .95)) : null,
                                 boxShadow: selected
                                     ? [
-                                        BoxShadow(
-                                          color: _plum.withValues(alpha: .13),
-                                          blurRadius: 18,
-                                          spreadRadius: -4,
-                                          offset: const Offset(0, 5),
-                                        ),
-                                        BoxShadow(
-                                          color: Colors.white.withValues(alpha: .9),
-                                          blurRadius: 5,
-                                          offset: const Offset(0, -2),
-                                        ),
+                                        BoxShadow(color: _plum.withValues(alpha: .13), blurRadius: 18, spreadRadius: -4, offset: const Offset(0, 5)),
+                                        BoxShadow(color: Colors.white.withValues(alpha: .9), blurRadius: 5, offset: const Offset(0, -2)),
                                       ]
                                     : const [],
                               ),
@@ -196,11 +162,7 @@ class _LiquidGlassNavigationBar extends StatelessWidget {
                                     scale: selected ? 1.08 : 1,
                                     duration: const Duration(milliseconds: 360),
                                     curve: Curves.easeOutBack,
-                                    child: Icon(
-                                      destination.icon,
-                                      size: selected ? 23 : 22,
-                                      color: selected ? _plum : _ink.withValues(alpha: .68),
-                                    ),
+                                    child: Icon(destination.icon, size: selected ? 23 : 22, color: selected ? _plum : _ink.withValues(alpha: .68)),
                                   ),
                                   const SizedBox(height: 4),
                                   AnimatedDefaultTextStyle(
@@ -210,12 +172,8 @@ class _LiquidGlassNavigationBar extends StatelessWidget {
                                       fontSize: selected ? 10.5 : 10,
                                       height: 1,
                                       letterSpacing: selected ? .05 : 0,
-                                      fontWeight: selected
-                                          ? FontWeight.w800
-                                          : FontWeight.w600,
-                                      color: selected
-                                          ? _plum
-                                          : _ink.withValues(alpha: .58),
+                                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                                      color: selected ? _plum : _ink.withValues(alpha: .58),
                                     ),
                                     child: Text(destination.label),
                                   ),
