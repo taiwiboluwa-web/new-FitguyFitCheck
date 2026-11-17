@@ -35,7 +35,7 @@ jobs:
           cache: true
 
       - name: Generate official Flutter iOS project
-        run: flutter create --platforms=ios --org com.bluehaven --project-name fitcheck .
+        run: flutter create --platforms=ios --org com.fitcheck --project-name fitcheck .
 
       - name: Configure iOS privacy descriptions and remote notifications
         shell: bash
@@ -60,7 +60,7 @@ jobs:
           capabilities['com.apple.BackgroundModes'] = { 'enabled' => '1' }
           capabilities['com.apple.SignInWithApple'] = { 'enabled' => '1' }
           target.build_configurations.each do |configuration|
-            configuration.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.bluehaven.fitcheck'
+            configuration.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.fitcheck.fitcheck'
             configuration.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'Runner/Runner.entitlements'
             configuration.build_settings['CODE_SIGN_STYLE'] = 'Automatic'
             configuration.build_settings['APS_ENVIRONMENT'] = configuration.name == 'Release' ? 'production' : 'development'
