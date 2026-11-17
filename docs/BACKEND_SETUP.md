@@ -27,9 +27,10 @@ Configure the Paystack webhook URL shown after deployment to the exported `payst
 2. Tailor calls `respondToBooking` to accept or decline.
 3. Customer calls `initializeBookingPayment` with the order ID and receipt email after acceptance.
 4. Paystack redirects the customer to checkout. The app must not mark an order paid from the redirect; only the signed webhook can do that.
-5. Customer may request cancellation through `requestBookingCancellation`; the tailor reviews it with `reviewCancellationRequest`.
-6. Either participant can open an issue with `openOrderDispute`. An administrator resolves/closes it with `resolveOrderDispute`.
-7. An administrator can request a Paystack refund with `issuePaystackRefund`. The order is marked refunded only after the signed `refund.processed` webhook.
+5. After payment, the tailor uses `updateOrderProgress` for `in_progress` and `ready_for_collection`; the customer confirms receipt with `confirmOrderCompletion`.
+6. Customer may request cancellation through `requestBookingCancellation`; the tailor reviews it with `reviewCancellationRequest`.
+7. Either participant can open an issue with `openOrderDispute`. An administrator resolves/closes it with `resolveOrderDispute`.
+8. An administrator can request a Paystack refund with `issuePaystackRefund`. The order is marked refunded only after the signed `refund.processed` webhook.
 
 ## Designer verification
 Designers call `submitTailorVerification`. Applications remain pending and cannot publish products. A trusted administrator with the Firebase custom claim `admin: true` calls `reviewTailorVerification`. Never grant this claim from client code.
