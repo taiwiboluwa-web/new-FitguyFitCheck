@@ -378,7 +378,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
       values[e.key]=n*(unit=='in'?2.54:1);
     }
     if(values.isEmpty){setState(()=>error='Add at least one measurement before saving.');return;}
-    setState(()=>{saving=true;error=null;});
+    setState(() { saving=true; error=null; });
     try{
       final uid=FirebaseAuth.instance.currentUser!.uid;
       await FirebaseFirestore.instance.collection('users').doc(uid).collection('measurements').doc('profile').set({
@@ -430,24 +430,96 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
   );
 }
 
-class VirtualTryOnScreen extends StatefulWidget { const VirtualTryOnScreen({super.key}); @override State<VirtualTryOnScreen> createState() => _VirtualTryOnScreenState(); }
-class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
-  String fabric = 'Ankara'; Color colour = _plum;
-  final colours = [_plum,Color(0xFFB85E70),Color(0xFF547B67),_gold,_ink];
-  @override Widget build(BuildContext c) => FitPage(title: 'See the look.',subtitle: 'Explore fabrics and colour stories before choosing your tailor.',child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-    Container(height: 420,decoration: BoxDecoration(borderRadius: BorderRadius.circular(27),color: const Color(0xFFE8DFD8)),child: Stack(fit: StackFit.expand,children: [
-      ClipRRect(borderRadius: BorderRadius.circular(27),child: Image.network(_hero,fit: BoxFit.cover,errorBuilder: (_,__,___) => const ColoredBox(color: Color(0xFFE8DFD8)))),
-      DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(27),gradient: LinearGradient(begin: Alignment.topCenter,end: Alignment.bottomCenter,colors: [Colors.black.withValues(alpha: .2),Colors.transparent,Colors.black.withValues(alpha: .55)]))),
-      const Positioned(top: 16,left: 16,child: _Glass(child: Text('STYLE LAB  /  01',style: TextStyle(fontSize: 9,fontWeight: FontWeight.w900,letterSpacing: 1.4)))),
-      const Positioned(left: 19,bottom: 22,child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [Text('THE NEW\\nSILHOUETTE',style: TextStyle(color: Colors.white,fontSize: 25,height: 1.05,fontWeight: FontWeight.w900)),SizedBox(height: 6),Text('Your style, your signature.',style: TextStyle(color: Colors.white70,fontSize: 11))])),
-    ])),
-    const SizedBox(height: 23),const FitHeading('Choose a fabric'),const SizedBox(height: 12),
-    Wrap(spacing: 8,children: ['Ankara','Lace','Aso-Oke'].map((x) => ChoiceChip(label: Text(x),selected: fabric == x,selectedColor: _plum,labelStyle: TextStyle(color: fabric == x ? Colors.white : _ink),onSelected: (_) => setState(() => fabric = x))).toList()),
-    const SizedBox(height: 22),const FitHeading('Make it yours'),const SizedBox(height: 12),
-    Row(children: colours.map((x) => GestureDetector(onTap: () => setState(() => colour = x),child: Container(width: 42,height: 42,margin: const EdgeInsets.only(right: 12),decoration: BoxDecoration(color: x,shape: BoxShape.circle,border: Border.all(color: colour == x ? _gold : Colors.white,width: colour == x ? 4 : 1))))).toList()),
-    const SizedBox(height: 22),FitButton('Save this inspiration',() => ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Inspiration saved in this demo. Full virtual garment rendering is not enabled yet.')))),
-    const SizedBox(height: 9),const Text('Editorial imagery is inspirational; body-mapped garment simulation is a future integration.',style: TextStyle(fontSize: 10,color: _muted)),
-  ]));
+class VirtualTryOnScreen extends StatefulWidget {
+  const VirtualTryOnScreen({super.key});
+  @override State<VirtualTryOnScreen> createState()=>_VirtualTryOnScreenState();
+}
+class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
+  String outfit='set_ankara_peplum',environment='studio',pose='idle',quality='low';
+  Color garmentColor=const Color(0xFF60466B);
+  static const garments=< (String,String)>[
+    ('set_ankara_peplum','Ankara peplum & skirt'),('set_ankara_gown','Ankara gown'),
+    ('set_aso_ebi','Aso-ebi lace & gele'),('set_wedding_gown','Wedding gown'),
+    ('set_pantsuit','Tailored pantsuit'),('set_suit_tie','Suit & tie'),
+    ('set_street_tee_jeans','Tee & jeans'),('set_pastel_suit','Resort suit'),('set_thobe','Thobe'),
+  ];
+  static const scenes=< (String,String,IconData)>[
+    ('studio','Studio',Icons.studio_rounded),('runway','Runway',Icons.directions_walk_rounded),
+    ('walkway','Walkway',Icons.route_rounded),('mall','Fashion mall',Icons.storefront_rounded),
+    ('garden','Garden',Icons.park_rounded),('rooftop','Rooftop',Icons.location_city_rounded),
+    ('gallery','Gallery',Icons.museum_rounded),
+  ];
+  static const poses=< (String,String)>[
+    ('idle','Natural'),('walk','Runway walk'),('wave','Wave'),('cheer','Pose'),
+  ];
+  static const colors=<Color>[
+    Color(0xFF60466B),Color(0xFF171717),Color(0xFFF0E5D2),Color(0xFF8C2438),
+    Color(0xFF254B45),Color(0xFFB88B35),Color(0xFF315A8A),
+  ];
+  String get colorHex=>garmentColor.value.toRadixString(16).substring(2);
+  @override Widget build(BuildContext context)=>FitPage(
+    title:'Your fitting studio.',
+    subtitle:'Choose a garment, step into a scene and see your digital twin from every angle.',
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Container(
+        padding:const EdgeInsets.all(7),
+        decoration:BoxDecoration(color:const Color(0xFF21152A),borderRadius:BorderRadius.circular(25)),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Padding(padding:const EdgeInsets.fromLTRB(12,10,12,3),child:Row(children:[
+            const Expanded(child:Text('YOUR DIGITAL TWIN',style:TextStyle(color:Color(0xFFE6D5B7),fontSize:9,letterSpacing:1.5,fontWeight:FontWeight.w900))),
+            Text(scenes.firstWhere((s)=>s.$1==environment).$2.toUpperCase(),style:const TextStyle(color:Color(0xFFE6D5B7),fontSize:8,fontWeight:FontWeight.w800)),
+          ])),
+          Avatar3DViewer(outfit:outfit,height:540,environment:environment,animation:pose,detail:quality,outfitColor:'#'+colorHex),
+          const Padding(padding:EdgeInsets.fromLTRB(12,4,12,12),child:Text('Drag to rotate 360° · Pinch to zoom · Your avatar settings are reused from this device',style:TextStyle(color:Colors.white70,fontSize:9))),
+        ]),
+      ),
+      const SizedBox(height:20),
+      const FitHeading('Choose the garment'),
+      const SizedBox(height:9),
+      DropdownButtonFormField<String>(
+        value:outfit,isExpanded:true,
+        decoration:InputDecoration(labelText:'Garment style',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))),
+        items:garments.map((item)=>DropdownMenuItem(value:item.$1,child:Text(item.$2))).toList(),
+        onChanged:(value){if(value!=null)setState(()=>outfit=value);},
+      ),
+      const SizedBox(height:18),
+      const FitHeading('Choose your environment'),
+      const SizedBox(height:9),
+      Wrap(spacing:8,runSpacing:8,children:scenes.map((scene)=>ChoiceChip(
+        avatar:Icon(scene.$3,size:15,color:environment==scene.$1?Colors.white:_plum),
+        label:Text(scene.$2),selected:environment==scene.$1,selectedColor:_plum,backgroundColor:Colors.white,
+        labelStyle:TextStyle(color:environment==scene.$1?Colors.white:_ink,fontSize:10,fontWeight:FontWeight.w800),
+        onSelected:(_)=>setState(()=>environment=scene.$1),
+      )).toList()),
+      const SizedBox(height:18),
+      const FitHeading('Pose & movement'),
+      const SizedBox(height:9),
+      Wrap(spacing:8,runSpacing:8,children:poses.map((p)=>ChoiceChip(
+        label:Text(p.$2),selected:pose==p.$1,selectedColor:_plum,backgroundColor:Colors.white,
+        labelStyle:TextStyle(color:pose==p.$1?Colors.white:_ink,fontSize:10,fontWeight:FontWeight.w800),
+        onSelected:(_)=>setState(()=>pose=p.$1),
+      )).toList()),
+      const SizedBox(height:18),
+      const FitHeading('Garment colour'),
+      const SizedBox(height:9),
+      Wrap(spacing:12,children:colors.map((c)=>InkWell(
+        onTap:()=>setState(()=>garmentColor=c),borderRadius:BorderRadius.circular(24),
+        child:Container(width:36,height:36,decoration:BoxDecoration(color:c,shape:BoxShape.circle,border:Border.all(color:garmentColor==c?_gold:Colors.white,width:garmentColor==c?3:1)),child:garmentColor==c?const Icon(Icons.check_rounded,size:16,color:Colors.white):null),
+      )).toList()),
+      const SizedBox(height:18),
+      const FitHeading('Model quality'),
+      const SizedBox(height:8),
+      SegmentedButton<String>(
+        segments:const [ButtonSegment(value:'low',label:Text('Fast')),ButtonSegment(value:'medium',label:Text('Balanced')),ButtonSegment(value:'high',label:Text('High detail'))],
+        selected:{quality},onSelectionChanged:(v)=>setState(()=>quality=v.first),
+      ),
+      const SizedBox(height:14),
+      Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:const Color(0xFFECE3EA),borderRadius:BorderRadius.circular(16)),child:const Text(
+        'Your character is the preview model. The selected style currently maps to the closest available Ara garment preset. Exact tailor uploads, garment-specific sizing and realistic cloth simulation require the dedicated garment-fitting integration.',
+        style:TextStyle(color:_ink,fontSize:10,height:1.5),
+      )),
+    ]),
+  );
 }
 
 class TailorsScreen extends StatefulWidget { const TailorsScreen({super.key}); @override State<TailorsScreen> createState() => _TailorsScreenState(); }
