@@ -14,12 +14,20 @@ class Avatar3DViewer extends StatefulWidget {
     this.height = 440,
     this.modelMeasurements,
     this.modelPresentation,
+    this.environment = 'studio',
+    this.animation = 'idle',
+    this.detail = 'low',
+    this.outfitColor = '#60466b',
   });
   final String? modelUrl;
   final String? outfit;
   final double height;
   final Map<String, double>? modelMeasurements;
   final String? modelPresentation;
+  final String environment;
+  final String animation;
+  final String detail;
+  final String outfitColor;
   @override
   State<Avatar3DViewer> createState() => _Avatar3DViewerState();
 }
@@ -165,7 +173,7 @@ class _Avatar3DViewerState extends State<Avatar3DViewer> {
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb) return AraAvatarStage(height: widget.height, outfit: widget.outfit, modelMeasurements: widget.modelMeasurements, modelPresentation: widget.modelPresentation);
+    if (kIsWeb) return AraAvatarStage(height: widget.height, outfit: widget.outfit, modelMeasurements: widget.modelMeasurements, modelPresentation: widget.modelPresentation, environment: widget.environment, animation: widget.animation, detail: widget.detail, outfitColor: widget.outfitColor);
     final source = widget.modelUrl ?? _modelUrl;
     if (source.trim().isEmpty) return _buildUnconfiguredStudio();
     return Container(
