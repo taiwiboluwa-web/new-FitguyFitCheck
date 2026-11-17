@@ -232,7 +232,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('FITCHECK ACCOUNT', style: TextStyle(color: Color(0xFF4A3A2B), fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.w900)),
+                    const Text('FITCHECK ACCOUNT', style: TextStyle(color: Color(0xFFD9B86C), fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 10),
                     Text(user.fullName?.isNotEmpty == true ? user.fullName! : 'Welcome to FitCheck', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 5),
