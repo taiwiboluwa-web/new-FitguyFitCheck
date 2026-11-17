@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "FitCheck",
+  "short_name": "FitCheck",
+  "description": "Discover styles, connect with tailors and preview your fit with FitCheck.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#2F0B59",
+  "theme_color": "#2F0B59",
+  "categories": ["shopping", "lifestyle"],
+  "icons": [
+    { "src": "/icons/Icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/fitcheck-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
