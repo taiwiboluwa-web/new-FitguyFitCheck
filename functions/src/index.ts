@@ -172,6 +172,36 @@ export const openOrderDispute = onCall(async (request) => {
 });
 
 /** Only a platform administrator can request a Paystack refund. */
+export const resolveOrderDispute = onCall(async (request) => {
+  requireAdmin(request);
+  const disputeId = asText(request.data?.disputeId, "dispute ID");
+  const decision = request.data?.decision;
+  const resolutionNote = asText(request.data?.resolutionNote, "resolution note", 1000);
+  if (!["resolved", "closed"].includes(decision)) throw new HttpsError("invalid-argument", "Choose resolved or closed.");
+  const disputeRef = db.collection("order_disputes").doc(disputeId);
+  const dispute = await disputeRef.get();
+  if (!dispute.exists || dispute.get("status") !== "open") throw new HttpsError("not-found", "Open dispute not found.");
+  const batch = db.batch();
+  batch.update(disputeRef, {
+    status: decision,
+    resolutionNote,
+    resolvedBy: request.auth!.uid,
+    resolvedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  const orderId = String(dispute.get("orderId") ?? "");
+  if (orderId) {
+    const orderRef = db.collection("orders").doc(orderId);
+    batch.update(orderRef, {
+      status: decision === "resolved" ? "completed" : "closed",
+      disputeResolvedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  }
+  await batch.commit();
+  return { disputeId, status: decision };
+});
+
 export const issuePaystackRefund = onCall({ secrets: [paystackSecret] }, async (request) => {
   requireAdmin(request);
   const orderId = asText(request.data?.orderId, "order ID");
