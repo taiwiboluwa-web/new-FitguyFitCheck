@@ -65,7 +65,7 @@ class StyleDetailScreen extends StatelessWidget {
         Text('Starting estimate  $_price', style: const TextStyle(color: _plum, fontSize: 16, fontWeight: FontWeight.w900)),
         if (style.sizeMeasurements.isNotEmpty) ...[
           const SizedBox(height: 18),
-          Text('GARMENT SIZE SPECIFICATION  ·  ${style.sizeLabel.isEmpty ? 'CUSTOM SIZE' : style.sizeLabel.toUpperCase()}', style: const TextStyle(color: _ink, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+          Text('GARMENT SIZE SPECIFICATION  ·  ${style.sizeLabel.isEmpty ? "CUSTOM SIZE" : style.sizeLabel.toUpperCase()}', style: const TextStyle(color: _ink, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(14),
