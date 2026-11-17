@@ -254,7 +254,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            Text(subtitle, style: const TextStyle(color: Colors.black54, fontSize: 12)),
+            Text(subtitle, style: const TextStyle(color: AppConstants.muted, fontSize: 12)),
           ])),
           Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: AppConstants.gold),
         ]),
