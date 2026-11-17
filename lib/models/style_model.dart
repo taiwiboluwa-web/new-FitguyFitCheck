@@ -11,6 +11,10 @@ class StyleModel {
     this.startingPrice = 0,
     this.isTrending = false,
     this.isActive = true,
+    this.sizeLabel = '',
+    this.sizeUnit = 'cm',
+    this.sizeMeasurements = const {},
+    this.ownerUid = '',
   });
 
   final String id;
@@ -24,6 +28,10 @@ class StyleModel {
   final num startingPrice;
   final bool isTrending;
   final bool isActive;
+  final String sizeLabel;
+  final String sizeUnit;
+  final Map<String, double> sizeMeasurements;
+  final String ownerUid;
 
   factory StyleModel.fromMap(Map<String, dynamic> map) => StyleModel(
     id: map['id'] as String? ?? '',
@@ -37,6 +45,10 @@ class StyleModel {
     startingPrice: map['startingPrice'] as num? ?? 0,
     isTrending: map['isTrending'] as bool? ?? false,
     isActive: map['isActive'] as bool? ?? true,
+    sizeLabel: map['sizeLabel'] as String? ?? '',
+    sizeUnit: map['unit'] as String? ?? map['sizeUnit'] as String? ?? 'cm',
+    sizeMeasurements: Map<String, dynamic>.from(map['sizeMeasurements'] as Map? ?? {}).map((k,v) => MapEntry(k, (v as num).toDouble())),
+    ownerUid: map['ownerUid'] as String? ?? '',
   );
 
   Map<String, dynamic> toMap() => {
@@ -44,5 +56,6 @@ class StyleModel {
     'imageUrl': imageUrl, 'frontPngByBodyShape': frontPngByBodyShape,
     'availableColors': availableColors, 'availableFabrics': availableFabrics,
     'startingPrice': startingPrice, 'isTrending': isTrending, 'isActive': isActive,
+    'sizeLabel': sizeLabel, 'sizeUnit': sizeUnit, 'sizeMeasurements': sizeMeasurements, 'ownerUid': ownerUid,
   };
 }
