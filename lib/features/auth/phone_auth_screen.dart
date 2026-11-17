@@ -181,19 +181,19 @@ class RoleSelectionScreen extends ConsumerStatefulWidget {
 }
 
 class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
-  String _role = 'customer';
+  String? _role;
   bool _loading = false;
 
   Future<void> _saveRole() async {
     final user = ref.read(firebaseAuthProvider).currentUser;
-    if (user == null) return;
+    if (user == null || _role == null) return;
     setState(() => _loading = true);
     try {
       final now = DateTime.now();
       await ref.read(userRepositoryProvider).saveUser(UserModel(
         uid: user.uid,
         phoneNumber: user.phoneNumber ?? '',
-        role: _role,
+        role: _role!,
         fullName: user.displayName,
         photoUrl: user.photoURL,
         createdAt: now,
@@ -214,9 +214,9 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(automaticallyImplyLeading: false),
-    body: Padding(
+    body: ListView(
       padding: const EdgeInsets.all(25),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      children: [
         const SizedBox(height: 25),
         const Text('One last step: your FitCheck experience', style: TextStyle(fontSize: 27, height: 1.12, fontWeight: FontWeight.w900)),
         const SizedBox(height: 10),
@@ -225,13 +225,13 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
         _roleCard('customer', 'I’m here to find my fit', 'Discover designers, build your digital twin, try outfits and book tailoring services.', Icons.shopping_bag_outlined),
         const SizedBox(height: 18),
         _roleCard('tailor', 'I’m a tailor / fashion designer', 'Get every customer feature plus your own Fashion Studio to manage designs, clients and bookings.', Icons.content_cut_rounded),
-        const Spacer(),
+        const SizedBox(height: 28),
         ElevatedButton(
-          onPressed: _loading ? null : _saveRole,
+          onPressed: _loading || _role == null ? null : _saveRole,
           child: _loading ? const CircularProgressIndicator(color: Colors.white) : const Text('Continue'),
         ),
         const SizedBox(height: 20),
-      ]),
+      ],
     ),
   );
 

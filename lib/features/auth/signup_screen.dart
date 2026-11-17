@@ -314,7 +314,7 @@ class _DemoRoleSelectionScreen extends StatefulWidget {
 }
 
 class _DemoRoleSelectionScreenState extends State<_DemoRoleSelectionScreen> {
-  String _role = 'customer';
+  String? _role;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -346,8 +346,8 @@ class _DemoRoleSelectionScreenState extends State<_DemoRoleSelectionScreen> {
           width: double.infinity,
           height: 54,
           child: FilledButton(
-            onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => FitCheckShell(demoRole: _role)),
+            onPressed: _role == null ? null : () => Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => FitCheckShell(demoRole: _role!)),
               (route) => false,
             ),
             child: const Text('Enter FitCheck'),
