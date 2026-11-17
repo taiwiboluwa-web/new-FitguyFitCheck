@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_constants.dart';
 import '../../models/style_model.dart';
 import '../../providers/app_providers.dart';
+import 'style_detail_screen.dart';
 
 const _ink = AppConstants.primaryText;
 const _plum = AppConstants.primary;
@@ -366,8 +367,9 @@ class _StyleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(style.name + ' selected. Detailed style pages are coming next.')),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => StyleDetailScreen(style: style)),
         ),
         borderRadius: BorderRadius.circular(20),
         child: Column(
