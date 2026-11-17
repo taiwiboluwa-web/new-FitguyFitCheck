@@ -31,15 +31,20 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
 <div class="loader" id="loader">Building your realistic 3D character…</div>
 </section>
 <section class="controls" aria-label="Live avatar controls">
-<div class="section-title">01 / BODY SCULPT <span>LIVE MORPH</span></div>
+<div class="section-title">01 / BODY SCULPT <span>REAL-WORLD FIT</span></div>
+<div class="field"><label for="units">MEASUREMENT UNIT</label><select id="units"><option value="cm">Centimetres (cm)</option><option value="in">Inches (in)</option></select></div>
 <div class="grid">
 <div class="field"><label for="gender">BODY PRESENTATION</label><select id="gender"><option value="0">Feminine</option><option value="1">Masculine</option></select></div>
 <div class="field"><label for="heritage">SKIN / HERITAGE BASE</label><select id="heritage"><option value="african">African</option><option value="mixed">Mixed</option><option value="asian">Asian</option><option value="caucasian">Caucasian</option></select></div>
-<div class="field"><label for="height">HEIGHT PROPORTION <span class="range-value" id="heightValue">50%</span></label><input id="height" type="range" min="0" max="100" value="50"></div>
-<div class="field"><label for="weight">BODY VOLUME <span class="range-value" id="weightValue">45%</span></label><input id="weight" type="range" min="0" max="100" value="45"></div>
-<div class="field"><label for="muscle">MUSCLE DEFINITION <span class="range-value" id="muscleValue">55%</span></label><input id="muscle" type="range" min="0" max="100" value="55"></div>
-<div class="field"><label for="proportions">BODY PROPORTIONS <span class="range-value" id="proportionsValue">70%</span></label><input id="proportions" type="range" min="0" max="100" value="70"></div>
-<div class="field"><label for="bust">BUST / CHEST VOLUME <span class="range-value" id="bustValue">55%</span></label><input id="bust" type="range" min="0" max="100" value="55"></div>
+<div class="field"><label for="height">HEIGHT (<span class="unit-label">cm</span>)</label><input id="height" type="number" min="100" max="240" step="0.1" value="170"></div>
+<div class="field"><label for="bust">BUST / CHEST (<span class="unit-label">cm</span>)</label><input id="bust" type="number" min="50" max="200" step="0.1" value="94"></div>
+<div class="field"><label for="waist">WAIST (<span class="unit-label">cm</span>)</label><input id="waist" type="number" min="40" max="200" step="0.1" value="82"></div>
+<div class="field"><label for="hips">HIPS / SEAT (<span class="unit-label">cm</span>)</label><input id="hips" type="number" min="50" max="220" step="0.1" value="100"></div>
+<div class="field"><label for="shoulders">SHOULDER WIDTH (<span class="unit-label">cm</span>)</label><input id="shoulders" type="number" min="25" max="75" step="0.1" value="42"></div>
+<div class="field"><label for="armLength">ARM LENGTH (<span class="unit-label">cm</span>)</label><input id="armLength" type="number" min="35" max="100" step="0.1" value="60"></div>
+<div class="field"><label for="inseam">INSIDE LEG / INSEAM (<span class="unit-label">cm</span>)</label><input id="inseam" type="number" min="45" max="110" step="0.1" value="78"></div>
+<div class="field"><label for="muscle">MUSCLE DEFINITION</label><select id="muscle"><option value="0.25">Soft</option><option value="0.55" selected>Natural</option><option value="0.85">Defined</option></select></div>
+<div class="field"><label for="proportions">BODY PROPORTIONS</label><select id="proportions"><option value="0.35">Longer torso</option><option value="0.70" selected>Balanced</option><option value="0.9">Longer legs</option></select></div>
 </div>
 <div class="section-title">02 / FACE & COMPLEXION</div>
 <div class="grid">
@@ -48,13 +53,13 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
 <div class="field"><label for="skinTint">COMPLEXION TINT</label><input id="skinTint" type="color" value="#ffffff"></div>
 <div class="field"><label for="hairColor">HAIR COLOUR</label><input id="hairColor" type="color" value="#24170f"></div>
 </div>
-<div class="section-title">03 / FACE STRUCTURE <span>FACIAL MORPHS</span></div>
+<div class="section-title">03 / FACE STRUCTURE <span>FACIAL DIMENSIONS</span></div>
 <div class="grid">
 <div class="field"><label for="eyes">EYE COLOUR</label><select id="eyes"><option value="blackbrown">Deep brown</option><option value="brown">Brown</option><option value="brownlight">Warm hazel</option><option value="green">Green</option><option value="lightblue">Blue</option></select></div>
-<div class="field"><label for="cheekbones">CHEEKBONE DEFINITION <span class="range-value" id="cheekbonesValue">25%</span></label><input id="cheekbones" type="range" min="0" max="100" value="25"></div>
-<div class="field"><label for="chinWidth">CHIN WIDTH <span class="range-value" id="chinWidthValue">30%</span></label><input id="chinWidth" type="range" min="0" max="100" value="30"></div>
-<div class="field"><label for="chinProminence">CHIN DEFINITION <span class="range-value" id="chinProminenceValue">20%</span></label><input id="chinProminence" type="range" min="0" max="100" value="20"></div>
-<div class="field"><label for="headShape">HEAD SHAPE <span class="range-value" id="headShapeValue">15%</span></label><input id="headShape" type="range" min="0" max="100" value="15"></div>
+<div class="field"><label for="cheekbones">CHEEKBONE WIDTH (mm)</label><input id="cheekbones" type="number" min="90" max="180" step="1" value="125"></div>
+<div class="field"><label for="chinWidth">CHIN WIDTH (mm)</label><input id="chinWidth" type="number" min="25" max="90" step="1" value="48"></div>
+<div class="field"><label for="chinProminence">CHIN PROJECTION (mm)</label><input id="chinProminence" type="number" min="5" max="40" step="1" value="18"></div>
+<div class="field"><label for="headShape">HEAD CIRCUMFERENCE (cm)</label><input id="headShape" type="number" min="48" max="68" step="0.1" value="56"></div>
 </div>
 <div class="section-title">04 / GARMENT FIT PREVIEW <span>BODY-FITTED</span></div>
 <div class="grid">
@@ -64,30 +69,31 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
 <div class="field"><label for="animation">POSE / MOVEMENT</label><select id="animation"><option value="idle">Natural idle</option><option value="walk">Walk</option><option value="wave">Wave</option><option value="cheer">Cheer</option></select></div>
 </div>
 <div class="actions"><button id="save" type="button">Save avatar settings</button><button id="reset" class="secondary" type="button">Reset</button></div>
-<div class="note" id="message">Changes rebuild the actual Ara 3D character mesh and fitted clothing. Body controls are shape parameters, not a medically or tailor-calibrated conversion from centimetre measurements. Garments follow body morphs; physical cloth drape simulation is not included yet. Settings are saved in this browser only.</div>
+<div class="note" id="message">Measurements are entered in cm or inches. Ara currently maps height, waist and bust/chest to approximate visual morphs. Hips, shoulders, arm length and inseam are saved in your profile but are not yet independently reconstructed by this engine. This is not a calibrated tailoring pattern or exact measurement guarantee. Physical cloth drape simulation is not included. Settings stay in this browser.</div>
 </section>
 </main>
 <script>
 (() => {
  const twin=document.getElementById('twin'), status=document.getElementById('status'), loader=document.getElementById('loader'), message=document.getElementById('message');
- const defaults={preset:'The Female Executive',gender:0,african:1,asian:0,caucasian:0,height:.50,weight:.45,muscle:.55,proportions:.70,breastSize:.55,expression:'neutral',hair:'cornrows',skinTint:'#ffffff',hairColor:'#24170f',eyes:'blackbrown',cheekbones:.25,chinWidth:.30,chinProminence:.20,headShape:.15,outfit:'set_pantsuit',outfitColor:'#60466b',detail:'medium',animation:'idle'};
- const ids=['gender','heritage','height','weight','muscle','proportions','bust','expression','hair','skinTint','hairColor','eyes','cheekbones','chinWidth','chinProminence','headShape','outfit','outfitColor','detail','animation'];
+ const defaults={preset:'The Female Executive',gender:0,african:1,asian:0,caucasian:0,units:'cm',height:170,bust:94,waist:82,hips:100,shoulders:42,armLength:60,inseam:78,muscle:.55,proportions:.70,expression:'neutral',hair:'cornrows',skinTint:'#ffffff',hairColor:'#24170f',eyes:'blackbrown',cheekbones:125,chinWidth:48,chinProminence:18,headShape:56,outfit:'set_pantsuit',outfitColor:'#60466b',detail:'medium',animation:'idle'};
+ const ids=['gender','heritage','units','height','bust','waist','hips','shoulders','armLength','inseam','muscle','proportions','expression','hair','skinTint','hairColor','eyes','cheekbones','chinWidth','chinProminence','headShape','outfit','outfitColor','detail','animation'];
  const outfitChoices=['set_pantsuit','set_suit_tie','set_street_tee_jeans','set_pastel_suit','set_thobe','set_wedding_gown','set_ankara_gown','set_ankara_peplum','set_aso_ebi'];
  const requestedOutfit=new URLSearchParams(window.location.search).get('outfit');
  if(outfitChoices.includes(requestedOutfit)) defaults.outfit=requestedOutfit;
  let state={...defaults}, timer=null, activeUrl=null, pendingUrl=null, ready=false;
  const value=id=>document.getElementById(id).value;
- const pct=id=>Number(value(id))/100;
+ const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number(v)||min)); const norm=(v,min,max)=>(clamp(v,min,max)-min)/(max-min); const cmValue=id=>Number(value(id))*(value('units')==='in'?2.54:1);
  function readControls(){
-  state.gender=Number(value('gender')); state.height=pct('height'); state.weight=pct('weight'); state.muscle=pct('muscle'); state.proportions=pct('proportions'); state.breastSize=pct('bust');
-  const h=value('heritage'); state.african=h==='african'?1:h==='mixed'?.5:0; state.asian=h==='asian'?1:h==='mixed'?.25:0; state.caucasian=h==='caucasian'?1:h==='mixed'?.25:0;
-  state.expression=value('expression'); state.hair=value('hair'); state.skinTint=value('skinTint'); state.hairColor=value('hairColor'); state.eyes=value('eyes'); state.cheekbones=pct('cheekbones'); state.chinWidth=pct('chinWidth'); state.chinProminence=pct('chinProminence'); state.headShape=pct('headShape'); state.outfit=value('outfit'); state.outfitColor=value('outfitColor'); state.detail=value('detail'); state.animation=value('animation');
+  state.gender=Number(value('gender')); const h=value('heritage'); state.african=h==='african'?1:h==='mixed'?.5:0; state.asian=h==='asian'?1:h==='mixed'?.25:0; state.caucasian=h==='caucasian'?1:h==='mixed'?.25:0;
+  state.units=value('units'); ['height','bust','waist','hips','shoulders','armLength','inseam'].forEach(id=>state[id]=cmValue(id));
+  state.muscle=Number(value('muscle')); state.proportions=Number(value('proportions')); state.expression=value('expression'); state.hair=value('hair'); state.skinTint=value('skinTint'); state.hairColor=value('hairColor'); state.eyes=value('eyes');
+  state.cheekbones=Number(value('cheekbones')); state.chinWidth=Number(value('chinWidth')); state.chinProminence=Number(value('chinProminence')); state.headShape=Number(value('headShape')); state.outfit=value('outfit'); state.outfitColor=value('outfitColor'); state.detail=value('detail'); state.animation=value('animation');
  }
- function syncLabels(){['height','weight','muscle','proportions','bust','cheekbones','chinWidth','chinProminence','headShape'].forEach(id=>document.getElementById(id+'Value').textContent=Math.round(Number(value(id)))+'%');}
+ function syncLabels(){document.querySelectorAll('.unit-label').forEach(el=>el.textContent=value('units'));}
  function render(){
   readControls(); syncLabels(); clearTimeout(timer); loader.hidden=false; loader.textContent='Rebuilding your character…'; status.textContent='UPDATING 3D BODY';
   timer=setTimeout(()=>{
-   const params={name:'FitCheck personal avatar',gender:state.gender,height:state.height,weight:state.weight,muscle:state.muscle,proportions:state.proportions,breastSize:state.breastSize,african:state.african,asian:state.asian,caucasian:state.caucasian,expression:state.expression,hair:state.hair,hairColor:state.hairColor,skinTint:state.skinTint,eyes:state.eyes,outfit:state.outfit,detail:state.detail,modifiers:{'cheek/cheek-bones':state.cheekbones,'chin/chin-width':state.chinWidth,'chin/chin-prominent':state.chinProminence,'head/head-square':state.headShape}};
+   const params={name:'FitCheck personal avatar',gender:state.gender,height:norm(state.height,140,210),weight:norm(state.waist,55,145),muscle:state.muscle,proportions:state.proportions,breastSize:norm(state.bust,65,150),african:state.african,asian:state.asian,caucasian:state.caucasian,expression:state.expression,hair:state.hair,hairColor:state.hairColor,skinTint:state.skinTint,eyes:state.eyes,outfit:state.outfit,detail:state.detail,modifiers:{'cheek/cheek-bones':norm(state.cheekbones,95,175),'chin/chin-width':norm(state.chinWidth,25,85),'chin/chin-prominent':norm(state.chinProminence,5,40),'head/head-square':norm(state.headShape,48,68)}};
    const config={kind:'ara-character',version:1,preset:state.gender===0?'The Female Executive':'The Corporate High-Flier',params};
    const next=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'})); pendingUrl=next; twin.setAttribute('animation',state.animation); twin.setAttribute('expression',state.expression); twin.setAttribute('colors','outfit: '+state.outfitColor+'; top: '+state.outfitColor+'; jacket: '+state.outfitColor+'; bottom: '+state.outfitColor); twin.setAttribute('src',next);
   },450);
@@ -95,11 +101,12 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
  function apply(s){
   state={...defaults,...s};
   const heritage=state.african>=.75?'african':state.asian>=.75?'asian':state.caucasian>=.75?'caucasian':'mixed';
-  const map={gender:state.gender,heritage,height:Math.round(state.height*100),weight:Math.round(state.weight*100),muscle:Math.round(state.muscle*100),proportions:Math.round(state.proportions*100),bust:Math.round(state.breastSize*100),expression:state.expression,hair:state.hair,skinTint:state.skinTint,hairColor:state.hairColor,eyes:state.eyes,cheekbones:Math.round(state.cheekbones*100),chinWidth:Math.round(state.chinWidth*100),chinProminence:Math.round(state.chinProminence*100),headShape:Math.round(state.headShape*100),outfit:state.outfit,outfitColor:state.outfitColor,detail:state.detail,animation:state.animation};
+  const map={gender:state.gender,heritage,units:state.units,height:state.height,bust:state.bust,waist:state.waist,hips:state.hips,shoulders:state.shoulders,armLength:state.armLength,inseam:state.inseam,muscle:state.muscle,proportions:state.proportions,expression:state.expression,hair:state.hair,skinTint:state.skinTint,hairColor:state.hairColor,eyes:state.eyes,cheekbones:state.cheekbones,chinWidth:state.chinWidth,chinProminence:state.chinProminence,headShape:state.headShape,outfit:state.outfit,outfitColor:state.outfitColor,detail:state.detail,animation:state.animation};
   Object.entries(map).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=String(v)}); render();
  }
- ids.forEach(id=>document.getElementById(id).addEventListener('input',render));
- ['gender','heritage','expression','hair','outfit','detail','animation'].forEach(id=>document.getElementById(id).addEventListener('change',render));
+ ids.forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',render);});
+ ['gender','heritage','units','muscle','proportions','expression','hair','outfit','detail','animation'].forEach(id=>document.getElementById(id).addEventListener('change',render));
+ document.getElementById('units').addEventListener('change',()=>{const previous=state.units||'cm',next=value('units');if(previous!==next){['height','bust','waist','hips','shoulders','armLength','inseam'].forEach(id=>{const el=document.getElementById(id),n=Number(el.value);el.value=(next==='in'?n/2.54:n*2.54).toFixed(1);});}render();});
  twin.addEventListener('load',()=>{ready=true;status.textContent='ARA CHARACTER READY';loader.textContent='Your 3D character is ready';setTimeout(()=>{loader.hidden=true},1000);if(pendingUrl){if(activeUrl)URL.revokeObjectURL(activeUrl);activeUrl=pendingUrl;pendingUrl=null;}});
  twin.addEventListener('error',e=>{status.textContent='CHARACTER BUILD ERROR';loader.hidden=false;loader.textContent=e.detail?.message||'Could not build this character. Check connection and reload.';});
  document.getElementById('save').addEventListener('click',()=>{readControls();try{localStorage.setItem('fitcheck.avatar.v1',JSON.stringify(state));message.textContent='Avatar settings saved on this device. They are not uploaded to FitCheck or shared with a tailor.';}catch(e){message.textContent='Could not save settings in this browser. You can still use the live controls.';}});
