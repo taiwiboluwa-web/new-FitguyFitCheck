@@ -507,7 +507,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Padding(padding:const EdgeInsets.fromLTRB(12,10,12,3),child:Row(children:[
             const Expanded(child:Text('YOUR DIGITAL TWIN',style:TextStyle(color:_gold,fontSize:9,letterSpacing:1.5,fontWeight:FontWeight.w900))),
-            Text(scenes.firstWhere((s)=>s.$1==environment).$2.toUpperCase(),style:const TextStyle(color:Color(0xFF4A3A2B),fontSize:8,fontWeight:FontWeight.w800)),
+            Text(scenes.firstWhere((s)=>s.$1==environment).$2.toUpperCase(),style:const TextStyle(color:_gold,fontSize:8,fontWeight:FontWeight.w800)),
           ])),
           _personalisedTwinViewer(outfit:outfit,height:540,environment:environment,animation:pose,detail:quality,outfitColor:'#'+colorHex),
           const Padding(padding:EdgeInsets.fromLTRB(12,4,12,12),child:Text('Drag to rotate 360° · Pinch to zoom · Your avatar settings are reused from this device',style:TextStyle(color:Colors.white70,fontSize:9))),
