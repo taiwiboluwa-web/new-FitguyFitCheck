@@ -2,11 +2,13 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'avatar_3d_viewer.dart';
 import '../account/account_screen.dart';
+import '../../models/tailor_model.dart';
 import 'body_scan_screen.dart';
 import '../../core/constants/app_constants.dart';
 import '../home/home_screen.dart';
@@ -559,67 +561,259 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
   );
 }
 
-class TailorsScreen extends StatefulWidget { const TailorsScreen({super.key}); @override State<TailorsScreen> createState() => _TailorsScreenState(); }
+class TailorsScreen extends StatefulWidget {
+  const TailorsScreen({super.key});
+  @override
+  State<TailorsScreen> createState() => _TailorsScreenState();
+}
+
 class _TailorsScreenState extends State<TailorsScreen> {
   String area = 'All areas';
-  final tailors = const [
-    ['Aduara Tailors','Wuse','4.9','₦45,000 – ₦120,000','Ankara • Asoebi','https://images.unsplash.com/photo-1551232864-3f0890e580d9?w=500&q=85'],
-    ['GoldStitch Atelier','Garki','4.8','₦60,000 – ₦150,000','Bridal • Corporate','https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=500&q=85'],
-    ['Kulture Stitches','Karu','4.7','₦35,000 – ₦95,000','Native • Modern wear','https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=500&q=85'],
-  ];
-  @override Widget build(BuildContext c) => FitPage(title: 'Meet your maker.',subtitle: 'Discover independent designers and tailors who bring your ideas to life.',child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-    Container(height: 190,decoration: BoxDecoration(borderRadius: BorderRadius.circular(24)),child: Stack(fit: StackFit.expand,children: [
-      ClipRRect(borderRadius: BorderRadius.circular(24),child: Image.network(_hero,fit: BoxFit.cover,errorBuilder: (_,__,___) => const ColoredBox(color: Color(0xFFE9DFE9)))),
-      DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),gradient: LinearGradient(colors: [Colors.black.withValues(alpha: .68),Colors.transparent],begin: Alignment.centerLeft,end: Alignment.centerRight))),
-      const Positioned(left: 18,top: 22,bottom: 22,right: 95,child: Column(crossAxisAlignment: CrossAxisAlignment.start,mainAxisAlignment: MainAxisAlignment.center,children: [Text('LOCAL TALENT.\\nEXCEPTIONAL FIT.',style: TextStyle(color: Colors.white,fontWeight: FontWeight.w900,fontSize: 20,height: 1.15)),SizedBox(height: 8),Text('Find skilled hands close to you.',style: TextStyle(color: Colors.white70,fontSize: 11))])),
-    ])),
-    const SizedBox(height: 22),const FitHeading('Explore by area'),const SizedBox(height: 12),
-    Wrap(spacing: 8,children: ['All areas','Wuse','Garki','Karu'].map((x) => ChoiceChip(label: Text(x),selected: area == x,selectedColor: _plum,labelStyle: TextStyle(color: area == x ? Colors.white : _ink),onSelected: (_) => setState(() => area = x))).toList()),
-    const SizedBox(height: 22),const FitHeading('Recommended designers'),
-    const SizedBox(height: 12),
-    ...tailors.where((t) => area == 'All areas' || t[1] == area).map((t) => _TailorCard(tailor: t,onTap: () => Navigator.push(c,MaterialPageRoute(builder: (_) => TailorBookingScreen(t))))),
-    const Text('Demo profiles and locations are illustrative, not verified live businesses.',style: TextStyle(fontSize: 10,color: _muted)),
-  ]));
-}
-class _TailorCard extends StatelessWidget {
-  const _TailorCard({required this.tailor,required this.onTap});
-  final List<String> tailor; final VoidCallback onTap;
-  @override Widget build(BuildContext c) => Container(margin: const EdgeInsets.only(bottom: 12),padding: const EdgeInsets.all(10),decoration: BoxDecoration(color: Colors.white,borderRadius: BorderRadius.circular(20),border: Border.all(color: const Color(0xFFEAE3DC))),child: Row(children: [
-    ClipRRect(borderRadius: BorderRadius.circular(14),child: Image.network(tailor[5],width: 88,height: 108,fit: BoxFit.cover,errorBuilder: (_,__,___) => Container(width: 88,height: 108,color: const Color(0xFFE9DFE9),child: const Icon(Icons.person,color: _plum,size: 34)))),
-    const SizedBox(width: 12),Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-      Row(children: [Expanded(child: Text(tailor[0],maxLines: 1,overflow: TextOverflow.ellipsis,style: const TextStyle(fontSize: 13,fontWeight: FontWeight.w900,color: _ink))),const Icon(Icons.verified_rounded,color: _plum,size: 15)]),
-      const SizedBox(height: 5),Text(tailor[1] + ' • Abuja',style: const TextStyle(fontSize: 10,color: _muted)),
-      const SizedBox(height: 6),Row(children: [const Icon(Icons.star_rounded,color: _gold,size: 15),Text(' ' + tailor[2] + '  ',style: const TextStyle(fontWeight: FontWeight.w900,fontSize: 11)),Text(tailor[4],style: const TextStyle(color: _muted,fontSize: 9))]),
-      const SizedBox(height: 6),Text(tailor[3],style: const TextStyle(fontSize: 11,color: _plum,fontWeight: FontWeight.w900)),
-      const SizedBox(height: 7),GestureDetector(onTap: onTap,child: const Row(children: [Text('View profile',style: TextStyle(fontSize: 11,fontWeight: FontWeight.w900)),SizedBox(width: 5),Icon(Icons.arrow_forward,size: 13)])),
-    ])),
-  ]));
+
+  @override
+  Widget build(BuildContext context) => FitPage(
+    title: 'Meet your maker.',
+    subtitle: 'Discover verified designers and request a fitting appointment.',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(22)),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('YOUR NEXT GREAT FIT', style: TextStyle(color: Color(0xFFE6D5B7), fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
+                  SizedBox(height: 8),
+                  Text('Meet the hands behind the look.', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                  SizedBox(height: 5),
+                  Text('Only approved designer profiles appear in this directory.', style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.4)),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              const Icon(Icons.design_services_rounded, color: Color(0xFFE6D5B7), size: 38),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Row(children: [
+          const Expanded(child: FitHeading('Explore by area')),
+          TextButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen())),
+            icon: const Icon(Icons.receipt_long_outlined, size: 16),
+            label: const Text('My bookings'),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: ['All areas', 'Wuse', 'Garki', 'Karu', 'Lagos', 'Other'].map((item) => ChoiceChip(
+            label: Text(item),
+            selected: area == item,
+            selectedColor: _plum,
+            labelStyle: TextStyle(color: area == item ? Colors.white : _ink),
+            onSelected: (_) => setState(() => area = item),
+          )).toList(),
+        ),
+        const SizedBox(height: 16),
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('tailors').where('isActive', isEqualTo: true).snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const _EmptyState(icon: Icons.wifi_off_rounded, title: 'Designers unavailable', message: 'We could not load the verified designer directory. Check your connection and retry.');
+            }
+            if (!snapshot.hasData) return const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()));
+            final tailors = snapshot.data!.docs
+              .map((doc) => TailorModel.fromMap({...doc.data(), 'id': doc.id}))
+              .where((tailor) => tailor.isVerified && (area == 'All areas' || tailor.location.toLowerCase().contains(area.toLowerCase())))
+              .toList()
+              ..sort((a, b) => b.rating.compareTo(a.rating));
+            if (tailors.isEmpty) {
+              return _EmptyState(
+                icon: Icons.design_services_outlined,
+                title: 'No verified designers here yet',
+                message: area == 'All areas'
+                  ? 'New designer profiles will appear after FitCheck reviews and approves their applications.'
+                  : 'Try another area or view all verified designers.',
+                action: area == 'All areas' ? null : 'View all areas',
+                onTap: area == 'All areas' ? null : () => setState(() => area = 'All areas'),
+              );
+            }
+            return Column(children: tailors.map((tailor) => _LiveTailorCard(
+              tailor: tailor,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TailorBookingScreen(tailor: tailor))),
+            )).toList());
+          },
+        ),
+      ],
+    ),
+  );
 }
 
-class TailorBookingScreen extends StatefulWidget { const TailorBookingScreen(this.tailor,{super.key}); final List<String> tailor; @override State<TailorBookingScreen> createState() => _TailorBookingScreenState(); }
+class _LiveTailorCard extends StatelessWidget {
+  const _LiveTailorCard({required this.tailor, required this.onTap});
+  final TailorModel tailor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(11),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFEAE3DC))),
+    child: Row(children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: tailor.photoUrl.isEmpty
+          ? Container(width: 82, height: 96, color: const Color(0xFFE9DFE9), child: const Icon(Icons.person_outline_rounded, color: _plum, size: 34))
+          : Image.network(tailor.photoUrl, width: 82, height: 96, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 82, height: 96, color: const Color(0xFFE9DFE9), child: const Icon(Icons.person_outline_rounded, color: _plum, size: 34))),
+      ),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(tailor.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ink))),
+          const Icon(Icons.verified_rounded, color: _plum, size: 16),
+        ]),
+        const SizedBox(height: 5),
+        Text(tailor.location, style: const TextStyle(fontSize: 10, color: _muted)),
+        if (tailor.specialties.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          Text(tailor.specialties.join(' · '), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: _muted)),
+        ],
+        const SizedBox(height: 6),
+        if (tailor.rating > 0) Row(children: [
+          const Icon(Icons.star_rounded, color: _gold, size: 14),
+          Text(' ${tailor.rating.toStringAsFixed(1)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
+        ]),
+        const SizedBox(height: 8),
+        SizedBox(height: 34, child: FilledButton(onPressed: onTap, child: const Text('Request a fitting', style: TextStyle(fontSize: 10)))),
+      ])),
+    ]),
+  );
+}
+
+class TailorBookingScreen extends StatefulWidget {
+  const TailorBookingScreen({super.key, required this.tailor});
+  final TailorModel tailor;
+
+  @override
+  State<TailorBookingScreen> createState() => _TailorBookingScreenState();
+}
+
 class _TailorBookingScreenState extends State<TailorBookingScreen> {
-  DateTime date = DateTime.now().add(const Duration(days: 3)); final price = TextEditingController(text: '85000');
-  @override void dispose(){price.dispose();super.dispose();}
-  @override Widget build(BuildContext c) => FitPage(title: 'Let’s make it.',subtitle: 'Review your designer and request a fitting appointment.',child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-    _TailorCard(tailor: widget.tailor,onTap: () {}),
-    const SizedBox(height: 22),const FitHeading('Your appointment'),const SizedBox(height: 10),
-    Container(padding: const EdgeInsets.all(14),decoration: BoxDecoration(color: Colors.white,borderRadius: BorderRadius.circular(16),border: Border.all(color: const Color(0xFFEAE3DC))),child: Row(children: [const Icon(Icons.calendar_month_rounded,color: _plum),const SizedBox(width: 10),Expanded(child: Text(date.day.toString() + '/' + date.month.toString() + '/' + date.year.toString(),style: const TextStyle(fontWeight: FontWeight.w800))),TextButton(onPressed: () async {final d = await showDatePicker(context: c,firstDate: DateTime.now(),lastDate: DateTime.now().add(const Duration(days: 180)),initialDate: date);if(d != null)setState(()=>date=d);},child: const Text('Change'))])),
-    const SizedBox(height: 22),const FitHeading('Estimated budget (NGN)'),const SizedBox(height: 8),TextField(controller: price,keyboardType: TextInputType.number,decoration: const InputDecoration(prefixText: '₦ ',hintText: 'Enter your budget')),
-    const SizedBox(height: 22),FitButton('Continue to checkout',(){final n=int.tryParse(price.text) ?? 85000;Navigator.push(c,MaterialPageRoute(builder: (_)=>CheckoutScreen(widget.tailor[0],n)));}),
-  ]));
-}
+  DateTime appointment = DateTime.now().add(const Duration(days: 3));
+  TimeOfDay time = const TimeOfDay(hour: 11, minute: 0);
+  final quote = TextEditingController(text: '85000');
+  bool shareMeasurements = false;
+  bool saving = false;
 
-class CheckoutScreen extends StatefulWidget { const CheckoutScreen(this.tailor,this.amount,{super.key}); final String tailor; final int amount; @override State<CheckoutScreen> createState()=>_CheckoutScreenState(); }
-class _CheckoutScreenState extends State<CheckoutScreen> {
-  String method='Paystack';
-  String money(int n)=>'₦' + n.toString().replaceAllMapped(RegExp(r'\\B(?=(\\d{3})+(?!\\d))'),(m)=>',');
-  Widget priceRow(String a,String b,{bool bold=false})=>Padding(padding: const EdgeInsets.symmetric(vertical: 8),child: Row(children:[Expanded(child:Text(a,style:TextStyle(fontWeight:bold?FontWeight.w900:FontWeight.w500,color:bold?_ink:_muted))),Text(b,style:TextStyle(fontWeight:FontWeight.w900,color:bold?_plum:_ink))]));
-  @override Widget build(BuildContext c){final total=widget.amount+3500,deposit=(total/2).ceil();return FitPage(title:'One step closer.',subtitle:'Review your order details and preferred payment method.',child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Container(padding: const EdgeInsets.all(18),decoration: BoxDecoration(color:_ink,borderRadius:BorderRadius.circular(22)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('YOUR ORDER',style:TextStyle(color:Colors.white60,fontSize:9,letterSpacing:1.7,fontWeight:FontWeight.w900)),const SizedBox(height:10),Text(widget.tailor,style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w900)),const SizedBox(height:5),const Text('Custom tailoring • Appointment request',style:TextStyle(color:Colors.white70,fontSize:11)),const SizedBox(height:18),const Divider(color:Colors.white24),Row(children:[const Expanded(child:Text('TOTAL ESTIMATE',style:TextStyle(color:Colors.white70,fontSize:10,letterSpacing:1))),Text(money(total),style:const TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900))])])),
-    const SizedBox(height:23),const FitHeading('Price breakdown'),priceRow('Tailoring estimate',money(widget.amount)),priceRow('FitCheck service fee',money(1500)),priceRow('Delivery estimate',money(2000)),const Divider(),priceRow('Total estimate',money(total),bold:true),
-    Container(margin:const EdgeInsets.only(top:12),padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:const Color(0xFFECE3EA),borderRadius:BorderRadius.circular(17)),child:Row(children:[const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('PAY TODAY',style:TextStyle(fontSize:9,letterSpacing:1.2,color:_plum,fontWeight:FontWeight.w900)),SizedBox(height:5),Text('50% booking deposit',style:TextStyle(fontSize:11,color:_muted))])),Text(money(deposit),style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900,color:_plum))])),
-    const SizedBox(height:22),const FitHeading('Payment preference'),...['Paystack','Bank transfer','Cash on delivery'].map((x)=>RadioListTile<String>(value:x,groupValue:method,onChanged:(v)=>setState(()=>method=v!),activeColor:_plum,title:Text(x,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),contentPadding:EdgeInsets.zero)),
-    const SizedBox(height:10),FitButton('Continue • '+money(deposit),()=>showDialog(context:c,builder:(_)=>AlertDialog(title:const Text('Payment setup pending'),content:const Text('This is a UI preview. Live Paystack checkout will be enabled after backend and payment credentials are configured.'),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Got it'))]))),
-    const SizedBox(height:10),const Center(child:Text('Secure payment flow will be connected in the integration phase.',style:TextStyle(fontSize:10,color:_muted))),
-  ]));}
+  @override
+  void dispose() {
+    quote.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final amount = int.tryParse(quote.text.trim());
+    if (amount == null || amount < 1000) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a valid tailoring estimate of at least ₦1,000.')));
+      return;
+    }
+    final current = FirebaseAuth.instance.currentUser;
+    if (current == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign in before requesting an appointment.')));
+      return;
+    }
+    setState(() => saving = true);
+    try {
+      final scheduled = DateTime(appointment.year, appointment.month, appointment.day, time.hour, time.minute);
+      await FirebaseFunctions.instance.httpsCallable('createBooking').call({
+        'tailorId': widget.tailor.id,
+        'styleId': 'custom_tailoring_request',
+        'appointmentAt': scheduled.toIso8601String(),
+        'quoteAmount': amount,
+        'shareMeasurements': shareMeasurements,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your appointment request has been sent to the designer.')));
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen()));
+    } on FirebaseFunctionsException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message ?? 'Your booking could not be submitted.')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Connection issue. Your request was not submitted. Please retry.')));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FitPage(
+    title: 'Let’s make it.',
+    subtitle: 'Request a fitting with ${widget.tailor.name}. The designer must accept before you can pay.',
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _LiveTailorCard(tailor: widget.tailor, onTap: () {}),
+      const SizedBox(height: 22),
+      const FitHeading('Your appointment'),
+      const SizedBox(height: 10),
+      ListTile(
+        tileColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        leading: const Icon(Icons.calendar_month_rounded, color: _plum),
+        title: Text(DateFormat('EEE, d MMM yyyy').format(appointment)),
+        trailing: TextButton(
+          onPressed: () async {
+            final selected = await showDatePicker(context: context, firstDate: DateTime.now().add(const Duration(days: 1)), lastDate: DateTime.now().add(const Duration(days: 180)), initialDate: appointment);
+            if (selected != null) setState(() => appointment = selected);
+          },
+          child: const Text('Change'),
+        ),
+      ),
+      const SizedBox(height: 8),
+      ListTile(
+        tileColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        leading: const Icon(Icons.schedule_rounded, color: _plum),
+        title: Text(time.format(context)),
+        trailing: TextButton(
+          onPressed: () async {
+            final selected = await showTimePicker(context: context, initialTime: time);
+            if (selected != null) setState(() => time = selected);
+          },
+          child: const Text('Change'),
+        ),
+      ),
+      const SizedBox(height: 20),
+      const FitHeading('Estimated tailoring budget (NGN)'),
+      const SizedBox(height: 8),
+      TextField(
+        controller: quote,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(prefixText: '₦ ', hintText: 'Enter your estimate'),
+      ),
+      const SizedBox(height: 14),
+      CheckboxListTile(
+        value: shareMeasurements,
+        onChanged: (value) => setState(() => shareMeasurements = value ?? false),
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        title: const Text('Share my saved measurements with this designer', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+        subtitle: const Text('Off by default. Only your saved measurement values are shared with this booking.', style: TextStyle(fontSize: 10, height: 1.4)),
+      ),
+      const SizedBox(height: 8),
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: const Color(0xFFECE3EA), borderRadius: BorderRadius.circular(16)),
+        child: const Text('No payment is collected at this stage. FitCheck sends the request to the verified designer. Once accepted, you can pay the deposit securely through Paystack.', style: TextStyle(fontSize: 11, height: 1.5, color: _ink)),
+      ),
+      const SizedBox(height: 18),
+      SizedBox(
+        width: double.infinity,
+        height: 54,
+        child: FilledButton(
+          onPressed: saving ? null : _submit,
+          child: saving ? const CircularProgressIndicator(color: Colors.white) : const Text('Send appointment request'),
+        ),
+      ),
+    ]),
+  );
 }
