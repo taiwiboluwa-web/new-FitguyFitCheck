@@ -195,6 +195,10 @@ export const paystackWebhook = onRequest({ secrets: [paystackSecret], invoker: "
 /** Designer application is private until reviewed by a platform administrator. */
 export const submitTailorVerification = onCall(async (request) => {
   const auth = requireUser(request);
+  const profile = await db.collection("users").doc(auth.uid).get();
+  if (profile.get("role") !== "tailor") {
+    throw new HttpsError("failed-precondition", "Choose a tailor account before applying for designer verification.");
+  }
   const name = asText(request.data?.businessName, "business name");
   const phone = asText(request.data?.contactPhone, "contact phone", 30);
   const location = asText(request.data?.location, "location");
@@ -247,7 +251,7 @@ export const deleteMyAccount = onCall(async (request) => {
   ]);
   const writer = db.bulkWriter();
   for (const product of products.docs) writer.delete(product.ref);
-  const orderRefs = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
+  const orderRefs = new Map<string, (typeof customerOrders.docs)[number]>();
   for (const order of [...customerOrders.docs, ...tailorOrders.docs]) orderRefs.set(order.id, order);
   for (const order of orderRefs.values()) {
     const patch: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
