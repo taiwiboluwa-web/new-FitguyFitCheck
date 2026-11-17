@@ -38,6 +38,15 @@ service cloud.firestore {
       match /body_models/{modelId} {
         allow read, write: if owner(uid);
       }
+
+      // Private business records: only this tailor account can access them.
+      match /client_book/{clientId} {
+        allow read, create, update, delete: if owner(uid);
+      }
+
+      match /design_sketches/{sketchId} {
+        allow read, create, update, delete: if owner(uid);
+      }
     }
 
     match /styles/{styleId} {
@@ -48,6 +57,19 @@ service cloud.firestore {
     match /tailors/{tailorId} {
       allow read: if signedIn() && resource.data.isActive == true;
       allow write: if admin() || owner(tailorId);
+    }
+
+    match /tailor_products/{productId} {
+      allow read: if signedIn()
+        && (resource.data.isActive == true || resource.data.ownerUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'tailor'
+        && request.resource.data.isActive == true;
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
     match /saved_looks/{lookId} {
