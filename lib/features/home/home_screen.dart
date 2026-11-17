@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../models/style_model.dart';
@@ -184,8 +185,14 @@ class _HomeHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('FITCHECK  /  YOUR STYLE SPACE',
-                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.7, color: _plum)),
+                SvgPicture.asset(
+                  'assets/branding/fitcheck-logo.svg',
+                  width: 184,
+                  height: 58,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.centerLeft,
+                  semanticsLabel: 'FitCheck',
+                ),
                 const SizedBox(height: 8),
                 Text('Hello, ' + name + '.',
                     style: const TextStyle(fontSize: 27, height: 1.05, fontWeight: FontWeight.w900, letterSpacing: -1.1, color: _ink)),
