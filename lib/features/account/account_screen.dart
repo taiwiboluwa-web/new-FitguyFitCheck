@@ -2,6 +2,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../services/notification_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -249,6 +250,26 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   label: const Text('Apply for designer verification'),
                 ),
               ],
+              const SizedBox(height: 18),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : () async {
+                  setState(() => _busy = true);
+                  try {
+                    final enabled = await NotificationService.enableForCurrentUser();
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(enabled ? 'FitCheck notifications are enabled on this device.' : 'Notification permission was not granted.')),
+                    );
+                  } catch (_) {
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Notifications could not be enabled. Check device permissions and Firebase messaging setup.')),
+                    );
+                  } finally {
+                    if (mounted) setState(() => _busy = false);
+                  }
+                },
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: const Text('Enable booking notifications'),
+              ),
               const SizedBox(height: 18),
               const Text('Privacy & account control', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
