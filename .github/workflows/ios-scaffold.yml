@@ -88,9 +88,21 @@ jobs:
             exit 0
           fi
           git commit -m "Generate native iOS project and configure app privacy permissions"
-          git fetch origin main
-          git rebase origin/main
-          git push origin HEAD:main
+          # Flutter's generator may touch unrelated project metadata. Keep this
+          # generated-platform commit limited to ios/ before rebasing.
+          git restore --worktree .
+          git clean -fd
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Could not publish the iOS scaffold after three rebase attempts."
+              exit 1
+            fi
+          done
 
       - name: Resolve Flutter dependencies
         run: flutter pub get
