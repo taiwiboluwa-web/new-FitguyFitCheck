@@ -220,7 +220,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
         const SizedBox(height: 25),
         const Text('One last step: your FitCheck experience', style: TextStyle(fontSize: 27, height: 1.12, fontWeight: FontWeight.w900)),
         const SizedBox(height: 10),
-        const Text('Choose how you will use FitCheck. This determines which tools and workspace you see after signup.', style: TextStyle(color: Colors.black54, height: 1.5)),
+        const Text('Choose how you will use FitCheck. This determines which tools and workspace you see after signup.', style: TextStyle(color: AppConstants.muted, height: 1.5)),
         const SizedBox(height: 35),
         _roleCard('customer', 'I’m here to find my fit', 'Discover designers, build your digital twin, try outfits and book tailoring services.', Icons.shopping_bag_outlined),
         const SizedBox(height: 18),
