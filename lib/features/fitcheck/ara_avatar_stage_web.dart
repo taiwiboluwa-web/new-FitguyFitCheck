@@ -1,7 +1,7 @@
 import 'dart:html' as html;
 import 'package:flutter/material.dart';
 
-Widget buildAraAvatarStage(double height) => ClipRRect(
+Widget buildAraAvatarStage(double height, {String? outfit}) => ClipRRect(
   borderRadius: BorderRadius.circular(23),
   child: SizedBox(
     height: height,
@@ -10,7 +10,8 @@ Widget buildAraAvatarStage(double height) => ClipRRect(
       tagName: 'iframe',
       onElementCreated: (Object element) {
         final frame = element as html.IFrameElement;
-        frame.src = Uri.base.resolve('ara_avatar.html').toString();
+        final page = Uri.base.resolve('ara_avatar.html');
+        frame.src = outfit == null ? page.toString() : page.replace(queryParameters: {'outfit': outfit}).toString();
         frame.title = 'FitCheck personalised 3D character studio';
         frame.allow = 'fullscreen';
         frame.setAttribute('loading', 'eager');
