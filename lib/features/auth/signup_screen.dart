@@ -306,7 +306,9 @@ class _DemoPhoneSignupScreenState extends State<_DemoPhoneSignupScreen> {
           child: FilledButton(
             onPressed: () {
               if (!_codeSent) {
-                if (!RegExp(r'^\\+[1-9][0-9]{7,14}$').hasMatch(_phone.text.trim())) {
+                final phone = _phone.text.trim();
+                final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+                if (!phone.startsWith('+') || digits.length < 8 || digits.length > 15) {
                   setState(() => _error = 'Enter a valid international number, e.g. +2348012345678.');
                   return;
                 }
