@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#f1eaf1">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:linear-gradient(145deg,#f1eaf1,#f8f4ef 58%,#ece4de);font-family:system-ui,sans-serif;touch-action:none}
+#stage{width:100%;height:100%;display:block}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#76518b;font-size:12px;letter-spacing:2px;font-weight:800}
+#hint{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#766a78;font-size:9px;letter-spacing:1px;pointer-events:none}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="loading">BUILDING YOUR DIGITAL BODY</div><canvas id="stage"></canvas><div id="hint">DRAG TO ROTATE · PINCH TO ZOOM</div>
+<script type="module">
+import * as THREE from 'three';
+const canvas=document.querySelector('#stage');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,100);
+camera.position.set(0,1.45,5.8);
+scene.add(new THREE.HemisphereLight(0xffffff,0xb7a5b5,2.0));
+const key=new THREE.DirectionalLight(0xfff2df,3.1);key.position.set(-3,5,5);scene.add(key);
+const rim=new THREE.DirectionalLight(0xd9c5ff,2.2);rim.position.set(3,2,-4);scene.add(rim);
+const fill=new THREE.PointLight(0xffffff,24,12);fill.position.set(0,2,3);scene.add(fill);
+const avatar=new THREE.Group();scene.add(avatar);
+const skinMat=new THREE.MeshPhysicalMaterial({color:0xb97850,roughness:.64,metalness:0,clearcoat:.08,clearcoatRoughness:.8});
+const shadowMat=new THREE.MeshBasicMaterial({color:0x796c78,transparent:true,opacity:.12});
+function sphere(name,pos,scale,material=skinMat){const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),material);m.name=name;m.position.set(...pos);m.scale.set(...scale);avatar.add(m);return m;}
+function capsule(name,a,b,r1,r2= r1){const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(vb,va);const m=new THREE.Mesh(new THREE.CapsuleGeometry(r1,Math.max(.01,d.length()-r1*2),8,20),skinMat);m.name=name;m.position.copy(va).add(vb).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());avatar.add(m);return m;}
+// A continuous torso surface with eight independent, named morph targets.
+function makeTorso(){
+ const rings=[[-.95,.22,.18],[-.78,.31,.20],[-.52,.29,.18],[-.28,.22,.15],[-.02,.27,.17],[.25,.34,.19],[.48,.39,.20],[.66,.31,.17],[.78,.18,.14]];
+ const radial=48,verts=[],indices=[];
+ for(let j=0;j<rings.length;j++){const [y,rx,rz]=rings[j];for(let i=0;i<radial;i++){const t=i/radial*Math.PI*2;verts.push(Math.cos(t)*rx,y,Math.sin(t)*rz);}}
+ for(let j=0;j<rings.length-1;j++)for(let i=0;i<radial;i++){const a=j*radial+i,b=j*radial+(i+1)%radial,c=(j+1)*radial+(i+1)%radial,d=(j+1)*radial+i;indices.push(a,b,d,b,c,d);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();
+ const morphs=['shoulder_width','chest_bust_volume','waist_width','hip_width','thigh_volume','arm_volume','body_height'];
+ const base=new Float32Array(verts);
+ for(const name of morphs){const delta=new Float32Array(verts.length);for(let j=0;j<rings.length;j++){const y=rings[j][0];let weight=0;if(name==='shoulder_width')weight=Math.max(0,1-Math.abs(y-.62)/.35);if(name==='chest_bust_volume')weight=Math.max(0,1-Math.abs(y-.38)/.38);if(name==='waist_width')weight=Math.max(0,1-Math.abs(y)/.36);if(name==='hip_width')weight=Math.max(0,1-Math.abs(y+.58)/.35);if(name==='body_height')weight=1;for(let i=0;i<radial;i++){const k=(j*radial+i)*3;const factor=name==='body_height'?1:weight*.24;delta[k]=base[k]*factor;delta[k+2]=base[k+2]*factor;if(name==='body_height')delta[k+1]=base[k+1]*.10;}}g.morphAttributes.position??=[];g.morphAttributes.position.push(new THREE.Float32BufferAttribute(delta,3));}
+ g.morphTargetsRelative=true;
+ const mesh=new THREE.Mesh(g,skinMat);mesh.name='fitcheck_body_torso';mesh.position.y=1.28;mesh.morphTargetInfluences=new Array(morphs.length).fill(.5);mesh.morphTargetDictionary=Object.fromEntries(morphs.map((n,i)=>[n,i]));avatar.add(mesh);return mesh;
+}
+const torso=makeTorso();
+const head=sphere('head',[0,2.28,0],[.22,.29,.205]);
+const neck=capsule('neck',[0,1.94,0],[0,2.06,0],.105);
+const shoulderL=sphere('left_shoulder',[-.39,1.88,0],[.17,.18,.17]);
+const shoulderR=sphere('right_shoulder',[.39,1.88,0],[.17,.18,.17]);
+const armL=capsule('left_arm',[-.47,1.83,0],[-.56,1.02,.015],.105);
+const armR=capsule('right_arm',[.47,1.83,0],[.56,1.02,.015],.105);
+const handL=sphere('left_hand',[-.56,.91,.015],[.09,.14,.07]);
+const handR=sphere('right_hand',[.56,.91,.015],[.09,.14,.07]);
+const legL=capsule('left_leg',[-.16,.68,0],[-.17,-.62,.015],.145);
+const legR=capsule('right_leg',[.16,.68,0],[.17,-.62,.015],.145);
+const footL=sphere('left_foot',[-.17,-.68,.12],[.12,.08,.24]);
+const footR=sphere('right_foot',[.17,-.68,.12],[.12,.08,.24]);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(1.15,64),shadowMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.77;floor.scale.set(1.3,1,1);scene.add(floor);
+let tone=0xb97850,turn=0,drag=false,lastX=0,lastY=0,tilt=0;
+function setTone(hex){tone=Number(hex);skinMat.color.setHex(tone);}
+function setMorph(name,value){const idx=torso.morphTargetDictionary[name];if(idx!==undefined)torso.morphTargetInfluences[idx]=Math.max(0,Math.min(1,Number(value)));}
+function setShape(name,value){const v=Number(value);if(name==='thigh_volume'){legL.scale.x=legR.scale.x=.85+v*.55;}if(name==='arm_volume'){armL.scale.x=armR.scale.x=.8+v*.5;}if(name==='body_height'){avatar.scale.y=.91+v*.18;}}
+window.fitcheckAvatar={setMorph,setTone,setShape,ready:true};
+canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;turn+=(e.clientX-lastX)*.009;tilt=Math.max(-.2,Math.min(.2,tilt+(e.clientY-lastY)*.002));lastX=e.clientX;lastY=e.clientY;});
+canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
+canvas.addEventListener('wheel',e=>{camera.position.z=Math.max(3.8,Math.min(8,camera.position.z+e.deltaY*.003));});
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);
+document.querySelector('#loading').style.display='none';
+function animate(){requestAnimationFrame(animate);avatar.rotation.y=turn;avatar.rotation.x=tilt;renderer.render(scene,camera);}
+animate();
+</script>
+</body></html>
