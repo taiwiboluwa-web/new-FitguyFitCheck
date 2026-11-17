@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/phone_auth_screen.dart';
+import 'features/auth/signup_screen.dart';
 import 'features/fitcheck/fitcheck_screens.dart';
 import 'firebase_options.dart';
 import 'providers/app_providers.dart';
@@ -33,7 +34,7 @@ class AuthGate extends ConsumerWidget {
       loading: () => const _LoadingScreen(),
       error: (error, stack) => _ErrorScreen(message: 'Authentication error: $error'),
       data: (firebaseUser) {
-        if (firebaseUser == null) return const PhoneAuthScreen();
+        if (firebaseUser == null) return const SignUpScreen();
         final profile = ref.watch(currentUserProvider);
         return profile.when(
           loading: () => const _LoadingScreen(),
@@ -65,6 +66,6 @@ class FitCheckDemoApp extends StatelessWidget {
     title: 'FitCheck Preview',
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light,
-    home: const FitCheckShell(),
+    home: const SignUpScreen(demoMode: true),
   );
 }

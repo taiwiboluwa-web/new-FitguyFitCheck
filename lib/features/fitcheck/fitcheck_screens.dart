@@ -79,7 +79,7 @@ class _FitCheckShellState extends ConsumerState<FitCheckShell> {
   int tab = 0;
   @override Widget build(BuildContext context) {
     final isDemo = kIsWeb && const bool.fromEnvironment('FITCHECK_DEMO');
-    final role = isDemo ? 'tailor' : (ref.watch(currentUserProvider).valueOrNull?.role ?? 'customer');
+    final role = isDemo ? (widget.demoRole ?? 'customer') : (ref.watch(currentUserProvider).valueOrNull?.role ?? 'customer');
     final isTailor = role == 'tailor';
     final pages = <Widget>[
       const HomeScreen(), const AvatarBuilderScreen(), const VirtualTryOnScreen(),

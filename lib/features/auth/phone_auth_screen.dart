@@ -193,13 +193,13 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
       padding: const EdgeInsets.all(25),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SizedBox(height: 25),
-        const Text('How will you use FitCheck?', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800)),
+        const Text('One last step: your FitCheck experience', style: TextStyle(fontSize: 27, height: 1.12, fontWeight: FontWeight.w900)),
         const SizedBox(height: 10),
-        const Text('Choose the account that best describes you.', style: TextStyle(color: Colors.black54)),
+        const Text('Choose how you will use FitCheck. This determines which tools and workspace you see after signup.', style: TextStyle(color: Colors.black54, height: 1.5)),
         const SizedBox(height: 35),
-        _roleCard('customer', 'I want to find a tailor', 'Discover styles, create your fit and book tailors.', Icons.shopping_bag_outlined),
+        _roleCard('customer', 'I’m here to find my fit', 'Discover designers, build your digital twin, try outfits and book tailoring services.', Icons.shopping_bag_outlined),
         const SizedBox(height: 18),
-        _roleCard('tailor', 'I am a tailor / fashion designer', 'Browse FitCheck as a customer and unlock your Fashion Studio.', Icons.content_cut_rounded),
+        _roleCard('tailor', 'I’m a tailor / fashion designer', 'Get every customer feature plus your own Fashion Studio to manage designs, clients and bookings.', Icons.content_cut_rounded),
         const Spacer(),
         ElevatedButton(
           onPressed: _loading ? null : _saveRole,
