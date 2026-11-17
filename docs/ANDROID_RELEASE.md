@@ -14,7 +14,7 @@ The application ID is a permanent Play Store identity. Confirm that the client o
 
 1. Install Flutter stable, Android Studio, Android SDK Platform Tools and Java 17.
 2. From the repository root run `flutter doctor -v` and `flutter pub get`.
-3. The Android Gradle project and Gradle 8.7 wrapper are included in this repository. Run `cd android && ./gradlew --version` (macOS/Linux) or `cd android; .\\gradlew.bat --version` (Windows) to confirm the wrapper can start.
+3. The Android Gradle project uses Android Gradle Plugin 9.1.1, Gradle 9.3.1 and Kotlin Gradle Plugin 2.2.10 to match the current Flutter stable toolchain. Run `cd android && ./gradlew --version` (macOS/Linux) or `cd android; .\\gradlew.bat --version` (Windows) to confirm the wrapper can start.
 4. In Firebase Console register an Android app with package name `com.bluehaven.fitcheck`.
 5. Add the Android app's Firebase configuration to FlutterFire using `flutterfire configure`. Keep Firebase client configuration files out of Git if the project policy requires that; never commit service-account credentials.
 6. Enable Phone sign-in in Firebase Authentication. Add the release SHA-1 and SHA-256 certificate fingerprints to the Firebase Android app, then download/refresh configuration as directed by FlutterFire.
