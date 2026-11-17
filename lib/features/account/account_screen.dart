@@ -226,7 +226,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F0E6),
+                  color: AppConstants.surface,
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Column(
