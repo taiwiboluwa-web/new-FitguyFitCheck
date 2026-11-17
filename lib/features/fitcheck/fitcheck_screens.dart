@@ -110,12 +110,12 @@ class _FitCheckShellState extends ConsumerState<FitCheckShell> {
       bottomNavigationBar: SafeArea(minimum: const EdgeInsets.fromLTRB(8, 0, 8, 10), child: ClipRRect(
         borderRadius: BorderRadius.circular(25),
         child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18), child: Container(
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .9), borderRadius: BorderRadius.circular(25), border: Border.all(color: Colors.white), boxShadow: [BoxShadow(color: _ink.withValues(alpha: .1), blurRadius: 25, offset: const Offset(0, 9))]),
+          decoration: BoxDecoration(color: AppConstants.surface.withValues(alpha: .94), borderRadius: BorderRadius.circular(25), border: Border.all(color: AppConstants.border), boxShadow: [BoxShadow(color: _ink.withValues(alpha: .1), blurRadius: 25, offset: const Offset(0, 9))]),
           child: NavigationBar(
             height: 72, selectedIndex: tab,
             onDestinationSelected: (v) => setState(() => tab = v),
             backgroundColor: Colors.transparent,
-            indicatorColor: const Color(0xFFECE2EF),
+            indicatorColor: const Color(0xFF493258),
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             destinations: destinations,
           ),
@@ -130,7 +130,7 @@ class FitPage extends StatelessWidget {
   final String title, subtitle; final Widget child;
   @override Widget build(BuildContext context) => Scaffold(body: SafeArea(child: CustomScrollView(slivers: [
     SliverPadding(padding: const EdgeInsets.fromLTRB(22, 15, 22, 30), sliver: SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [InkWell(onTap: () => Navigator.maybePop(context), borderRadius: BorderRadius.circular(30), child: const CircleAvatar(backgroundColor: Colors.white, child: Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: _ink))), const Spacer(), const Text('FITCHECK STUDIO', style: TextStyle(fontSize: 9, letterSpacing: 2, color: _muted, fontWeight: FontWeight.w900)), const Spacer(), const SizedBox(width: 40)]),
+      Row(children: [InkWell(onTap: () => Navigator.maybePop(context), borderRadius: BorderRadius.circular(30), child: const CircleAvatar(backgroundColor: AppConstants.surface, child: Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: _ink))), const Spacer(), const Text('FITCHECK STUDIO', style: TextStyle(fontSize: 9, letterSpacing: 2, color: _muted, fontWeight: FontWeight.w900)), const Spacer(), const SizedBox(width: 40)]),
       const SizedBox(height: 25),
       Text(title, style: const TextStyle(fontSize: 29, height: 1.08, fontWeight: FontWeight.w900, letterSpacing: -1, color: _ink)),
       const SizedBox(height: 8), Text(subtitle, style: const TextStyle(color: _muted, fontSize: 13, height: 1.5)),
@@ -170,11 +170,11 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: const Color(0xFF21152A),
+              color: const Color(0xFFF7F0E6),
               borderRadius: BorderRadius.circular(26),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF21152A).withValues(alpha: .18),
+                  color: const Color(0xFFF7F0E6).withValues(alpha: .18),
                   blurRadius: 28,
                   offset: const Offset(0, 14),
                 ),
@@ -189,7 +189,7 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
                       child: Text(
                         'AVATAR ATELIER',
                         style: TextStyle(
-                          color: Color(0xFFE6D5B7),
+                          color: Color(0xFF4A3A2B),
                           fontSize: 10,
                           letterSpacing: 2.2,
                           fontWeight: FontWeight.w900,
@@ -292,9 +292,9 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFECE3EA).withValues(alpha: .72),
+              color: const Color(0xFF33253D).withValues(alpha: .72),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white),
+              border: Border.all(color: AppConstants.border),
             ),
             child: const Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,9 +330,9 @@ class _StudioOption extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: .8),
+      color: AppConstants.surface.withValues(alpha: .92),
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: Colors.white),
+      border: Border.all(color: AppConstants.border),
       boxShadow: [
         BoxShadow(
           color: _ink.withValues(alpha: .035),
@@ -347,7 +347,7 @@ class _StudioOption extends StatelessWidget {
           width: 43,
           height: 43,
           decoration: BoxDecoration(
-            color: const Color(0xFFECE2EF),
+            color: const Color(0xFF3A2948),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Icon(icon, color: _plum, size: 21),
@@ -432,7 +432,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
     title:'Made to fit you.',
     subtitle:'Keep your body measurements in real-world units. Switch between centimetres and inches at any time.',
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(color:const Color(0xFFECE3EA),borderRadius:BorderRadius.circular(22)),child:const Row(children:[
+      Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(color:const Color(0xFF33253D),borderRadius:BorderRadius.circular(22)),child:const Row(children:[
         Icon(Icons.straighten_rounded,size:42,color:_plum),SizedBox(width:14),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('YOUR FIT PROFILE',style:TextStyle(fontSize:9,letterSpacing:1.4,color:_plum,fontWeight:FontWeight.w900)),
@@ -450,7 +450,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
       else ...[
         ...fields.entries.map((e)=>Padding(padding:const EdgeInsets.only(bottom:9),child:Container(
           padding:const EdgeInsets.fromLTRB(14,3,12,3),
-          decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFEAE3DC))),
+          decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFF403249))),
           child:Row(children:[
             Expanded(child:Text(labels[e.key]!,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:12))),
             SizedBox(width:112,child:TextField(controller:e.value,keyboardType:const TextInputType.numberWithOptions(decimal:true),textAlign:TextAlign.end,decoration:InputDecoration(suffixText:unit,hintText:'—',border:InputBorder.none,contentPadding:const EdgeInsets.symmetric(vertical:11)))),
@@ -476,7 +476,7 @@ class VirtualTryOnScreen extends StatefulWidget {
 }
 class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
   String outfit='set_ankara_peplum',environment='studio',pose='idle',quality='low';
-  Color garmentColor=const Color(0xFF60466B);
+  Color garmentColor=const Color(0xFF754A91);
   static const garments=< (String,String)>[
     ('set_ankara_peplum','Ankara peplum & skirt'),('set_ankara_gown','Ankara gown'),
     ('set_aso_ebi','Aso-ebi lace & gele'),('set_wedding_gown','Wedding gown'),
@@ -493,8 +493,8 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
     ('idle','Natural'),('walk','Runway walk'),('wave','Wave'),('cheer','Pose'),
   ];
   static const colors=<Color>[
-    Color(0xFF60466B),Color(0xFF171717),Color(0xFFF0E5D2),Color(0xFF8C2438),
-    Color(0xFF254B45),Color(0xFFB88B35),Color(0xFF315A8A),
+    Color(0xFF754A91),Color(0xFF171717),Color(0xFFF0E5D2),Color(0xFF8C2438),
+    Color(0xFF254B45),Color(0xFFD9B86C),Color(0xFF315A8A),
   ];
   String get colorHex=>garmentColor.value.toRadixString(16).substring(2);
   @override Widget build(BuildContext context)=>FitPage(
@@ -503,11 +503,11 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Container(
         padding:const EdgeInsets.all(7),
-        decoration:BoxDecoration(color:const Color(0xFF21152A),borderRadius:BorderRadius.circular(25)),
+        decoration:BoxDecoration(color:const Color(0xFFF7F0E6),borderRadius:BorderRadius.circular(25)),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Padding(padding:const EdgeInsets.fromLTRB(12,10,12,3),child:Row(children:[
-            const Expanded(child:Text('YOUR DIGITAL TWIN',style:TextStyle(color:Color(0xFFE6D5B7),fontSize:9,letterSpacing:1.5,fontWeight:FontWeight.w900))),
-            Text(scenes.firstWhere((s)=>s.$1==environment).$2.toUpperCase(),style:const TextStyle(color:Color(0xFFE6D5B7),fontSize:8,fontWeight:FontWeight.w800)),
+            const Expanded(child:Text('YOUR DIGITAL TWIN',style:TextStyle(color:Color(0xFF4A3A2B),fontSize:9,letterSpacing:1.5,fontWeight:FontWeight.w900))),
+            Text(scenes.firstWhere((s)=>s.$1==environment).$2.toUpperCase(),style:const TextStyle(color:Color(0xFF4A3A2B),fontSize:8,fontWeight:FontWeight.w800)),
           ])),
           _personalisedTwinViewer(outfit:outfit,height:540,environment:environment,animation:pose,detail:quality,outfitColor:'#'+colorHex),
           const Padding(padding:EdgeInsets.fromLTRB(12,4,12,12),child:Text('Drag to rotate 360° · Pinch to zoom · Your avatar settings are reused from this device',style:TextStyle(color:Colors.white70,fontSize:9))),
@@ -554,7 +554,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
         selected:{quality},onSelectionChanged:(v)=>setState(()=>quality=v.first),
       ),
       const SizedBox(height:14),
-      Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:const Color(0xFFECE3EA),borderRadius:BorderRadius.circular(16)),child:const Text(
+      Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:const Color(0xFF33253D),borderRadius:BorderRadius.circular(16)),child:const Text(
         'Your character is the preview model. The selected style currently maps to the closest available Ara garment preset. Exact tailor uploads, garment-specific sizing and realistic cloth simulation require the dedicated garment-fitting integration.',
         style:TextStyle(color:_ink,fontSize:10,height:1.5),
       )),
@@ -585,7 +585,7 @@ class _TailorsScreenState extends State<TailorsScreen> {
             children: [
               const Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('YOUR NEXT GREAT FIT', style: TextStyle(color: Color(0xFFE6D5B7), fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
+                  Text('YOUR NEXT GREAT FIT', style: TextStyle(color: Color(0xFF4A3A2B), fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
                   SizedBox(height: 8),
                   Text('Meet the hands behind the look.', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
                   SizedBox(height: 5),
@@ -593,7 +593,7 @@ class _TailorsScreenState extends State<TailorsScreen> {
                 ]),
               ),
               const SizedBox(width: 12),
-              const Icon(Icons.design_services_rounded, color: Color(0xFFE6D5B7), size: 38),
+              const Icon(Icons.design_services_rounded, color: Color(0xFF4A3A2B), size: 38),
             ],
           ),
         ),
@@ -686,13 +686,13 @@ class _LiveTailorCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(11),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFEAE3DC))),
+    decoration: BoxDecoration(color: AppConstants.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF403249))),
     child: Row(children: [
       ClipRRect(
         borderRadius: BorderRadius.circular(14),
         child: tailor.photoUrl.isEmpty
-          ? Container(width: 82, height: 96, color: const Color(0xFFE9DFE9), child: const Icon(Icons.person_outline_rounded, color: _plum, size: 34))
-          : Image.network(tailor.photoUrl, width: 82, height: 96, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 82, height: 96, color: const Color(0xFFE9DFE9), child: const Icon(Icons.person_outline_rounded, color: _plum, size: 34))),
+          ? Container(width: 82, height: 96, color: const Color(0xFF3A2948), child: const Icon(Icons.person_outline_rounded, color: _plum, size: 34))
+          : Image.network(tailor.photoUrl, width: 82, height: 96, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 82, height: 96, color: const Color(0xFF3A2948), child: const Icon(Icons.person_outline_rounded, color: _plum, size: 34))),
       ),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -782,7 +782,7 @@ class _TailorBookingScreenState extends State<TailorBookingScreen> {
       const FitHeading('Your appointment'),
       const SizedBox(height: 10),
       ListTile(
-        tileColor: Colors.white,
+        tileColor: AppConstants.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         leading: const Icon(Icons.calendar_month_rounded, color: _plum),
         title: Text(DateFormat('EEE, d MMM yyyy').format(appointment)),
@@ -796,7 +796,7 @@ class _TailorBookingScreenState extends State<TailorBookingScreen> {
       ),
       const SizedBox(height: 8),
       ListTile(
-        tileColor: Colors.white,
+        tileColor: AppConstants.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         leading: const Icon(Icons.schedule_rounded, color: _plum),
         title: Text(time.format(context)),
@@ -828,7 +828,7 @@ class _TailorBookingScreenState extends State<TailorBookingScreen> {
       const SizedBox(height: 8),
       Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: const Color(0xFFECE3EA), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: const Color(0xFF33253D), borderRadius: BorderRadius.circular(16)),
         child: const Text('No payment is collected at this stage. FitCheck sends the request to the verified designer. Once accepted, you can pay the deposit securely through Paystack.', style: TextStyle(fontSize: 11, height: 1.5, color: _ink)),
       ),
       const SizedBox(height: 18),
