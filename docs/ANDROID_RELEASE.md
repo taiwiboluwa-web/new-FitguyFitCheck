@@ -66,3 +66,19 @@ flutter build apk --release
 - Increment the build number in `pubspec.yaml` for every upload.
 - Complete Play App Content, Data safety, privacy policy, content rating, app access and account deletion declarations.
 - Upload an Android App Bundle (AAB), not a debug APK, for Play production.
+
+## Signed release workflow (GitHub Actions)
+
+The repository includes a manual workflow at **Actions → Signed Android release bundle**. Before running it, add these repository Actions secrets:
+
+- `ANDROID_KEYSTORE_BASE64` — base64-encoded owner-generated upload keystore.
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+- `FIREBASE_API_KEY`
+- `FIREBASE_APP_ID`
+- `FIREBASE_MESSAGING_SENDER_ID`
+- `FIREBASE_PROJECT_ID`
+- `FIREBASE_STORAGE_BUCKET`
+
+The workflow writes the signing material only into ignored temporary runner files, builds the signed AAB and publishes it as a 30-day workflow artifact. It does not commit the keystore or key properties. Generate and back up the upload key securely; losing it can block future Play Store updates.
