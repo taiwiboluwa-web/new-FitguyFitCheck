@@ -342,7 +342,7 @@ export const paystackWebhook = onRequest({ secrets: [paystackSecret], invoker: "
   if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
     res.status(401).send("Invalid signature"); return;
   }
-  const event = req.body as { event?: string; data?: { reference?: string; amount?: number; currency?: string; status?: string } };
+  const event = req.body as { event?: string; data?: { reference?: string; amount?: number; currency?: string; status?: string; transaction?: { reference?: string } } };
   if (event.event === "charge.success" && event.data?.reference) {
     const query = await db.collection("orders").where("paystackReference", "==", event.data.reference).limit(1).get();
     if (!query.empty) {
