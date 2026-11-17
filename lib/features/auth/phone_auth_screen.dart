@@ -132,7 +132,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
         const Text('Your style.\nYour perfect fit.', style: TextStyle(fontSize: 34, height: 1.2, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         Text(_otpSent ? 'Enter the verification code sent to your phone.' : 'Discover Abuja tailors and bring your favourite styles to life.',
-          style: const TextStyle(color: Colors.black54, height: 1.6)),
+          style: const TextStyle(color: AppConstants.muted, height: 1.6)),
         const SizedBox(height: 32),
         Text(_otpSent ? 'Verification code' : 'Phone number', style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 10),
@@ -168,7 +168,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
         ],
         const SizedBox(height: 28),
         const Text('By continuing, you agree to our Terms of Service and Privacy Policy.',
-          textAlign: TextAlign.center, style: TextStyle(color: Colors.black45, fontSize: 11, height: 1.5)),
+          textAlign: TextAlign.center, style: TextStyle(color: AppConstants.muted, fontSize: 11, height: 1.5)),
       ]),
     ))),
   );
@@ -246,7 +246,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
         decoration: BoxDecoration(
           color: selected ? AppConstants.gold.withValues(alpha: .10) : Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? AppConstants.gold : const Color(0xFFEAE7E0), width: selected ? 2 : 1),
+          border: Border.all(color: selected ? AppConstants.gold : const Color(0xFF403249), width: selected ? 2 : 1),
         ),
         child: Row(children: [
           Icon(icon, size: 30),
