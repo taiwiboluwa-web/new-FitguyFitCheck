@@ -56,4 +56,6 @@ jobs:
             exit 0
           fi
           git commit -m "Generate native iOS project and configure app privacy permissions"
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
