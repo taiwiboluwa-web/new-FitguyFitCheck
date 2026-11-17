@@ -284,12 +284,12 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
     const SizedBox(height:14),
     Row(children:[
       _toolColor(const Color(0xFF21152A)),_toolColor(const Color(0xFFD5A00B)),_toolColor(const Color(0xFF7F56D6)),_toolColor(const Color(0xFF287A70)),
-      const Spacer(),IconButton(onPressed:()=>setState(()=>_strokes.clear()),icon:const Icon(Icons.delete_outline)),IconButton(onPressed:()=>setState(()=>_strokes.isNotEmpty?_strokes.removeLast():null),icon:const Icon(Icons.undo)),
+      const Spacer(),IconButton(onPressed:()=>setState(()=>_strokes.clear()),icon:const Icon(Icons.delete_outline)),IconButton(onPressed:()=>setState(() { if(_strokes.isNotEmpty) _strokes.removeLast(); }),icon:const Icon(Icons.undo)),
     ]),
     Container(height:380,width:double.infinity,decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE8E1DA))),child:GestureDetector(
       onPanStart:(d)=>setState(()=>_active=[d.localPosition]),
       onPanUpdate:(d)=>setState(()=>_active.add(d.localPosition)),
-      onPanEnd:(d)=>setState(()=>_strokes.add(List.of(_active)).._active=[]),
+      onPanEnd:(d)=>setState(() { _strokes.add(List.of(_active)); _active=[]; }),
       child:CustomPaint(painter:_SketchPainter(strokes:_strokes,active:_active,color:_ink,strokeWidth:_width),size:Size.infinite),
     )),
     const SizedBox(height:12),
