@@ -51,9 +51,14 @@ export const createBooking = onCall(async (request) => {
   if (!tailorSnap.exists || tailorSnap.get("isVerified") !== true || tailorSnap.get("isActive") !== true) {
     throw new HttpsError("failed-precondition", "This designer is not approved for bookings yet.");
   }
-  const measurementSnapshot = request.data?.measurementSnapshot;
-  if (measurementSnapshot != null && (typeof measurementSnapshot !== "object" || Array.isArray(measurementSnapshot))) {
-    throw new HttpsError("invalid-argument", "Invalid measurement snapshot.");
+  const shareMeasurements = request.data?.shareMeasurements === true;
+  let measurementSnapshot: Record<string, unknown> = {};
+  if (shareMeasurements) {
+    const profile = await db.collection("users").doc(auth.uid).collection("measurements").doc("profile").get();
+    const values = profile.data()?.values;
+    if (values && typeof values === "object" && !Array.isArray(values)) {
+      measurementSnapshot = values as Record<string, unknown>;
+    }
   }
 
   const serviceFee = 1500;
@@ -65,7 +70,8 @@ export const createBooking = onCall(async (request) => {
     tailorId,
     styleId,
     appointmentDate: appointmentAt.toISOString(),
-    measurementSnapshot: measurementSnapshot ?? {},
+    measurementSnapshot,
+    measurementShareConsent: shareMeasurements,
     tailoringPrice: quoteAmount,
     serviceFee,
     deliveryFee,
