@@ -1,10 +1,13 @@
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'avatar_3d_viewer.dart';
 import 'body_scan_screen.dart';
 import '../../core/constants/app_constants.dart';
 import '../home/home_screen.dart';
+import '../tailor/tailor_studio_screen.dart';
+import '../../providers/app_providers.dart';
 
 const _ink = AppConstants.primaryText;
 const _plum = AppConstants.primary;
@@ -12,58 +15,48 @@ const _gold = AppConstants.gold;
 const _muted = AppConstants.muted;
 const _hero = 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=1000&q=88';
 
-class FitCheckShell extends StatefulWidget {
+class FitCheckShell extends ConsumerStatefulWidget {
   const FitCheckShell({super.key});
-  @override State<FitCheckShell> createState() => _FitCheckShellState();
+  @override ConsumerState<FitCheckShell> createState() => _FitCheckShellState();
 }
-class _FitCheckShellState extends State<FitCheckShell> {
+class _FitCheckShellState extends ConsumerState<FitCheckShell> {
   int tab = 0;
-  final pages = const [HomeScreen(), AvatarBuilderScreen(), VirtualTryOnScreen(), TailorsScreen(), MeasurementsScreen()];
-  @override Widget build(BuildContext context) => Scaffold(
-    extendBody: true,
-    body: IndexedStack(index: tab, children: pages),
-    bottomNavigationBar: SafeArea(minimum: const EdgeInsets.fromLTRB(18, 0, 18, 12), child: ClipRRect(
-      borderRadius: BorderRadius.circular(25),
-      child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18), child: Container(
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .88), borderRadius: BorderRadius.circular(25), border: Border.all(color: Colors.white), boxShadow: [BoxShadow(color: _ink.withValues(alpha: .1), blurRadius: 25, offset: const Offset(0, 9))]),
-        child: NavigationBar(
-          height: 72,
-          selectedIndex: tab,
-          onDestinationSelected: (v) => setState(() => tab = v),
-          backgroundColor: Colors.transparent,
-          indicatorColor: const Color(0xFFECE2EF),
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.explore_outlined),
-              selectedIcon: Icon(Icons.explore_rounded),
-              label: 'Discover',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.view_in_ar_outlined),
-              selectedIcon: Icon(Icons.view_in_ar_rounded),
-              label: 'My Twin',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.checkroom_outlined),
-              selectedIcon: Icon(Icons.checkroom_rounded),
-              label: 'Try-on',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.design_services_outlined),
-              selectedIcon: Icon(Icons.design_services_rounded),
-              label: 'Makers',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.straighten_outlined),
-              selectedIcon: Icon(Icons.straighten_rounded),
-              label: 'Fit profile',
-            ),
-          ],
-        ),
+  @override Widget build(BuildContext context) {
+    final role = ref.watch(currentUserProvider).valueOrNull?.role ?? 'customer';
+    final isTailor = role == 'tailor';
+    final pages = <Widget>[
+      const HomeScreen(), const AvatarBuilderScreen(), const VirtualTryOnScreen(),
+      const TailorsScreen(), const MeasurementsScreen(),
+      if (isTailor) const TailorStudioScreen(),
+    ];
+    final destinations = <NavigationDestination>[
+      const NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Discover'),
+      const NavigationDestination(icon: Icon(Icons.view_in_ar_outlined), selectedIcon: Icon(Icons.view_in_ar_rounded), label: 'My Twin'),
+      const NavigationDestination(icon: Icon(Icons.checkroom_outlined), selectedIcon: Icon(Icons.checkroom_rounded), label: 'Try-on'),
+      const NavigationDestination(icon: Icon(Icons.design_services_outlined), selectedIcon: Icon(Icons.design_services_rounded), label: 'Makers'),
+      const NavigationDestination(icon: Icon(Icons.straighten_outlined), selectedIcon: Icon(Icons.straighten_rounded), label: 'Fit profile'),
+      if (isTailor) const NavigationDestination(icon: Icon(Icons.dashboard_customize_outlined), selectedIcon: Icon(Icons.dashboard_customize_rounded), label: 'Studio'),
+    ];
+    if (tab >= pages.length) tab = 0;
+    return Scaffold(
+      extendBody: true,
+      body: IndexedStack(index: tab, children: pages),
+      bottomNavigationBar: SafeArea(minimum: const EdgeInsets.fromLTRB(8, 0, 8, 10), child: ClipRRect(
+        borderRadius: BorderRadius.circular(25),
+        child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18), child: Container(
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .9), borderRadius: BorderRadius.circular(25), border: Border.all(color: Colors.white), boxShadow: [BoxShadow(color: _ink.withValues(alpha: .1), blurRadius: 25, offset: const Offset(0, 9))]),
+          child: NavigationBar(
+            height: 72, selectedIndex: tab,
+            onDestinationSelected: (v) => setState(() => tab = v),
+            backgroundColor: Colors.transparent,
+            indicatorColor: const Color(0xFFECE2EF),
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            destinations: destinations,
+          ),
+        )),
       )),
-    )),
-  );
+    );
+  }
 }
 
 class FitPage extends StatelessWidget {
