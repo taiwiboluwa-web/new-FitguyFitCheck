@@ -102,6 +102,7 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
  const environmentChoices=['studio','runway','walkway','mall','garden','rooftop','gallery'];
  const animationChoices=['idle','walk','wave','cheer'];
  const detailChoices=['low','medium','high'];
+ let activeEnvironment=environmentChoices.includes(requestedEnvironment)?requestedEnvironment:'studio';
  const requestedOutfit=query.get('outfit');
  if(outfitChoices.includes(requestedOutfit)) defaults.outfit=requestedOutfit;
  let requestedModel={};
@@ -122,7 +123,7 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
  function render(){
   readControls(); syncLabels(); clearTimeout(timer);
   const scene=document.querySelector('.stage');
-  scene.dataset.environment=environmentChoices.includes(requestedEnvironment)?requestedEnvironment:'studio';
+  scene.dataset.environment=activeEnvironment;
   loader.hidden=false; loader.textContent='Preparing your fitting scene…'; status.textContent='UPDATING 3D BODY';
   timer=setTimeout(()=>{
    const params={name:'FitCheck personal avatar',gender:state.gender,height:norm(state.height,140,210),weight:norm(state.waist,55,145),muscle:state.muscle,proportions:state.proportions,breastSize:norm(state.bust,65,150),african:state.african,asian:state.asian,caucasian:state.caucasian,expression:state.expression,hair:state.hair,hairColor:state.hairColor,skinTint:state.skinTint,eyes:state.eyes,outfit:state.outfit,detail:state.detail,modifiers:{'cheek/cheek-bones':norm(state.cheekbones,9.5,17.5),'chin/chin-width':norm(state.chinWidth,2.5,8.5),'chin/chin-prominent':norm(state.chinProminence,.5,4),'head/head-square':norm(state.headShape,48,68)}};
@@ -166,7 +167,7 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
   const data=event.data;
   if(!data||data.type!=='fitcheck-tryon-update')return;
   const scene=document.querySelector('.stage');
-  if(environmentChoices.includes(data.environment))scene.dataset.environment=data.environment;
+  if(environmentChoices.includes(data.environment)){activeEnvironment=data.environment;scene.dataset.environment=activeEnvironment;}
   if(animationChoices.includes(data.animation)){
    state.animation=data.animation;
    twin.setAttribute('animation',data.animation==='walk'?'walk 3s':data.animation);
