@@ -67,7 +67,7 @@ Widget buildAraAvatarStage(double height, {
         ));
         frame.title = 'FitCheck personalised 3D character studio';
         frame.allow = 'fullscreen';
-        frame.setAttribute('loading', 'eager');
+        frame.setAttribute('loading', 'lazy');
         frame.style
           ..border = '0'
           ..width = '100%'
