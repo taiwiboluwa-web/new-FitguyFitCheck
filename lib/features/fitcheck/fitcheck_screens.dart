@@ -170,11 +170,11 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: const Color(0xFFF7F0E6),
+              color: AppConstants.surface,
               borderRadius: BorderRadius.circular(26),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFF7F0E6).withValues(alpha: .18),
+                  color: _gold.withValues(alpha: .16),
                   blurRadius: 28,
                   offset: const Offset(0, 14),
                 ),
@@ -450,7 +450,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
       else ...[
         ...fields.entries.map((e)=>Padding(padding:const EdgeInsets.only(bottom:9),child:Container(
           padding:const EdgeInsets.fromLTRB(14,3,12,3),
-          decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFF403249))),
+          decoration:BoxDecoration(color:AppConstants.elevatedSurface,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFF403249))),
           child:Row(children:[
             Expanded(child:Text(labels[e.key]!,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:12))),
             SizedBox(width:112,child:TextField(controller:e.value,keyboardType:const TextInputType.numberWithOptions(decimal:true),textAlign:TextAlign.end,decoration:InputDecoration(suffixText:unit,hintText:'—',border:InputBorder.none,contentPadding:const EdgeInsets.symmetric(vertical:11)))),
@@ -518,7 +518,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
       const SizedBox(height:9),
       DropdownButtonFormField<String>(
         value:outfit,isExpanded:true,
-        decoration:InputDecoration(labelText:'Garment style',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))),
+        decoration:InputDecoration(labelText:'Garment style',filled:true,fillColor:AppConstants.elevatedSurface,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))),
         items:garments.map((item)=>DropdownMenuItem(value:item.$1,child:Text(item.$2))).toList(),
         onChanged:(value){if(value!=null)setState(()=>outfit=value);},
       ),
@@ -527,7 +527,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
       const SizedBox(height:9),
       Wrap(spacing:8,runSpacing:8,children:scenes.map((scene)=>ChoiceChip(
         avatar:Icon(scene.$3,size:15,color:environment==scene.$1?Colors.white:_plum),
-        label:Text(scene.$2),selected:environment==scene.$1,selectedColor:_plum,backgroundColor:Colors.white,
+        label:Text(scene.$2),selected:environment==scene.$1,selectedColor:_plum,backgroundColor:AppConstants.elevatedSurface,
         labelStyle:TextStyle(color:environment==scene.$1?Colors.white:_ink,fontSize:10,fontWeight:FontWeight.w800),
         onSelected:(_)=>setState(()=>environment=scene.$1),
       )).toList()),
