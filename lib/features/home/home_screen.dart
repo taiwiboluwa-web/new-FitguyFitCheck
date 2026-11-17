@@ -352,11 +352,11 @@ class _CategoryRail extends StatelessWidget {
             return ChoiceChip(
               label: Text(item),
               selected: active,
-              selectedColor: _ink,
+              selectedColor: _plum,
               backgroundColor: AppConstants.surface,
               showCheckmark: false,
               side: BorderSide(color: active ? _ink : _line),
-              labelStyle: TextStyle(color: active ? Colors.white : _ink, fontSize: 11, fontWeight: FontWeight.w700),
+              labelStyle: TextStyle(color: active ? _gold : _ink, fontSize: 11, fontWeight: FontWeight.w700),
               onSelected: (_) => onSelected(item),
             );
           },
@@ -423,7 +423,7 @@ class _StyleTile extends StatelessWidget {
       );
 
   Widget _imageFallback() => Container(
-        color: const Color(0xFFECE4DD),
+        color: const Color(0xFF30243B),
         child: const Center(child: Icon(Icons.checkroom_rounded, size: 40, color: _plum)),
       );
 }
