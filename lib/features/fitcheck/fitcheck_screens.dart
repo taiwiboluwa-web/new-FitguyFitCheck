@@ -191,7 +191,7 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
                 const SizedBox(height: 9),
                 Text(
                   hasModel
-                      ? 'Build a realistic, rigged character. Choose a base, expression, movement and outfit colour, then rotate and inspect the result.'
+                      ? 'Build a rigged character and adjust body proportions, heritage, complexion tint, hairstyle, expression and fitted outfit in the live Ara 3D stage. Changes rebuild the character mesh.'
                       : 'The live Ara character engine is currently connected to the web experience. Native model packaging is the next integration step.',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: .7),
@@ -215,9 +215,9 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
           const SizedBox(height: 15),
           _StudioOption(
             icon: Icons.face_retouching_natural_rounded,
-            title: 'Face & identity',
-            subtitle: 'Face shape, features and reference-photo setup',
-            status: 'MODEL INTEGRATION NEXT',
+            title: 'Face, hair & expression',
+            subtitle: 'Hair, facial expression and the Ara face foundation',
+            status: 'PARTIAL CONTROLS',
           ),
           const SizedBox(height: 10),
           _StudioOption(
