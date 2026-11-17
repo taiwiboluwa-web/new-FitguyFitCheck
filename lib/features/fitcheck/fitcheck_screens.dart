@@ -752,7 +752,7 @@ class _TailorBookingScreenState extends State<TailorBookingScreen> {
     setState(() => saving = true);
     try {
       final scheduled = DateTime(appointment.year, appointment.month, appointment.day, time.hour, time.minute);
-      await FirebaseFunctions.instance.httpsCallable('createBooking').call({
+      await FirebaseFunctions.instanceFor(region: 'africa-south1').httpsCallable('createBooking').call({
         'tailorId': widget.tailor.id,
         'styleId': 'custom_tailoring_request',
         'appointmentAt': scheduled.toUtc().toIso8601String(),
