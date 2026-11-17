@@ -211,8 +211,20 @@ class _ProductsSectionState extends State<_ProductsSection> {
   }
 
   Future<void> _pickImage() async {
-    final file = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 1800);
-    if (file != null && mounted) setState(() => _image = file);
+    try {
+      final file = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 88,
+        maxWidth: 1800,
+      );
+      if (file != null && mounted) setState(() => _image = file);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open your photo library: $error')),
+        );
+      }
+    }
   }
 
   double? _number(TextEditingController c) => double.tryParse(c.text.trim());
@@ -268,14 +280,39 @@ class _ProductsSectionState extends State<_ProductsSection> {
       }
       garmentMeasurements[entry.key] = value;
     }
+    if (_number(_price)! <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Price must be greater than zero.')),
+      );
+      return;
+    }
     setState(() => _saving = true);
+    Reference? uploadedImageRef;
     try {
       final db = FirebaseFirestore.instance;
       final doc = db.collection('tailor_products').doc();
-      final bytes = await _image!.readAsBytes();
-      final imageRef = FirebaseStorage.instance.ref('users/${widget.uid}/garments/${doc.id}/main.jpg');
-      await imageRef.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
-      final imageUrl = await imageRef.getDownloadURL();
+      final selectedImage = _image!;
+      final bytes = await selectedImage.readAsBytes();
+      final fileName = selectedImage.name;
+      final extension = fileName.contains('.')
+          ? fileName.split('.').last.toLowerCase()
+          : 'jpg';
+      final mimeType = selectedImage.mimeType ??
+          (extension == 'png'
+              ? 'image/png'
+              : extension == 'webp'
+                  ? 'image/webp'
+                  : extension == 'heic' || extension == 'heif'
+                      ? 'image/heic'
+                      : 'image/jpeg');
+      uploadedImageRef = FirebaseStorage.instance.ref(
+        'users/${widget.uid}/garments/${doc.id}/main.$extension',
+      );
+      await uploadedImageRef!.putData(
+        bytes,
+        SettableMetadata(contentType: mimeType),
+      );
+      final imageUrl = await uploadedImageRef!.getDownloadURL();
       await doc.set({
         'id':doc.id,'ownerUid':widget.uid,'name':_name.text.trim(),'category':_category.text.trim(),
         'description':_description.text.trim(),'imageUrl':imageUrl,'price':_number(_price),
@@ -289,9 +326,66 @@ class _ProductsSectionState extends State<_ProductsSection> {
       _name.clear(); _description.clear(); _price.clear(); setState(() => _image = null);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your garment has been saved to your catalogue.')));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save this piece: $e')));
+      if (uploadedImageRef != null) {
+        try {
+          await uploadedImageRef!.delete();
+        } catch (_) {
+          // The upload may not have completed; preserve the original save error.
+        }
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save this piece: $e')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _deleteProduct(
+    DocumentReference<Map<String, dynamic>> productRef,
+    Map<String, dynamic> product,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete this garment?'),
+        content: Text('“${product['name'] ?? 'Untitled'}” will be removed from your catalogue.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep it'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await productRef.delete();
+      final imageUrl = product['imageUrl']?.toString() ?? '';
+      if (imageUrl.isNotEmpty) {
+        try {
+          await FirebaseStorage.instance.refFromURL(imageUrl).delete();
+        } catch (_) {
+          // Catalogue deletion should still complete if an old image is already missing.
+        }
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Garment removed from your catalogue.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete this garment: $error')),
+        );
+      }
     }
   }
 
@@ -378,7 +472,7 @@ class _ProductsSectionState extends State<_ProductsSection> {
       if(snapshot.hasError)return const Text('Could not load your catalogue.');
       if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
       if(snapshot.data!.docs.isEmpty)return const Text('Your uploaded pieces will appear here.');
-      return Column(children:snapshot.data!.docs.map((d){final m=d.data();return ListTile(contentPadding:EdgeInsets.zero,leading:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.network(m['imageUrl']??'',width:54,height:60,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.checkroom))),title:Text(m['name']??'Untitled',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['sizeLabel']??''} · ${m['unit']??'cm'}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text('₦${m['price']??''}'),IconButton(tooltip:'Delete garment',onPressed:()=>d.reference.delete(),icon:const Icon(Icons.delete_outline,size:19))]));}).toList());
+      return Column(children:snapshot.data!.docs.map((d){final m=d.data();return ListTile(contentPadding:EdgeInsets.zero,leading:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.network(m['imageUrl']??'',width:54,height:60,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.checkroom))),title:Text(m['name']??'Untitled',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['sizeLabel']??''} · ${m['unit']??'cm'}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text('₦${m['price']??''}'),IconButton(tooltip:'Delete garment',onPressed:()=>_deleteProduct(d.reference,m),icon:const Icon(Icons.delete_outline,size:19))]));}).toList());
     }),
   ]);
 }
@@ -390,6 +484,7 @@ class _SketchbookSection extends StatefulWidget {
 }
 class _SketchbookSectionState extends State<_SketchbookSection>{
   final List<List<Offset>> _strokes=[];
+  final List<int> _strokeColors=[];
   List<Offset> _active=[];
   Color _ink=const Color(0xFF21152A);
   double _width=3;
@@ -401,13 +496,15 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
     const SizedBox(height:14),
     Row(children:[
       _toolColor(const Color(0xFF21152A)),_toolColor(const Color(0xFFD5A00B)),_toolColor(const Color(0xFF7F56D6)),_toolColor(const Color(0xFF287A70)),
-      const Spacer(),IconButton(onPressed:()=>setState(()=>_strokes.clear()),icon:const Icon(Icons.delete_outline)),IconButton(onPressed:()=>setState(() { if(_strokes.isNotEmpty) _strokes.removeLast(); }),icon:const Icon(Icons.undo)),
+      const Spacer(),
+      IconButton(onPressed:()=>setState(() { _strokes.clear(); _strokeColors.clear(); _active.clear(); }),icon:const Icon(Icons.delete_outline)),
+      IconButton(onPressed:()=>setState(() { if(_strokes.isNotEmpty) { _strokes.removeLast(); if(_strokeColors.isNotEmpty) _strokeColors.removeLast(); } }),icon:const Icon(Icons.undo)),
     ]),
     Container(height:380,width:double.infinity,decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE8E1DA))),child:GestureDetector(
       onPanStart:(d)=>setState(()=>_active=[d.localPosition]),
       onPanUpdate:(d)=>setState(()=>_active.add(d.localPosition)),
-      onPanEnd:(d)=>setState(() { _strokes.add(List.of(_active)); _active=[]; }),
-      child:CustomPaint(painter:_SketchPainter(strokes:_strokes,active:_active,color:_ink,strokeWidth:_width),size:Size.infinite),
+      onPanEnd:(d)=>setState(() { _strokes.add(List.of(_active)); _strokeColors.add(_ink.value); _active=[]; }),
+      child:CustomPaint(painter:_SketchPainter(strokes:_strokes,strokeColors:_strokeColors,active:_active,color:_ink,strokeWidth:_width),size:Size.infinite),
     )),
     const SizedBox(height:12),
     SizedBox(width:double.infinity,height:52,child:FilledButton.icon(onPressed:_saving||(_strokes.isEmpty&&_active.isEmpty)?null:_save,icon:_saving?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.bookmark_add_outlined),label:Text(_saving?'Saving sketch...':'Save to sketchbook'))),
@@ -424,7 +521,18 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
             final points=List<dynamic>.from(stroke as List);
             return points.map((point){final p=Map<String,dynamic>.from(point as Map);return Offset((p['x'] as num).toDouble(),(p['y'] as num).toDouble());}).toList();
           }).toList();
-          setState(()=>_strokes..clear()..addAll(restored));
+          final savedColors = List<dynamic>.from(data['strokeColors'] as List? ?? []);
+          setState(() {
+            _strokes..clear()..addAll(restored);
+            _strokeColors
+              ..clear()
+              ..addAll(List<int>.generate(
+                restored.length,
+                (index) => index < savedColors.length && savedColors[index] is num
+                    ? (savedColors[index] as num).toInt()
+                    : const Color(0xFF21152A).value,
+              ));
+          });
         },
         leading:const CircleAvatar(backgroundColor:Color(0xFFECE2EF),child:Icon(Icons.draw_outlined,color:_studioPlum)),
         title:Text(data['title']??'Untitled sketch'),
@@ -436,21 +544,63 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
   Future<void> _save()async{
     setState(()=>_saving=true);
     try{
-      final strokes=[..._strokes,...(_active.isNotEmpty?[_active]:[])].map((stroke)=>stroke.map((p)=>{'x':p.dx,'y':p.dy}).toList()).toList();
-      await FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('design_sketches').add({'title':'Design ${DateTime.now().toLocal().toString().substring(0,16)}','strokes':strokes,'canvasWidth':MediaQuery.sizeOf(context).width-44,'canvasHeight':380,'createdAt':FieldValue.serverTimestamp()});
+      final allStrokes = [..._strokes, ...(_active.isNotEmpty ? [_active] : [])];
+      final strokeColors = [
+        ..._strokeColors,
+        if (_active.isNotEmpty) _ink.value,
+      ];
+      final strokes = allStrokes
+          .map((stroke) => stroke.map((p) => {'x': p.dx, 'y': p.dy}).toList())
+          .toList();
+      await FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('design_sketches').add({
+        'title': 'Design ${DateTime.now().toLocal().toString().substring(0,16)}',
+        'strokes': strokes,
+        'strokeColors': strokeColors,
+        'canvasWidth': MediaQuery.sizeOf(context).width - 44,
+        'canvasHeight': 380,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
       if(mounted){setState(()=>_strokes.clear());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sketch saved privately.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save sketch: $e')));}
     finally{if(mounted)setState(()=>_saving=false);}
   }
 }
 class _SketchPainter extends CustomPainter{
-  _SketchPainter({required this.strokes,required this.active,required this.color,required this.strokeWidth});
-  final List<List<Offset>> strokes;final List<Offset> active;final Color color;final double strokeWidth;
-  @override void paint(Canvas canvas,Size size){
-    final all=[...strokes,if(active.isNotEmpty)active];
-    for(final stroke in all){if(stroke.isEmpty)continue;final p=Paint()..color=color..strokeWidth=strokeWidth..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..style=PaintingStyle.stroke;final path=Path()..moveTo(stroke.first.dx,stroke.first.dy);for(final point in stroke.skip(1)){path.lineTo(point.dx,point.dy);}canvas.drawPath(path,p);}
+  _SketchPainter({required this.strokes,required this.strokeColors,required this.active,required this.color,required this.strokeWidth});
+  final List<List<Offset>> strokes;
+  final List<int> strokeColors;
+  final List<Offset> active;
+  final Color color;
+  final double strokeWidth;
+
+  void _drawStroke(Canvas canvas, List<Offset> stroke, Color strokeColor) {
+    if (stroke.isEmpty) return;
+    final paint = Paint()
+      ..color = strokeColor
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    final path = Path()..moveTo(stroke.first.dx, stroke.first.dy);
+    for (final point in stroke.skip(1)) {
+      path.lineTo(point.dx, point.dy);
+    }
+    canvas.drawPath(path, paint);
   }
-  @override bool shouldRepaint(covariant _SketchPainter old)=>true;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var index = 0; index < strokes.length; index++) {
+      final strokeColor = index < strokeColors.length
+          ? Color(strokeColors[index])
+          : color;
+      _drawStroke(canvas, strokes[index], strokeColor);
+    }
+    _drawStroke(canvas, active, color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SketchPainter old) => true;
 }
 
 class _ClientBookSection extends StatefulWidget{
