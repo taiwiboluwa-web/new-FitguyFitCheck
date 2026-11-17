@@ -27,7 +27,7 @@ class StyleDetailScreen extends StatelessWidget {
 
   String get _price {
     final value = style.startingPrice.toStringAsFixed(0);
-    return '₦' + value.replaceAllMapped(RegExp(r'\\B(?=(\\d{3})+(?!\\d))'), (m) => ',');
+    return '₦' + value.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
   }
 
   @override
