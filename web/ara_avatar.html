@@ -72,6 +72,9 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
  const twin=document.getElementById('twin'), status=document.getElementById('status'), loader=document.getElementById('loader'), message=document.getElementById('message');
  const defaults={preset:'The Female Executive',gender:0,african:1,asian:0,caucasian:0,height:.50,weight:.45,muscle:.55,proportions:.70,breastSize:.55,expression:'neutral',hair:'cornrows',skinTint:'#ffffff',hairColor:'#24170f',eyes:'blackbrown',cheekbones:.25,chinWidth:.30,chinProminence:.20,headShape:.15,outfit:'set_pantsuit',outfitColor:'#60466b',detail:'medium',animation:'idle'};
  const ids=['gender','heritage','height','weight','muscle','proportions','bust','expression','hair','skinTint','hairColor','eyes','cheekbones','chinWidth','chinProminence','headShape','outfit','outfitColor','detail','animation'];
+ const outfitChoices=['set_pantsuit','set_suit_tie','set_street_tee_jeans','set_pastel_suit','set_thobe','set_wedding_gown','set_ankara_gown','set_ankara_peplum','set_aso_ebi'];
+ const requestedOutfit=new URLSearchParams(window.location.search).get('outfit');
+ if(outfitChoices.includes(requestedOutfit)) defaults.outfit=requestedOutfit;
  let state={...defaults}, timer=null, activeUrl=null, pendingUrl=null, ready=false;
  const value=id=>document.getElementById(id).value;
  const pct=id=>Number(value(id))/100;
