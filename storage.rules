@@ -9,6 +9,16 @@ service firebase.storage {
       return signedIn() && request.auth.uid == uid;
     }
 
+    // Tailor product photography is private to its owner; public product
+    // display uses Firebase download URLs issued after an owner upload.
+    match /users/{uid}/garments/{productId}/{fileName} {
+      allow read: if owner(uid);
+      allow create, update: if owner(uid)
+        && request.resource.size < 15 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if owner(uid);
+    }
+
     // Customer body-scan photos are private. Only the owning account may
     // upload, view, replace or delete its own scan images.
     match /users/{uid}/body_scans/{scanId}/{fileName} {
