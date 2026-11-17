@@ -174,6 +174,16 @@ class _ProductsSectionState extends State<_ProductsSection> {
 
   double? _number(TextEditingController c) => double.tryParse(c.text.trim());
 
+  void _setUnit(String next) {
+    if (next == _unit) return;
+    final factor = next == 'in' ? 1 / 2.54 : 2.54;
+    for (final field in [_height,_chest,_waist,_hips,_shoulder,_sleeve,_length]) {
+      final value = _number(field);
+      if (value != null) field.text = (value * factor).toStringAsFixed(1);
+    }
+    setState(() => _unit = next);
+  }
+
   Future<void> _publish() async {
     if (_name.text.trim().isEmpty || _image == null || _number(_price) == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Add a garment name, a product photo and a valid price.')));
@@ -236,7 +246,7 @@ class _ProductsSectionState extends State<_ProductsSection> {
     _field('Description',_description,'Fabric, finish, construction details',maxLines:3),
     _field('Price (NGN)',_price,'Enter your selling price',keyboard: TextInputType.number),
     const SizedBox(height: 14),
-    Row(children: [const Expanded(child: Text('Size chart / pattern measurements',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16))),_unitPicker(_unit,(v)=>setState(()=>_unit=v))]),
+    Row(children: [const Expanded(child: Text('Size chart / pattern measurements',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16))),_unitPicker(_unit,_setUnit)]),
     const SizedBox(height: 6),
     _field('Size label',_sizeLabel,'e.g. Size 7 · Male'),
     const Text('Enter the finished garment dimensions or your chosen pattern specification. Keep the measurement unit consistent.',style:TextStyle(color:_studioMuted,fontSize:11,height:1.45)),
@@ -332,6 +342,7 @@ class _ClientBookSectionState extends State<_ClientBookSection>{
   final _name=TextEditingController(),_phone=TextEditingController(),_notes=TextEditingController();
   final _bust=TextEditingController(),_waist=TextEditingController(),_hips=TextEditingController(),_shoulder=TextEditingController(),_sleeve=TextEditingController(),_inseam=TextEditingController();
   String _unit='cm';bool _saving=false;
+  void _setUnit(String next){if(next==_unit)return;final factor=next=='in'?1/2.54:2.54;for(final field in [_bust,_waist,_hips,_shoulder,_sleeve,_inseam]){final value=double.tryParse(field.text.trim());if(value!=null)field.text=(value*factor).toStringAsFixed(1);}setState(()=>_unit=next);}
   @override void dispose(){for(final c in [_name,_phone,_notes,_bust,_waist,_hips,_shoulder,_sleeve,_inseam]){c.dispose();}super.dispose();}
   Future<void> _save()async{
     if(_name.text.trim().isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Enter your client’s name.')));return;}
@@ -351,7 +362,7 @@ class _ClientBookSectionState extends State<_ClientBookSection>{
     const SizedBox(height:5),const Text('Keep measurements and fitting notes organised. Client records are private to your tailor account.',style:TextStyle(color:_studioMuted,fontSize:12,height:1.5)),
     const SizedBox(height:15),
     _field('Client name',_name,'Full name'),_field('Phone (optional)',_phone,'Contact number',keyboard:TextInputType.phone),
-    Row(children:[const Expanded(child:Text('Measurements',style:TextStyle(fontWeight:FontWeight.w900))),_unitPicker(_unit,(v)=>setState(()=>_unit=v))]),
+    Row(children:[const Expanded(child:Text('Measurements',style:TextStyle(fontWeight:FontWeight.w900))),_unitPicker(_unit,_setUnit)]),
     _measurementGrid([('Bust / chest',_bust),('Waist',_waist),('Hips',_hips),('Shoulder',_shoulder),('Sleeve',_sleeve),('Inseam',_inseam)]),
     _field('Fitting notes',_notes,'Fabric preferences, alterations, due dates...',maxLines:3),
     SizedBox(width:double.infinity,height:52,child:FilledButton(onPressed:_saving?null:_save,child:Text(_saving?'Saving...':'Save client record'))),
