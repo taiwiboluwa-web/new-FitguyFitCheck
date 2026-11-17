@@ -189,7 +189,7 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
                       child: Text(
                         'AVATAR ATELIER',
                         style: TextStyle(
-                          color: Color(0xFF4A3A2B),
+                          color: Color(0xFFD9B86C),
                           fontSize: 10,
                           letterSpacing: 2.2,
                           fontWeight: FontWeight.w900,
@@ -585,7 +585,7 @@ class _TailorsScreenState extends State<TailorsScreen> {
             children: [
               const Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('YOUR NEXT GREAT FIT', style: TextStyle(color: Color(0xFF4A3A2B), fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
+                  Text('YOUR NEXT GREAT FIT', style: TextStyle(color: Color(0xFFD9B86C), fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
                   SizedBox(height: 8),
                   Text('Meet the hands behind the look.', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
                   SizedBox(height: 5),
@@ -593,7 +593,7 @@ class _TailorsScreenState extends State<TailorsScreen> {
                 ]),
               ),
               const SizedBox(width: 12),
-              const Icon(Icons.design_services_rounded, color: Color(0xFF4A3A2B), size: 38),
+              const Icon(Icons.design_services_rounded, color: Color(0xFFD9B86C), size: 38),
             ],
           ),
         ),
