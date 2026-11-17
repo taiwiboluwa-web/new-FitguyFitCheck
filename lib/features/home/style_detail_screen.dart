@@ -1,4 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -176,14 +179,7 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
                 Text(_scenes.firstWhere((s) => s.$1 == _environment).$2.toUpperCase(), style: const TextStyle(color: Color(0xFFE6D5B7), fontSize: 8, fontWeight: FontWeight.w800)),
               ]),
             ),
-            Avatar3DViewer(
-              outfit: widget.outfit,
-              height: wide ? 690 : 570,
-              environment: _environment,
-              animation: _pose,
-              detail: _quality,
-              outfitColor: _garmentColor,
-            ),
+            _personalisedViewer(wide),
             const Padding(
               padding: EdgeInsets.fromLTRB(12, 2, 12, 12),
               child: Text('Drag to rotate · Pinch to zoom · Your saved twin settings are reused automatically', style: TextStyle(color: Colors.white70, fontSize: 9)),
@@ -288,6 +284,43 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
       );
     }),
   );
+
+  Widget _personalisedViewer(bool wide) {
+    final fallback = Avatar3DViewer(
+      outfit: widget.outfit,
+      height: wide ? 690 : 570,
+      environment: _environment,
+      animation: _pose,
+      detail: _quality,
+      outfitColor: _garmentColor,
+    );
+    if (Firebase.apps.isEmpty) return fallback;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return fallback;
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('users').doc(user.uid)
+          .collection('measurements').doc('profile').snapshots(),
+      builder: (context, snapshot) {
+        final raw = snapshot.data?.data()?['values'];
+        final values = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+        const modelKeys = {'height':'height','bust':'bust','waist':'waist','hips':'hips','shoulder':'shoulders','armLength':'armLength','inseam':'inseam'};
+        final measurements = <String, double>{};
+        for (final entry in modelKeys.entries) {
+          final value = values[entry.key];
+          if (value is num && value > 0) measurements[entry.value] = value.toDouble();
+        }
+        return Avatar3DViewer(
+          outfit: widget.outfit,
+          height: wide ? 690 : 570,
+          environment: _environment,
+          animation: _pose,
+          detail: _quality,
+          outfitColor: _garmentColor,
+          modelMeasurements: measurements.isEmpty ? null : measurements,
+        );
+      },
+    );
+  }
 
   Widget _selectedLookCard() => Container(
     padding: const EdgeInsets.all(12),
