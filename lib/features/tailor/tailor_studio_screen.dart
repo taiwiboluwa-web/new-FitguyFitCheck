@@ -161,16 +161,32 @@ class _TailorStudioDemoScreen extends StatelessWidget {
       const SizedBox(height:10),
       const _MetricCard(label:'Saved client profiles',value:'12',icon:Icons.people_outline),
       const SizedBox(height:20),
-      const _StudioFeature(icon:Icons.inventory_2_outlined,title:'Garment catalogue',detail:'Upload finished products, define size charts in cm or inches and choose the display model.',onTap:_demoNoop),
-      const _StudioFeature(icon:Icons.view_in_ar_outlined,title:'Model & fit preview',detail:'Set presentation, body dimensions and preview quality. Exact garment simulation is a later engine integration.',onTap:_demoNoop),
-      const _StudioFeature(icon:Icons.draw_outlined,title:'Freehand sketchbook',detail:'Sketch outfit concepts, save your drafts and build a reusable design library.',onTap:_demoNoop),
-      const _StudioFeature(icon:Icons.straighten_rounded,title:'Private client book',detail:'Organise client measurements, fitting notes and consent to store their records.',onTap:_demoNoop),
+      _StudioFeature(icon:Icons.inventory_2_outlined,title:'Garment catalogue',detail:'Upload finished products, define size charts in cm or inches and choose the display model.',onTap:()=>_showDemoFeatureNotice(context,'Garment catalogue')),
+      _StudioFeature(icon:Icons.view_in_ar_outlined,title:'Model & fit preview',detail:'Set presentation, body dimensions and preview quality. Exact garment simulation is a later engine integration.',onTap:()=>_showDemoFeatureNotice(context,'Model & fit preview')),
+      _StudioFeature(icon:Icons.draw_outlined,title:'Freehand sketchbook',detail:'Sketch outfit concepts, save your drafts and build a reusable design library.',onTap:()=>_showDemoFeatureNotice(context,'Freehand sketchbook')),
+      _StudioFeature(icon:Icons.straighten_rounded,title:'Private client book',detail:'Organise client measurements, fitting notes and consent to store their records.',onTap:()=>_showDemoFeatureNotice(context,'Private client book')),
       const SizedBox(height:16),
       Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:const Color(0xFFECE3EA),borderRadius:BorderRadius.circular(16)),child:const Text('PREVIEW MODE  ·  Sample counts and content are illustrative. Saving and uploads become active when the production Firebase backend is enabled.',style:TextStyle(fontSize:10,color:_studioInk,height:1.5))),
     ])),
   );
 }
-void _demoNoop() {}
+void _showDemoFeatureNotice(BuildContext context, String feature) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(feature),
+      content: const Text(
+        'You are viewing the browser preview. This preview does not connect to a private account or save changes. Sign in to the live FitCheck app with a configured Firebase account to use this workspace.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Got it'),
+        ),
+      ],
+    ),
+  );
+}
 
 class _ProductsSection extends StatefulWidget {
   const _ProductsSection({required this.uid});
@@ -560,7 +576,7 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
         'canvasHeight': 380,
         'createdAt': FieldValue.serverTimestamp(),
       });
-      if(mounted){setState(()=>_strokes.clear());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sketch saved privately.')));}
+      if(mounted){setState(() { _strokes.clear(); _strokeColors.clear(); _active.clear(); });ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sketch saved privately.')));}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save sketch: $e')));}
     finally{if(mounted)setState(()=>_saving=false);}
   }
