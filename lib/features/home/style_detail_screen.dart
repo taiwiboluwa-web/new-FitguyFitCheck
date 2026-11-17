@@ -140,13 +140,13 @@ class StyleTryOnScreen extends StatelessWidget {
         const SizedBox(height: 15),
         const Text('YOUR DIGITAL TWIN', style: TextStyle(color: _plum, fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
         const SizedBox(height: 9),
-        Avatar3DViewer(outfit: outfit),
+        Avatar3DViewer(outfit: outfit, height: 720),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(color: const Color(0xFFECE3EA), borderRadius: BorderRadius.circular(15)),
           child: const Text(
-            'This is a first-stage silhouette preview. The model wears the closest supported 3D outfit category; the exact tailor garment, fabric texture, measurements and drape are not yet transferred from the listing.',
+            'Your selected tailor sample is loaded into the 3D fitting studio. Adjust your body dimensions in centimetres or inches, then refine your appearance and garment settings. The current engine uses the closest supported outfit preset; exact garment geometry, fabric texture, measurement-to-pattern transfer and physical drape are not connected yet.',
             style: TextStyle(color: _ink, fontSize: 11, height: 1.5),
           ),
         ),
