@@ -115,5 +115,13 @@ service cloud.firestore {
           || resource.data.tailorId == request.auth.uid || admin());
       allow write: if admin();
     }
+
+    match /order_disputes/{disputeId} {
+      allow read: if admin() || (signedIn()
+        && (resource.data.customerId == request.auth.uid
+          || resource.data.tailorId == request.auth.uid));
+      // Disputes are created by a callable so participants cannot forge order links.
+      allow create, update, delete: if admin();
+    }
   }
 }
