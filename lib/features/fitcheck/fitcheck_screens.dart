@@ -503,10 +503,10 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Container(
         padding:const EdgeInsets.all(7),
-        decoration:BoxDecoration(color:const Color(0xFFF7F0E6),borderRadius:BorderRadius.circular(25)),
+        decoration:BoxDecoration(color:AppConstants.surface,borderRadius:BorderRadius.circular(25)),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Padding(padding:const EdgeInsets.fromLTRB(12,10,12,3),child:Row(children:[
-            const Expanded(child:Text('YOUR DIGITAL TWIN',style:TextStyle(color:Color(0xFF4A3A2B),fontSize:9,letterSpacing:1.5,fontWeight:FontWeight.w900))),
+            const Expanded(child:Text('YOUR DIGITAL TWIN',style:TextStyle(color:_gold,fontSize:9,letterSpacing:1.5,fontWeight:FontWeight.w900))),
             Text(scenes.firstWhere((s)=>s.$1==environment).$2.toUpperCase(),style:const TextStyle(color:Color(0xFF4A3A2B),fontSize:8,fontWeight:FontWeight.w800)),
           ])),
           _personalisedTwinViewer(outfit:outfit,height:540,environment:environment,animation:pose,detail:quality,outfitColor:'#'+colorHex),
@@ -535,7 +535,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
       const FitHeading('Pose & movement'),
       const SizedBox(height:9),
       Wrap(spacing:8,runSpacing:8,children:poses.map((p)=>ChoiceChip(
-        label:Text(p.$2),selected:pose==p.$1,selectedColor:_plum,backgroundColor:Colors.white,
+        label:Text(p.$2),selected:pose==p.$1,selectedColor:_plum,backgroundColor:AppConstants.elevatedSurface,
         labelStyle:TextStyle(color:pose==p.$1?Colors.white:_ink,fontSize:10,fontWeight:FontWeight.w800),
         onSelected:(_)=>setState(()=>pose=p.$1),
       )).toList()),
