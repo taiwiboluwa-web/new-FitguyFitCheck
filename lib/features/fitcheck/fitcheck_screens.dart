@@ -83,28 +83,6 @@ class FitButton extends StatelessWidget {
   final String text; final VoidCallback onTap;
   @override Widget build(BuildContext c) => SizedBox(width: double.infinity, height: 55, child: FilledButton(onPressed: onTap, style: FilledButton.styleFrom(backgroundColor: _ink, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17))), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text(text, style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(width: 9), const Icon(Icons.arrow_forward_rounded, size: 18)])));
 }
-class _Glass extends StatelessWidget {
-  const _Glass({required this.child, this.padding = const EdgeInsets.all(14)});
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(20),
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-      child: Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .76),
-          border: Border.all(color: Colors.white.withValues(alpha: .9)),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: child,
-      ),
-    ),
-  );
-}
 
 class AvatarBuilderScreen extends StatefulWidget {
   const AvatarBuilderScreen({super.key});
