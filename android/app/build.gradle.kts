@@ -50,9 +50,8 @@ android {
 
     buildTypes {
         getByName("release") {
-            check(hasReleaseSigning) {
-                "Release signing is not configured. Generate an upload keystore and create android/key.properties. See docs/ANDROID_RELEASE.md."
-            }
+            // Release builds deliberately have no debug-signing fallback.
+            // Gradle's signing validation fails until the private upload key is configured.
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             isShrinkResources = false
