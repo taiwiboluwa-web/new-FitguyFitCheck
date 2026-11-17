@@ -252,12 +252,14 @@ class _DemoPhoneSignupScreen extends StatefulWidget {
 
 class _DemoPhoneSignupScreenState extends State<_DemoPhoneSignupScreen> {
   final _phone = TextEditingController(text: '+234');
+  final _otp = TextEditingController();
   bool _codeSent = false;
   String? _error;
 
   @override
   void dispose() {
     _phone.dispose();
+    _otp.dispose();
     super.dispose();
   }
 
@@ -272,14 +274,22 @@ class _DemoPhoneSignupScreenState extends State<_DemoPhoneSignupScreen> {
         const SizedBox(height: 10),
         const Text('Preview only. FitCheck will use phone verification in the live app.', style: TextStyle(color: Color(0xFF716B72), height: 1.5)),
         const SizedBox(height: 24),
-        TextField(
-          controller: _phone,
-          keyboardType: TextInputType.phone,
-          enabled: !_codeSent,
-          decoration: const InputDecoration(labelText: 'Phone number', hintText: '+2348012345678'),
-        ),
+        if (!_codeSent)
+          TextField(
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(labelText: 'Phone number', hintText: '+2348012345678'),
+          )
+        else
+          TextField(
+            controller: _otp,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            textAlign: TextAlign.center,
+            decoration: const InputDecoration(labelText: 'Preview verification code', hintText: '123456', counterText: ''),
+          ),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Colors.red))),
-        const Spacer(),
+        const SizedBox(height: 28),
         SizedBox(
           width: double.infinity,
           height: 54,
@@ -292,6 +302,108 @@ class _DemoPhoneSignupScreenState extends State<_DemoPhoneSignupScreen> {
                 }
                 setState(() { _codeSent = true; _error = null; });
               } else {
+                if (!RegExp(r'^\\d{6}
+            },
+            child: Text(_codeSent ? 'Continue to account type' : 'Continue'),
+          ),
+        ),
+      ]),
+    ),
+  );
+}
+
+class _DemoRoleSelectionScreen extends StatefulWidget {
+  const _DemoRoleSelectionScreen({required this.provider});
+  final String provider;
+
+  @override
+  State<_DemoRoleSelectionScreen> createState() => _DemoRoleSelectionScreenState();
+}
+
+class _DemoRoleSelectionScreenState extends State<_DemoRoleSelectionScreen> {
+  String? _role;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(automaticallyImplyLeading: false, title: const Text('One last step')),
+    body: ListView(
+      padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
+      children: [
+        const Text('How will you use FitCheck?', style: TextStyle(fontSize: 30, height: 1.1, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 10),
+        Text('You continued with ${widget.provider}. Choose your account type to shape your FitCheck experience.', style: const TextStyle(color: Color(0xFF716B72), height: 1.5)),
+        const SizedBox(height: 26),
+        _RoleChoice(
+          selected: _role == 'customer',
+          title: 'I’m here to find my fit',
+          description: 'Discover designers, build your digital twin, try outfits and book tailoring services.',
+          icon: Icons.shopping_bag_outlined,
+          onTap: () => setState(() => _role = 'customer'),
+        ),
+        const SizedBox(height: 14),
+        _RoleChoice(
+          selected: _role == 'tailor',
+          title: 'I’m a tailor / fashion designer',
+          description: 'Get the complete customer experience plus your own Fashion Studio to manage designs and clients.',
+          icon: Icons.content_cut_rounded,
+          onTap: () => setState(() => _role = 'tailor'),
+        ),
+        const Spacer(),
+        SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: FilledButton(
+            onPressed: _role == null ? null : () => Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => FitCheckShell(demoRole: _role!)),
+              (route) => false,
+            ),
+            child: const Text('Enter FitCheck'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Center(child: Text('This is a preview. Your selection is not saved.', style: TextStyle(fontSize: 10, color: Color(0xFF817783)))),
+      ],
+    ),
+  );
+}
+
+class _RoleChoice extends StatelessWidget {
+  const _RoleChoice({required this.selected, required this.title, required this.description, required this.icon, required this.onTap});
+  final bool selected;
+  final String title;
+  final String description;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(19),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 170),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: selected ? const Color(0xFFFFF8E7) : Colors.white,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: selected ? AppConstants.gold : const Color(0xFFE5DFE6), width: selected ? 2 : 1),
+      ),
+      child: Row(children: [
+        Container(width: 43, height: 43, decoration: BoxDecoration(color: const Color(0xFFF2EDF3), borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 22)),
+        const SizedBox(width: 13),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+          const SizedBox(height: 5),
+          Text(description, style: const TextStyle(fontSize: 11, height: 1.45, color: Color(0xFF716B72))),
+        ])),
+        Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: selected ? AppConstants.primaryText : const Color(0xFFB6ADB8)),
+      ]),
+    ),
+  );
+}
+).hasMatch(_otp.text.trim())) {
+                  setState(() => _error = 'Enter any six digits to continue this preview.');
+                  return;
+                }
                 Navigator.of(context).pushReplacement(MaterialPageRoute(
                   builder: (_) => const _DemoRoleSelectionScreen(provider: 'Phone number'),
                 ));
