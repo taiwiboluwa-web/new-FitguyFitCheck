@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'avatar_3d_viewer.dart';
+import 'body_scan_screen.dart';
 import '../../core/constants/app_constants.dart';
 import '../home/home_screen.dart';
 
@@ -201,6 +202,24 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
                 ),
                 const SizedBox(height: 17),
                 const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const BodyScanScreen()),
+                    ),
+                    icon: const Icon(Icons.camera_alt_rounded),
+                    label: const Text('Create my body model with camera'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(color: Colors.white.withValues(alpha: .35)),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 const Avatar3DViewer(),
               ],
             ),
