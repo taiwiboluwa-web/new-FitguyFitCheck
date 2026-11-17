@@ -47,6 +47,7 @@ class _AvatarMorph3DViewState extends State<AvatarMorph3DView> {
       await controller.loadHtmlString(html, baseUrl: 'https://fitcheck.local/');
       if (!mounted) return;
       setState(() => _controller = controller);
+      if (_ready) _applyProfile();
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
