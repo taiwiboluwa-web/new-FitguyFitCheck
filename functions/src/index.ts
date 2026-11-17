@@ -329,14 +329,23 @@ export const deleteMyAccount = onCall(async (request) => {
     throw new HttpsError("failed-precondition", "For your security, sign out and sign in again before deleting your account.");
   }
   const uid = auth.uid;
-  const userRef = db.collection("users").doc(uid);
-  const [products, customerOrders, tailorOrders] = await Promise.all([
+  const [products, customerOrders, tailorOrders, savedLooks, customerReviews, tailorReviews,
+    customerDisputes, tailorDisputes, openedDisputes] = await Promise.all([
     db.collection("tailor_products").where("ownerUid", "==", uid).get(),
     db.collection("orders").where("customerId", "==", uid).get(),
-    db.collection("orders").where("tailorId", "==", uid).get()
+    db.collection("orders").where("tailorId", "==", uid).get(),
+    db.collection("saved_looks").where("userId", "==", uid).get(),
+    db.collection("reviews").where("customerId", "==", uid).get(),
+    db.collection("reviews").where("tailorId", "==", uid).get(),
+    db.collection("order_disputes").where("customerId", "==", uid).get(),
+    db.collection("order_disputes").where("tailorId", "==", uid).get(),
+    db.collection("order_disputes").where("openedBy", "==", uid).get()
   ]);
+
   const writer = db.bulkWriter();
   for (const product of products.docs) writer.delete(product.ref);
+  for (const look of savedLooks.docs) writer.delete(look.ref);
+
   const orderRefs = new Map<string, (typeof customerOrders.docs)[number]>();
   for (const order of [...customerOrders.docs, ...tailorOrders.docs]) orderRefs.set(order.id, order);
   for (const order of orderRefs.values()) {
@@ -351,12 +360,41 @@ export const deleteMyAccount = onCall(async (request) => {
     }
     writer.update(order.ref, patch);
   }
+
+  const reviewRefs = new Map<string, (typeof customerReviews.docs)[number]>();
+  for (const review of [...customerReviews.docs, ...tailorReviews.docs]) reviewRefs.set(review.id, review);
+  for (const review of reviewRefs.values()) {
+    const patch: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp(), reviewerDeleted: true };
+    if (review.get("customerId") === uid) patch.customerId = "deleted_account";
+    if (review.get("tailorId") === uid) patch.tailorId = "deleted_account";
+    writer.update(review.ref, patch);
+  }
+
+  const disputeRefs = new Map<string, (typeof customerDisputes.docs)[number]>();
+  for (const dispute of [...customerDisputes.docs, ...tailorDisputes.docs, ...openedDisputes.docs]) {
+    disputeRefs.set(dispute.id, dispute);
+  }
+  for (const dispute of disputeRefs.values()) {
+    const patch: Record<string, unknown> = {
+      updatedAt: FieldValue.serverTimestamp(),
+      description: "[redacted after account deletion]",
+      participantDeleted: true
+    };
+    if (dispute.get("customerId") === uid) patch.customerId = "deleted_account";
+    if (dispute.get("tailorId") === uid) patch.tailorId = "deleted_account";
+    if (dispute.get("openedBy") === uid) patch.openedBy = "deleted_account";
+    writer.update(dispute.ref, patch);
+  }
+
   await writer.close();
-  await db.recursiveDelete(userRef);
-  const tailorRef = db.collection("tailors").doc(uid);
-  await db.recursiveDelete(tailorRef);
-  try { await getStorage().bucket().deleteFiles({ prefix: `users/${uid}/` }); } catch (error) {
+  await db.recursiveDelete(db.collection("users").doc(uid));
+  await db.recursiveDelete(db.collection("tailors").doc(uid));
+  await db.recursiveDelete(db.collection("tailor_applications").doc(uid));
+  try {
+    await getStorage().bucket().deleteFiles({ prefix: `users/${uid}/` });
+  } catch (error) {
     console.error("Storage cleanup failed during account deletion", error);
+    throw new HttpsError("internal", "Some uploaded files could not be removed. Contact FitCheck support to complete deletion.");
   }
   await getAuth().deleteUser(uid);
   return { deleted: true };
