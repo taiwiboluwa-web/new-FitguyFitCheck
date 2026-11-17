@@ -48,9 +48,17 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
 <div class="field"><label for="skinTint">COMPLEXION TINT</label><input id="skinTint" type="color" value="#ffffff"></div>
 <div class="field"><label for="hairColor">HAIR COLOUR</label><input id="hairColor" type="color" value="#24170f"></div>
 </div>
-<div class="section-title">03 / GARMENT FIT PREVIEW <span>BODY-FITTED</span></div>
+<div class="section-title">03 / FACE STRUCTURE <span>FACIAL MORPHS</span></div>
 <div class="grid">
-<div class="field"><label for="outfit">GARMENT</label><select id="outfit"><option value="set_pantsuit">Tailored pantsuit</option><option value="set_suit_tie">Suit & tie</option><option value="set_street_tee_jeans">Tee & jeans</option><option value="set_pastel_suit">Resort suit</option><option value="set_thobe">Thobe</option><option value="set_wedding_gown">Wedding gown</option><option value="set_ankara_gown">Ankara gown</option><option value="set_ankara_peplum">Ankara peplum & skirt</option></select></div>
+<div class="field"><label for="eyes">EYE COLOUR</label><select id="eyes"><option value="blackbrown">Deep brown</option><option value="brown">Brown</option><option value="brownlight">Warm hazel</option><option value="green">Green</option><option value="lightblue">Blue</option></select></div>
+<div class="field"><label for="cheekbones">CHEEKBONE DEFINITION <span class="range-value" id="cheekbonesValue">25%</span></label><input id="cheekbones" type="range" min="0" max="100" value="25"></div>
+<div class="field"><label for="chinWidth">CHIN WIDTH <span class="range-value" id="chinWidthValue">30%</span></label><input id="chinWidth" type="range" min="0" max="100" value="30"></div>
+<div class="field"><label for="chinProminence">CHIN DEFINITION <span class="range-value" id="chinProminenceValue">20%</span></label><input id="chinProminence" type="range" min="0" max="100" value="20"></div>
+<div class="field"><label for="headShape">HEAD SHAPE <span class="range-value" id="headShapeValue">15%</span></label><input id="headShape" type="range" min="0" max="100" value="15"></div>
+</div>
+<div class="section-title">04 / GARMENT FIT PREVIEW <span>BODY-FITTED</span></div>
+<div class="grid">
+<div class="field"><label for="outfit">GARMENT</label><select id="outfit"><option value="set_pantsuit">Tailored pantsuit</option><option value="set_suit_tie">Suit & tie</option><option value="set_street_tee_jeans">Tee & jeans</option><option value="set_pastel_suit">Resort suit</option><option value="set_thobe">Thobe</option><option value="set_wedding_gown">Wedding gown</option><option value="set_ankara_gown">Ankara gown</option><option value="set_ankara_peplum">Ankara peplum & skirt</option><option value="set_aso_ebi">Aso-ebi lace & gele</option></select></div>
 <div class="field"><label for="outfitColor">GARMENT COLOUR</label><input id="outfitColor" type="color" value="#60466b"></div>
 <div class="field"><label for="detail">MODEL QUALITY</label><select id="detail"><option value="low">Performance</option><option value="medium" selected>Balanced</option><option value="high">High detail</option></select></div>
 <div class="field"><label for="animation">POSE / MOVEMENT</label><select id="animation"><option value="idle">Natural idle</option><option value="walk">Walk</option><option value="wave">Wave</option><option value="cheer">Cheer</option></select></div>
@@ -62,29 +70,29 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
 <script>
 (() => {
  const twin=document.getElementById('twin'), status=document.getElementById('status'), loader=document.getElementById('loader'), message=document.getElementById('message');
- const defaults={preset:'The Female Executive',gender:0,african:1,asian:0,caucasian:0,height:.50,weight:.45,muscle:.55,proportions:.70,breastSize:.55,expression:'neutral',hair:'cornrows',skinTint:'#ffffff',hairColor:'#24170f',outfit:'set_pantsuit',outfitColor:'#60466b',detail:'medium',animation:'idle'};
- const ids=['gender','heritage','height','weight','muscle','proportions','bust','expression','hair','skinTint','hairColor','outfit','outfitColor','detail','animation'];
+ const defaults={preset:'The Female Executive',gender:0,african:1,asian:0,caucasian:0,height:.50,weight:.45,muscle:.55,proportions:.70,breastSize:.55,expression:'neutral',hair:'cornrows',skinTint:'#ffffff',hairColor:'#24170f',eyes:'blackbrown',cheekbones:.25,chinWidth:.30,chinProminence:.20,headShape:.15,outfit:'set_pantsuit',outfitColor:'#60466b',detail:'medium',animation:'idle'};
+ const ids=['gender','heritage','height','weight','muscle','proportions','bust','expression','hair','skinTint','hairColor','eyes','cheekbones','chinWidth','chinProminence','headShape','outfit','outfitColor','detail','animation'];
  let state={...defaults}, timer=null, activeUrl=null, pendingUrl=null, ready=false;
  const value=id=>document.getElementById(id).value;
  const pct=id=>Number(value(id))/100;
  function readControls(){
   state.gender=Number(value('gender')); state.height=pct('height'); state.weight=pct('weight'); state.muscle=pct('muscle'); state.proportions=pct('proportions'); state.breastSize=pct('bust');
   const h=value('heritage'); state.african=h==='african'?1:h==='mixed'?.5:0; state.asian=h==='asian'?1:h==='mixed'?.25:0; state.caucasian=h==='caucasian'?1:h==='mixed'?.25:0;
-  state.expression=value('expression'); state.hair=value('hair'); state.skinTint=value('skinTint'); state.hairColor=value('hairColor'); state.outfit=value('outfit'); state.outfitColor=value('outfitColor'); state.detail=value('detail'); state.animation=value('animation');
+  state.expression=value('expression'); state.hair=value('hair'); state.skinTint=value('skinTint'); state.hairColor=value('hairColor'); state.eyes=value('eyes'); state.cheekbones=pct('cheekbones'); state.chinWidth=pct('chinWidth'); state.chinProminence=pct('chinProminence'); state.headShape=pct('headShape'); state.outfit=value('outfit'); state.outfitColor=value('outfitColor'); state.detail=value('detail'); state.animation=value('animation');
  }
- function syncLabels(){['height','weight','muscle','proportions','bust'].forEach(id=>document.getElementById(id+'Value').textContent=Math.round(Number(value(id)))+'%');}
+ function syncLabels(){['height','weight','muscle','proportions','bust','cheekbones','chinWidth','chinProminence','headShape'].forEach(id=>document.getElementById(id+'Value').textContent=Math.round(Number(value(id)))+'%');}
  function render(){
   readControls(); syncLabels(); clearTimeout(timer); loader.hidden=false; loader.textContent='Rebuilding your character…'; status.textContent='UPDATING 3D BODY';
   timer=setTimeout(()=>{
-   const params={name:'FitCheck personal avatar',gender:state.gender,height:state.height,weight:state.weight,muscle:state.muscle,proportions:state.proportions,breastSize:state.breastSize,african:state.african,asian:state.asian,caucasian:state.caucasian,expression:state.expression,hair:state.hair,hairColor:state.hairColor,skinTint:state.skinTint,outfit:state.outfit,detail:state.detail,garmentStyles:{[state.outfit]:{pattern:'solid',color:state.outfitColor}}};
+   const params={name:'FitCheck personal avatar',gender:state.gender,height:state.height,weight:state.weight,muscle:state.muscle,proportions:state.proportions,breastSize:state.breastSize,african:state.african,asian:state.asian,caucasian:state.caucasian,expression:state.expression,hair:state.hair,hairColor:state.hairColor,skinTint:state.skinTint,eyes:state.eyes,outfit:state.outfit,detail:state.detail,modifiers:{'cheek/cheek-bones':state.cheekbones,'chin/chin-width':state.chinWidth,'chin/chin-prominent':state.chinProminence,'head/head-square':state.headShape}};
    const config={kind:'ara-character',version:1,preset:state.gender===0?'The Female Executive':'The Corporate High-Flier',params};
-   const next=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'})); pendingUrl=next; twin.setAttribute('src',next); twin.setAttribute('animation',state.animation); twin.setAttribute('expression',state.expression);
+   const next=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'})); pendingUrl=next; twin.setAttribute('src',next); twin.setAttribute('animation',state.animation); twin.setAttribute('expression',state.expression); twin.setAttribute('colors','outfit: '+state.outfitColor+'; top: '+state.outfitColor+'; jacket: '+state.outfitColor+'; bottom: '+state.outfitColor);
   },450);
  }
  function apply(s){
   state={...defaults,...s};
   const heritage=state.african>=.75?'african':state.asian>=.75?'asian':state.caucasian>=.75?'caucasian':'mixed';
-  const map={gender:state.gender,heritage,height:Math.round(state.height*100),weight:Math.round(state.weight*100),muscle:Math.round(state.muscle*100),proportions:Math.round(state.proportions*100),bust:Math.round(state.breastSize*100),expression:state.expression,hair:state.hair,skinTint:state.skinTint,hairColor:state.hairColor,outfit:state.outfit,outfitColor:state.outfitColor,detail:state.detail,animation:state.animation};
+  const map={gender:state.gender,heritage,height:Math.round(state.height*100),weight:Math.round(state.weight*100),muscle:Math.round(state.muscle*100),proportions:Math.round(state.proportions*100),bust:Math.round(state.breastSize*100),expression:state.expression,hair:state.hair,skinTint:state.skinTint,hairColor:state.hairColor,eyes:state.eyes,cheekbones:Math.round(state.cheekbones*100),chinWidth:Math.round(state.chinWidth*100),chinProminence:Math.round(state.chinProminence*100),headShape:Math.round(state.headShape*100),outfit:state.outfit,outfitColor:state.outfitColor,detail:state.detail,animation:state.animation};
   Object.entries(map).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=String(v)}); render();
  }
  ids.forEach(id=>document.getElementById(id).addEventListener('input',render));
