@@ -35,9 +35,9 @@ class StyleDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFAF9F6),
+    backgroundColor: AppConstants.background,
     appBar: AppBar(
-      backgroundColor: const Color(0xFFFAF9F6),
+      backgroundColor: const Color(0xFF100B18),
       foregroundColor: _ink,
       elevation: 0,
       title: const Text('Style details', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -50,11 +50,11 @@ class StyleDetailScreen extends StatelessWidget {
           child: AspectRatio(
             aspectRatio: .82,
             child: style.imageUrl.isEmpty
-                ? const ColoredBox(color: Color(0xFFECE3EA), child: Icon(Icons.checkroom_rounded, size: 70, color: _plum))
+                ? const ColoredBox(color: Color(0xFF33253D), child: Icon(Icons.checkroom_rounded, size: 70, color: _plum))
                 : CachedNetworkImage(
                     imageUrl: style.imageUrl,
                     fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) => const ColoredBox(color: Color(0xFFECE3EA), child: Icon(Icons.checkroom_rounded, size: 70, color: _plum)),
+                    errorWidget: (_, __, ___) => const ColoredBox(color: Color(0xFF33253D), child: Icon(Icons.checkroom_rounded, size: 70, color: _plum)),
                   ),
           ),
         ),
@@ -72,7 +72,7 @@ class StyleDetailScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFEAE3DC))),
+            decoration: BoxDecoration(color: AppConstants.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF403249))),
             child: Wrap(
               spacing: 18, runSpacing: 12,
               children: style.sizeMeasurements.entries.map((entry) => SizedBox(
@@ -149,9 +149,9 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFAF9F6),
+    backgroundColor: const Color(0xFF100B18),
     appBar: AppBar(
-      backgroundColor: const Color(0xFFFAF9F6),
+      backgroundColor: const Color(0xFF100B18),
       foregroundColor: _ink,
       elevation: 0,
       title: const Text('Try-on studio', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -170,13 +170,13 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(7),
-          decoration: BoxDecoration(color: const Color(0xFF21152A), borderRadius: BorderRadius.circular(25)),
+          decoration: BoxDecoration(color: const Color(0xFFF7F0E6), borderRadius: BorderRadius.circular(25)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
               child: Row(children: [
-                const Expanded(child: Text('YOUR DIGITAL TWIN', style: TextStyle(color: Color(0xFFE6D5B7), fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900))),
-                Text(_scenes.firstWhere((s) => s.$1 == _environment).$2.toUpperCase(), style: const TextStyle(color: Color(0xFFE6D5B7), fontSize: 8, fontWeight: FontWeight.w800)),
+                const Expanded(child: Text('YOUR DIGITAL TWIN', style: TextStyle(color: Color(0xFF4A3A2B), fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900))),
+                Text(_scenes.firstWhere((s) => s.$1 == _environment).$2.toUpperCase(), style: const TextStyle(color: Color(0xFF4A3A2B), fontSize: 8, fontWeight: FontWeight.w800)),
               ]),
             ),
             _personalisedViewer(wide),
@@ -199,9 +199,9 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
               selected: _environment == scene.$1,
               onSelected: (_) => setState(() => _environment = scene.$1),
               selectedColor: _plum,
-              backgroundColor: Colors.white,
+              backgroundColor: AppConstants.surface,
               labelStyle: TextStyle(color: _environment == scene.$1 ? Colors.white : _ink, fontSize: 10, fontWeight: FontWeight.w800),
-              side: BorderSide(color: _environment == scene.$1 ? _plum : const Color(0xFFEAE3DC)),
+              side: BorderSide(color: _environment == scene.$1 ? _plum : const Color(0xFF403249)),
             )).toList(),
           ),
         ),
@@ -216,9 +216,9 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
               selected: _pose == pose.$1,
               onSelected: (_) => setState(() => _pose = pose.$1),
               selectedColor: _plum,
-              backgroundColor: Colors.white,
+              backgroundColor: AppConstants.surface,
               labelStyle: TextStyle(color: _pose == pose.$1 ? Colors.white : _ink, fontSize: 10, fontWeight: FontWeight.w800),
-              side: BorderSide(color: _pose == pose.$1 ? _plum : const Color(0xFFEAE3DC)),
+              side: BorderSide(color: _pose == pose.$1 ? _plum : const Color(0xFF403249)),
             )).toList(),
           ),
         ),
@@ -261,7 +261,7 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: const Color(0xFFECE3EA), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: const Color(0xFF33253D), borderRadius: BorderRadius.circular(16)),
           child: const Text(
             'FitCheck reuses the character settings saved in your My Twin / Avatar Atelier on this device. The selected garment is represented by the closest available 3D outfit preset. Exact tailor garment geometry, fabric texture and physical cloth drape still require a dedicated garment asset and fitting engine.',
             style: TextStyle(color: _ink, fontSize: 10, height: 1.5),
@@ -324,33 +324,33 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
 
   Widget _selectedLookCard() => Container(
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: const Color(0xFF21152A), borderRadius: BorderRadius.circular(18)),
+    decoration: BoxDecoration(color: const Color(0xFFF7F0E6), borderRadius: BorderRadius.circular(18)),
     child: Row(children: [
       ClipRRect(
         borderRadius: BorderRadius.circular(11),
         child: SizedBox(
           width: 58, height: 72,
           child: widget.style.imageUrl.isEmpty
-            ? const ColoredBox(color: Color(0xFFECE3EA), child: Icon(Icons.checkroom_rounded, color: _plum))
+            ? const ColoredBox(color: Color(0xFF33253D), child: Icon(Icons.checkroom_rounded, color: _plum))
             : CachedNetworkImage(imageUrl: widget.style.imageUrl, fit: BoxFit.cover),
         ),
       ),
       const SizedBox(width: 11),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('SELECTED GARMENT', style: TextStyle(color: Color(0xFFE6D5B7), fontSize: 8, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+        const Text('SELECTED GARMENT', style: TextStyle(color: Color(0xFF4A3A2B), fontSize: 8, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
         const SizedBox(height: 5),
         Text(widget.style.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
         const SizedBox(height: 3),
         Text(widget.style.category, style: const TextStyle(color: Colors.white70, fontSize: 10)),
       ])),
-      const Icon(Icons.checkroom_rounded, color: Color(0xFFE6D5B7), size: 22),
+      const Icon(Icons.checkroom_rounded, color: Color(0xFF4A3A2B), size: 22),
     ]),
   );
 
   Widget _controlPanel({required String title, required String subtitle, required Widget child}) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFFEAE3DC))),
+    decoration: BoxDecoration(color: AppConstants.surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFF403249))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, style: const TextStyle(color: _ink, fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w900)),
       const SizedBox(height: 4),
