@@ -89,6 +89,21 @@ The Firebase project is `fitcheck-403da`. Register both native apps with the sam
 - Android package / application ID: `com.fitcheck.fitcheck`
 - iOS bundle identifier: `com.fitcheck.fitcheck`
 
-The Android Gradle configuration applies the Google Services plugin (version 4.6.0) through the settings plugin block and applies it to the app module. Place the Firebase Android configuration downloaded from the Firebase Console at `android/app/google-services.json`. Do not add a separate native Firebase BoM or Analytics dependency just for FlutterFire: the Flutter Firebase plugins manage their native SDK dependencies. Add the Flutter `firebase_analytics` package only if product analytics is intentionally enabled.
+The Android Gradle configuration applies the Google Services plugin (version 4.6.0) in `android/settings.gradle.kts` and applies it to the app module in `android/app/build.gradle.kts`. This is the Kotlin DSL equivalent of Firebase's project-level and app-level Gradle instructions. Do not add a second plugin declaration to `android/build.gradle.kts`.
 
-For iOS, place the matching `GoogleService-Info.plist` in `ios/Runner` and ensure it is added to the Runner target in Xcode. Run FlutterFire CLI configuration after both apps are registered to generate the platform-specific `lib/firebase_options.dart` file. The checked-in options file is currently a template and is not live project configuration.
+Place the Android configuration downloaded from Firebase Console at `android/app/google-services.json`. Its registered package must be exactly `com.fitcheck.fitcheck`.
+
+FitCheck uses FlutterFire, so native Firebase SDK dependencies are resolved by the Flutter plugins. Do not manually add `com.google.firebase:firebase-bom`, `firebase-analytics`, or a second Firebase SDK dependency set to the Android Gradle file. Analytics is included through the Flutter `firebase_analytics` plugin in `pubspec.yaml`; it brings in the compatible Android SDK dependency.
+
+For iOS, register the iOS app in the same Firebase project with bundle ID `com.fitcheck.fitcheck`, download `GoogleService-Info.plist`, and place it at `ios/Runner/GoogleService-Info.plist`. Add it to the Runner target / Copy Bundle Resources in Xcode if the project does not automatically include it. Do not manually add the `firebase-ios-sdk` Swift Package to this Flutter app: FlutterFire resolves the required Firebase Apple SDK packages for the plugins and keeps their versions compatible. The upstream SDK repository is https://github.com/firebase/firebase-ios-sdk and its native Swift Package Manager instructions are intended for native Apple projects or apps not already integrating Firebase through FlutterFire.
+
+The Firebase project alias is stored in `.firebaserc` as `fitcheck-403da`. After both native apps are registered, run:
+
+```bash
+dart pub global activate flutterfire_cli
+firebase login
+flutterfire configure --project=fitcheck-403da --platforms=android,ios,web
+flutter pub get
+```
+
+This generates the real platform-specific `lib/firebase_options.dart`. The checked-in options file is currently a safe template and is not live project configuration. The Android JSON and iOS plist are app configuration files, not service-account credentials; never commit service-account private keys, Admin SDK credentials, or signing keys.
