@@ -39,6 +39,8 @@ class _AraAvatarStageState extends State<AraAvatarStage> {
       animation: widget.animation,
       detail: widget.detail,
       outfitColor: widget.outfitColor,
+      modelMeasurements: widget.modelMeasurements,
+      modelPresentation: widget.modelPresentation,
     );
   }
 
