@@ -131,7 +131,7 @@ class _StyleTryOnScreenState extends State<StyleTryOnScreen> {
   String _garmentColor = '#60466b';
 
   static const _scenes = <(String, String, IconData)>[
-    ('studio', 'Studio', Icons.studio_rounded),
+    ('studio', 'Studio', Icons.view_in_ar_rounded),
     ('runway', 'Runway', Icons.directions_walk_rounded),
     ('walkway', 'Walkway', Icons.route_rounded),
     ('mall', 'Fashion mall', Icons.storefront_rounded),
