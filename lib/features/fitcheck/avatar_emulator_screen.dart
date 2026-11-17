@@ -32,7 +32,7 @@ class _AvatarEmulatorScreenState extends State<AvatarEmulatorScreen> {
   double _chest = 0.56;
   double _waist = 0.43;
   double _hips = 0.62;
-  double _thighs = 0.58;
+  double _thighs = 0.58;\n  double _faceWidth = 0.50, _eyeSize = 0.52, _noseWidth = 0.48, _lipFullness = 0.45;\n  int _hairStyle = 0, _hairColorIndex = 0, _garmentColorIndex = 0;\n  double _garmentEase = 0.12, _garmentLength = 1.0, _garmentSleeve = 0.55;\n  static const _hairColors = <int>[0xFF211B1B, 0xFF4B2C20, 0xFF8A5737, 0xFFB58A55, 0xFFB8B5B2];\n  static const _garmentColors = <int>[0xFF76518B, 0xFF1E293B, 0xFFB97850, 0xFFE0B84E, 0xFFEEE8E1];
   bool _masculine = false;
   String _activeGroup = 'Proportions';
 
@@ -110,6 +110,37 @@ class _AvatarEmulatorScreenState extends State<AvatarEmulatorScreen> {
                       );
                     }),
                   ),
+                  const SizedBox(height: 24),
+                  _sectionTitle('Personalise your face'),
+                  const SizedBox(height: 12),
+                  _slider('Face width', _faceWidth, (v) => setState(() => _faceWidth = v)),
+                  _slider('Eye size', _eyeSize, (v) => setState(() => _eyeSize = v)),
+                  _slider('Nose width', _noseWidth, (v) => setState(() => _noseWidth = v)),
+                  _slider('Lip fullness', _lipFullness, (v) => setState(() => _lipFullness = v)),
+                  const SizedBox(height: 10),
+                  const Text('Hair style', style: TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 7, children: List.generate(4, (i) {
+                    const labels = ['Short', 'Long', 'Curly', 'Fade'];
+                    return ChoiceChip(label: Text(labels[i]), selected: _hairStyle == i,
+                      onSelected: (_) => setState(() => _hairStyle = i),
+                      selectedColor: const Color(0xFFECE3EF), backgroundColor: Colors.white);
+                  })),
+                  const SizedBox(height: 10),
+                  const Text('Hair colour', style: TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  _swatches(_hairColors, _hairColorIndex, (i) => setState(() => _hairColorIndex = i)),
+                  const SizedBox(height: 24),
+                  _sectionTitle('Garment fitting studio'),
+                  const SizedBox(height: 6),
+                  Text('Adjust the 3D garment shell and inspect how ease changes around your avatar.', style: TextStyle(color: _ink.withValues(alpha: .62), fontSize: 11, height: 1.4)),
+                  const SizedBox(height: 12),
+                  _slider('Garment ease', _garmentEase, (v) => setState(() => _garmentEase = v), min: -.08, max: .32),
+                  _slider('Garment length', _garmentLength, (v) => setState(() => _garmentLength = v), min: .65, max: 1.25),
+                  _slider('Sleeve length', _garmentSleeve, (v) => setState(() => _garmentSleeve = v), min: .15, max: 1.0),
+                  const Text('Garment colour', style: TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  _swatches(_garmentColors, _garmentColorIndex, (i) => setState(() => _garmentColorIndex = i)),
                   const SizedBox(height: 24),
                   _sectionTitle('Shape controls'),
                   const SizedBox(height: 12),
@@ -228,7 +259,7 @@ class _AvatarEmulatorScreenState extends State<AvatarEmulatorScreen> {
     return items;
   }
 
-  Widget _slider(String label, double value, ValueChanged<double> onChanged) {
+  Widget _slider(String label, double value, ValueChanged<double> onChanged, {double min = .2, double max = .9}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 11, 14, 7),
@@ -241,10 +272,20 @@ class _AvatarEmulatorScreenState extends State<AvatarEmulatorScreen> {
               Text('${(value * 100).round()}%', style: const TextStyle(color: _plum, fontSize: 11, fontWeight: FontWeight.w900)),
             ],
           ),
-          Slider(value: value, min: .2, max: .9, onChanged: onChanged, activeColor: _plum, inactiveColor: const Color(0xFFEAE3EC)),
+          Slider(value: value.clamp(min, max), min: min, max: max, onChanged: onChanged, activeColor: _plum, inactiveColor: const Color(0xFFEAE3EC)),
         ],
       ),
     );
+  }
+
+  Widget _swatches(List<int> colors, int selected, ValueChanged<int> onSelect) {
+    return Wrap(spacing: 11, children: List.generate(colors.length, (i) => GestureDetector(
+      onTap: () => onSelect(i),
+      child: Container(width: 34, height: 34, decoration: BoxDecoration(
+        color: Color(colors[i]), shape: BoxShape.circle,
+        border: Border.all(color: selected == i ? _plum : Colors.white, width: selected == i ? 3 : 1.5),
+      ), child: selected == i ? const Icon(Icons.check, color: Colors.white, size: 15) : null),
+    )));
   }
 
   Widget _choice(String label, bool selected, VoidCallback onTap) {
