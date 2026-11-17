@@ -63,11 +63,103 @@ const legR=capsule('right_leg',[.16,.68,0],[.17,-.62,.015],.145);
 const footL=sphere('left_foot',[-.17,-.68,.12],[.12,.08,.24]);
 const footR=sphere('right_foot',[.17,-.68,.12],[.12,.08,.24]);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(1.15,64),shadowMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.77;floor.scale.set(1.3,1,1);scene.add(floor);
+
+// --- Personalised face system ------------------------------------------------
+const featureMat=new THREE.MeshStandardMaterial({color:0x30232a,roughness:.82});
+const lipMat=new THREE.MeshStandardMaterial({color:0x995b58,roughness:.7});
+const whiteMat=new THREE.MeshStandardMaterial({color:0xf5eee8,roughness:.4});
+const hairMat=new THREE.MeshStandardMaterial({color:0x211b1b,roughness:.9});
+const face=new THREE.Group();face.name='personalised_face';avatar.add(face);
+function faceSphere(name,pos,scale,mat){const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),mat);m.name=name;m.position.set(...pos);m.scale.set(...scale);face.add(m);return m;}
+const eyeL=faceSphere('left_eye',[-.087,2.31,.174],[.045,.035,.025],whiteMat);
+const eyeR=faceSphere('right_eye',[.087,2.31,.174],[.045,.035,.025],whiteMat);
+const pupilL=faceSphere('left_pupil',[-.087,2.31,.197],[.018,.023,.012],featureMat);
+const pupilR=faceSphere('right_pupil',[.087,2.31,.197],[.018,.023,.012],featureMat);
+const browL=faceSphere('left_brow',[-.087,2.37,.18],[.055,.012,.018],hairMat);
+const browR=faceSphere('right_brow',[.087,2.37,.18],[.055,.012,.018],hairMat);
+const nose=faceSphere('nose',[0,2.265,.195],[.033,.065,.045],skinMat);
+const nostrilL=faceSphere('left_nostril',[-.021,2.235,.224],[.009,.007,.008],featureMat);
+const nostrilR=faceSphere('right_nostril',[.021,2.235,.224],[.009,.007,.008],featureMat);
+const lips=faceSphere('lips',[0,2.205,.185],[.055,.018,.02],lipMat);
+const earL=faceSphere('left_ear',[-.22,2.28,0],[.035,.075,.045],skinMat);
+const earR=faceSphere('right_ear',[.22,2.28,0],[.035,.075,.045],skinMat);
+let hairStyle='short';
+const hairGroup=new THREE.Group();hairGroup.name='hair';face.add(hairGroup);
+function rebuildHair(style,color){
+ while(hairGroup.children.length){const obj=hairGroup.children.pop();obj.geometry?.dispose();}
+ hairMat.color.setHex(Number(color));
+ hairStyle=style;
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(1,32,20,0,Math.PI*2,0,Math.PI*.58),hairMat);
+ cap.position.set(0,2.47,-.005);cap.scale.set(.235,.19,.22);hairGroup.add(cap);
+ if(style==='long'){
+   for(const side of [-1,1]){const lock=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.48,6,12),hairMat);lock.position.set(side*.19,2.18,-.005);lock.rotation.z=side*-.06;hairGroup.add(lock);}
+ } else if(style==='curly'){
+   for(let i=0;i<13;i++){const a=i/13*Math.PI*2;const curl=new THREE.Mesh(new THREE.SphereGeometry(.07,12,10),hairMat);curl.position.set(Math.cos(a)*.18,2.48+Math.sin(i*2.3)*.045,Math.sin(a)*.13);hairGroup.add(curl);}
+ } else if(style==='fade'){
+   const top=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),hairMat);top.position.set(0,2.49,0);top.scale.set(.19,.105,.18);hairGroup.add(top);
+ }
+}
+function setFace(name,value){
+ const v=Number(value);
+ if(name==='face_width'){head.scale.x=.22*(.78+v*.44);earL.position.x=-.22*(.78+v*.44);earR.position.x=.22*(.78+v*.44);}
+ if(name==='eye_size'){eyeL.scale.set(.045*v*1.7,.035*v*1.7,.025);eyeR.scale.copy(eyeL.scale);pupilL.scale.set(.018*v*1.6,.023*v*1.6,.012);pupilR.scale.copy(pupilL.scale);}
+ if(name==='nose_width'){nose.scale.x=.033*(.55+v);nostrilL.position.x=-.021*(.55+v);nostrilR.position.x=.021*(.55+v);}
+ if(name==='lip_fullness'){lips.scale.y=.018*(.45+v*1.1);}
+ if(name==='hair_style'){rebuildHair(['short','long','curly','fade'][Math.max(0,Math.min(3,Math.round(v)))],hairMat.color.getHex());}
+ if(name==='hair_color'){rebuildHair(hairStyle,v);}
+}
+rebuildHair('short',0x211b1b);
+
+// --- Editable garment shell and live fit-ease analysis -----------------------
+const garmentMat=new THREE.MeshPhysicalMaterial({color:0x76518b,roughness:.83,metalness:0,side:THREE.DoubleSide});
+const garmentGroup=new THREE.Group();garmentGroup.name='editable_garment';avatar.add(garmentGroup);
+let garmentParams={ease:.12,length:1.0,sleeve:.55,fit:0.5};
+let garmentMesh=null;
+function buildGarment(){
+ while(garmentGroup.children.length){const o=garmentGroup.children.pop();o.geometry?.dispose();}
+ const rows=18,cols=64,positions=[],indices=[];
+ for(let j=0;j<=rows;j++){
+  const t=j/rows;
+  const y=1.95-t*(1.45*garmentParams.length);
+  const bodyY=y-1.28;
+  const baseRx=.22+Math.max(0,1-Math.abs(bodyY)/.95)*.14;
+  const rx=baseRx*(1+garmentParams.ease)*(.88+garmentParams.fit*.24);
+  const rz=(.15+Math.max(0,1-Math.abs(bodyY)/.95)*.045)*(1+garmentParams.ease);
+  for(let i=0;i<=cols;i++){
+   const a=i/cols*Math.PI*2;
+   const wrinkle=Math.sin(a*8+t*17)*.0035+Math.sin(a*3-t*9)*.002;
+   positions.push(Math.cos(a)*(rx+wrinkle),y,Math.sin(a)*(rz+wrinkle));
+  }
+ }
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+1,c=a+cols+2,d=a+cols+1;indices.push(a,b,d,b,c,d);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();
+ garmentMesh=new THREE.Mesh(g,garmentMat);garmentMesh.name='adjustable_garment_shell';garmentGroup.add(garmentMesh);
+ const sleeveRadius=.075+garmentParams.ease*.05;
+ for(const side of [-1,1]){
+  const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(sleeveRadius,Math.max(.05,garmentParams.sleeve*.42),6,16),garmentMat);
+  sleeve.position.set(side*.43,1.72,0);sleeve.rotation.z=side*-.18;sleeve.name=side<0?'left_sleeve':'right_sleeve';garmentGroup.add(sleeve);
+ }
+}
+function setGarment(name,value){
+ const v=Number(value);
+ if(name==='color'){garmentMat.color.setHex(v);return;}
+ if(name==='ease')garmentParams.ease=Math.max(-.08,Math.min(.32,v));
+ if(name==='length')garmentParams.length=Math.max(.65,Math.min(1.25,v));
+ if(name==='sleeve')garmentParams.sleeve=Math.max(.15,Math.min(1,v));
+ if(name==='fit')garmentParams.fit=Math.max(0,Math.min(1,v));
+ buildGarment();
+}
+function garmentFitReport(){
+ const tight=Math.max(0,.22-garmentParams.ease)*100;
+ return {ease:garmentParams.ease,length:garmentParams.length,sleeve:garmentParams.sleeve,fit:garmentParams.fit,estimatedTension:Math.round(tight),status:tight>12?'Tight ease':'Preview fit'};
+}
+buildGarment();
+
 let tone=0xb97850,turn=0,drag=false,lastX=0,lastY=0,tilt=0;
 function setTone(hex){tone=Number(hex);skinMat.color.setHex(tone);}
 function setMorph(name,value){const idx=torso.morphTargetDictionary[name];if(idx!==undefined)torso.morphTargetInfluences[idx]=Math.max(-1,Math.min(1,(Number(value)-.55)*2.2));}
 function setShape(name,value){const v=Number(value);if(name==='thigh_volume'){legL.scale.x=legR.scale.x=.85+v*.55;}if(name==='arm_volume'){armL.scale.x=armR.scale.x=.8+v*.5;}if(name==='body_height'){avatar.scale.y=.91+v*.18;}}
-window.fitcheckAvatar={setMorph,setTone,setShape,ready:true};
+window.fitcheckAvatar={setMorph,setTone,setShape,setFace,setGarment,garmentFitReport,ready:true};
 canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;turn+=(e.clientX-lastX)*.009;tilt=Math.max(-.2,Math.min(.2,tilt+(e.clientY-lastY)*.002));lastX=e.clientX;lastY=e.clientY;});
 canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
