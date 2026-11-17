@@ -199,7 +199,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
         const SizedBox(height: 35),
         _roleCard('customer', 'I want to find a tailor', 'Discover styles, create your fit and book tailors.', Icons.shopping_bag_outlined),
         const SizedBox(height: 18),
-        _roleCard('tailor', 'I am a tailor', 'Showcase your work and receive customer bookings.', Icons.content_cut_rounded),
+        _roleCard('tailor', 'I am a tailor / fashion designer', 'Browse FitCheck as a customer and unlock your Fashion Studio.', Icons.content_cut_rounded),
         const Spacer(),
         ElevatedButton(
           onPressed: _loading ? null : _saveRole,
