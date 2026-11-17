@@ -61,9 +61,10 @@ export const createBooking = onCall(async (request) => {
     }
   }
 
-  const serviceFee = 1500;
-  const deliveryFee = 2000;
-  const total = quoteAmount + serviceFee + deliveryFee;
+  // Do not invent platform or delivery fees. The designer confirms the final price.
+  const serviceFee = 0;
+  const deliveryFee = 0;
+  const total = quoteAmount;
   const ref = db.collection("orders").doc();
   await ref.create({
     customerId: auth.uid,
@@ -100,8 +101,19 @@ export const respondToBooking = onCall(async (request) => {
     const snap = await tx.get(ref);
     if (!snap.exists || snap.get("tailorId") !== auth.uid) throw new HttpsError("not-found", "Booking not found.");
     if (snap.get("status") !== "awaiting_tailor_confirmation") throw new HttpsError("failed-precondition", "This booking has already been reviewed.");
+    const acceptedPrice = decision === "accepted"
+      ? (request.data?.finalPrice == null ? Number(snap.get("tailoringPrice")) : asAmount(request.data.finalPrice))
+      : Number(snap.get("tailoringPrice"));
+    if (decision === "accepted" && (!Number.isSafeInteger(acceptedPrice) || acceptedPrice < 1000)) {
+      throw new HttpsError("invalid-argument", "The accepted tailoring price is invalid.");
+    }
     tx.update(ref, {
       status: decision,
+      ...(decision === "accepted" ? {
+        tailoringPrice: acceptedPrice,
+        totalPrice: acceptedPrice,
+        depositAmount: acceptedPrice
+      } : {}),
       updatedAt: FieldValue.serverTimestamp(),
       statusHistory: FieldValue.arrayUnion({ status: decision, actorUid: auth.uid, at: new Date().toISOString() })
     });
