@@ -25,3 +25,28 @@ Each `styles/{styleId}` document uses: `name`, `category`, `description`, `image
 
 ## Security
 Rules are in `firestore.rules`. Deploy only after reviewing the rules against your final backend and admin custom-claims setup. Client apps must never write payment verification state or trusted order totals.
+
+
+## 3D character engine — Ara 3D Gen
+
+FitCheck's web Avatar Atelier embeds the open-source Ara 3D Gen character engine in `web/ara_avatar.html`.
+
+- The Flutter web screen mounts this experience through `AraAvatarStage`.
+- Character generation, rigging, skin, hair, clothing and animation are provided by Ara 3D Gen.
+- Current in-app controls: verified character presets, facial expression, animation, model detail, outfit colour, auto-rotation, orbit and zoom.
+- Ara's generator currently loads its public character data from jsDelivr. The character is generated in the visitor's browser; FitCheck does not send body measurements or face references to Ara.
+- The native Flutter fallback is intentionally separate; a bundled native GLB export is still required before native iOS/Android builds can display the same generated character engine.
+
+### Licensing
+
+Ara 3D Gen code is MIT-licensed. Its MakeHuman-derived character data is CC0. Ara's published documentation identifies CMU Graphics Lab motion-capture data as the source of its animations; review the upstream notices before redistributing motion assets independently.
+
+Upstream:
+- https://github.com/olatunde85/3d-gen
+- https://ara3dgen.com/docs/library/
+- https://ara3dgen.com/docs/embed/
+- https://ara3dgen.com/docs/characters/
+
+### Current integration boundary
+
+The current embed uses Ara's supported preset, expression, animation, detail and colour attributes. It does not yet map FitCheck's saved measurement profile into Ara's body morph parameters, persist a personalised Ara character configuration to Firestore, or simulate physical cloth dynamics. Those are subsequent integration milestones and must be tested before being described as complete.
