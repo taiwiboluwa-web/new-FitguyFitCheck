@@ -123,7 +123,7 @@ function buildGarment(){
   const y=1.95-t*(1.45*garmentParams.length);
   const bodyY=y-1.28;
   const baseRx=.22+Math.max(0,1-Math.abs(bodyY)/.95)*.14;
-  const rx=baseRx*(1+garmentParams.ease)*(.88+garmentParams.fit*.24);
+  const morph=torso.morphTargetInfluences;\n  const shoulderFactor=bodyY>.2?1+morph[0]*.18:1;\n  const waistFactor=Math.abs(bodyY)<.35?1+morph[2]*.18:1;\n  const hipFactor=bodyY<-.35?1+morph[3]*.18:1;\n  const rx=baseRx*shoulderFactor*waistFactor*hipFactor*(1+garmentParams.ease)*(.88+garmentParams.fit*.24);
   const rz=(.15+Math.max(0,1-Math.abs(bodyY)/.95)*.045)*(1+garmentParams.ease);
   for(let i=0;i<=cols;i++){
    const a=i/cols*Math.PI*2;
@@ -157,8 +157,8 @@ buildGarment();
 
 let tone=0xb97850,turn=0,drag=false,lastX=0,lastY=0,tilt=0;
 function setTone(hex){tone=Number(hex);skinMat.color.setHex(tone);}
-function setMorph(name,value){const idx=torso.morphTargetDictionary[name];if(idx!==undefined)torso.morphTargetInfluences[idx]=Math.max(-1,Math.min(1,(Number(value)-.55)*2.2));}
-function setShape(name,value){const v=Number(value);if(name==='thigh_volume'){legL.scale.x=legR.scale.x=.85+v*.55;}if(name==='arm_volume'){armL.scale.x=armR.scale.x=.8+v*.5;}if(name==='body_height'){avatar.scale.y=.91+v*.18;}}
+function setMorph(name,value){const idx=torso.morphTargetDictionary[name];if(idx!==undefined){torso.morphTargetInfluences[idx]=Math.max(-1,Math.min(1,(Number(value)-.55)*2.2));if(garmentMesh)buildGarment();}}
+function setShape(name,value){const v=Number(value);if(name==='thigh_volume'){legL.scale.x=legR.scale.x=.85+v*.55;}if(name==='arm_volume'){armL.scale.x=armR.scale.x=.8+v*.5;}if(name==='body_height'){avatar.scale.y=.91+v*.18;}if(garmentMesh)buildGarment();}
 window.fitcheckAvatar={setMorph,setTone,setShape,setFace,setGarment,garmentFitReport,ready:true};
 canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;turn+=(e.clientX-lastX)*.009;tilt=Math.max(-.2,Math.min(.2,tilt+(e.clientY-lastY)*.002));lastX=e.clientX;lastY=e.clientY;});
