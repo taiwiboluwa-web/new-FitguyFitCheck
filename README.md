@@ -14,7 +14,7 @@ Flutter marketplace connecting customers with tailors in Abuja, Nigeria.
 4. Authenticate: `firebase login`.
 5. From the project root run: `flutterfire configure`, select your Firebase project and Android/iOS apps. This generates `lib/firebase_options.dart`.
 6. In Firebase Console enable Authentication > Sign-in method > Phone.
-7. Create a Cloud Firestore database. Run the Firebase Emulator security tests before deploying the Firestore and Storage rules: `firebase emulators:exec --only firestore,storage \"npm test\"`. Deploy the reviewed rules with `firebase deploy --only firestore:rules,storage`.
+7. Create a Cloud Firestore database. Validate the Firestore and Storage rules with the Firebase Emulator Suite before deployment. Deploy the reviewed rules with `firebase deploy --only firestore:rules,storage`.
 8. For Android, add your debug/release SHA-1 and SHA-256 fingerprints to the Firebase Android app. For iOS, configure APNs and push notification capabilities for phone auth where required.
 9. Run `flutter run`.
 
