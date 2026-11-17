@@ -495,6 +495,9 @@ class _BookingCardState extends State<_BookingCard> {
     final canReviewCancellation = isTailor && status == 'cancellation_requested';
     final canCancel = !isTailor && ['awaiting_tailor_confirmation', 'accepted'].contains(status);
     final canPay = !isTailor && status == 'accepted' && payment != 'paid';
+    final canStartWork = isTailor && status == 'accepted' && payment == 'paid';
+    final canMarkReady = isTailor && status == 'in_progress';
+    final canConfirmComplete = !isTailor && status == 'ready_for_collection';
     final canDispute = payment == 'paid' && status != 'disputed' && status != 'refunded';
 
     return Container(
@@ -542,6 +545,18 @@ class _BookingCardState extends State<_BookingCard> {
           if (canPay) ...[
             const SizedBox(height: 12),
             SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy ? null : _pay, child: const Text('Pay booking deposit securely'))),
+          ],
+          if (canStartWork) ...[
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy ? null : () => _call('updateOrderProgress', {'orderId': widget.order.id, 'status': 'in_progress'}), child: const Text('Start tailoring work'))),
+          ],
+          if (canMarkReady) ...[
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy ? null : () => _call('updateOrderProgress', {'orderId': widget.order.id, 'status': 'ready_for_collection'}), child: const Text('Mark ready for collection'))),
+          ],
+          if (canConfirmComplete) ...[
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy ? null : () => _call('confirmOrderCompletion', {'orderId': widget.order.id}), child: const Text('Confirm order received'))),
           ],
           if (canCancel) ...[
             const SizedBox(height: 8),
