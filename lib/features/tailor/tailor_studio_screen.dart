@@ -579,79 +579,6 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
   Color _ink=const Color(0xFF21152A);
   double _width=3;
   bool _saving=false;
-  Future<void> _editClient(DocumentReference<Map<String, dynamic>> ref, Map<String, dynamic> client) async {
-    final name = TextEditingController(text: client['name']?.toString() ?? '');
-    final phone = TextEditingController(text: client['phone']?.toString() ?? '');
-    final notes = TextEditingController(text: client['notes']?.toString() ?? '');
-    final unit = client['unit']?.toString() ?? 'cm';
-    final raw = Map<String, dynamic>.from(client['measurements'] as Map? ?? {});
-    final fields = <String, TextEditingController>{
-      for (final key in ['bust', 'waist', 'hips', 'shoulder', 'sleeve', 'inseam'])
-        key: TextEditingController(text: raw[key]?.toString() ?? ''),
-    };
-    var consent = false;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
-        title: const Text('Edit client record'),
-        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'Client name')),
-          TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone')),
-          TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'Fitting notes')),
-          const SizedBox(height: 10),
-          ...fields.entries.map((entry) => TextField(
-            controller: entry.value,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: '${entry.key} ($unit)'),
-          )),
-          CheckboxListTile(
-            value: consent,
-            onChanged: (value) => setDialogState(() => consent = value ?? false),
-            contentPadding: EdgeInsets.zero,
-            title: const Text('My client has consented to these updated details.', style: TextStyle(fontSize: 11)),
-          ),
-        ])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: consent ? () => Navigator.pop(dialogContext, true) : null, child: const Text('Save changes')),
-        ],
-      )),
-    );
-    if (confirmed == true && mounted) {
-      final values = <String, double>{};
-      var valid = name.text.trim().isNotEmpty;
-      for (final entry in fields.entries) {
-        if (entry.value.text.trim().isEmpty) continue;
-        final value = double.tryParse(entry.value.text.trim());
-        if (value == null || value <= 0) {
-          valid = false;
-          break;
-        }
-        values[entry.key] = value;
-      }
-      if (!valid) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Check the client name and measurement values.')));
-      } else {
-        try {
-          await ref.update({
-            'name': name.text.trim(),
-            'phone': phone.text.trim(),
-            'notes': notes.text.trim(),
-            'measurements': values,
-            'clientConsentConfirmed': true,
-            'consentConfirmedAt': FieldValue.serverTimestamp(),
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Client record updated.')));
-        } catch (error) {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update this client: $error')));
-        }
-      }
-    }
-    for (final controller in [name, phone, notes, ...fields.values]) {
-      controller.dispose();
-    }
-  }
 
   @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     const Text('Sketch your next idea.',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:_studioInk)),
@@ -814,6 +741,80 @@ class _ClientBookSectionState extends State<_ClientBookSection>{
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save client: $e')));}
     finally{if(mounted)setState(()=>_saving=false);}
   }
+  Future<void> _editClient(DocumentReference<Map<String, dynamic>> ref, Map<String, dynamic> client) async {
+    final name = TextEditingController(text: client['name']?.toString() ?? '');
+    final phone = TextEditingController(text: client['phone']?.toString() ?? '');
+    final notes = TextEditingController(text: client['notes']?.toString() ?? '');
+    final unit = client['unit']?.toString() ?? 'cm';
+    final raw = Map<String, dynamic>.from(client['measurements'] as Map? ?? {});
+    final fields = <String, TextEditingController>{
+      for (final key in ['bust', 'waist', 'hips', 'shoulder', 'sleeve', 'inseam'])
+        key: TextEditingController(text: raw[key]?.toString() ?? ''),
+    };
+    var consent = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        title: const Text('Edit client record'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: const InputDecoration(labelText: 'Client name')),
+          TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone')),
+          TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'Fitting notes')),
+          const SizedBox(height: 10),
+          ...fields.entries.map((entry) => TextField(
+            controller: entry.value,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: '${entry.key} ($unit)'),
+          )),
+          CheckboxListTile(
+            value: consent,
+            onChanged: (value) => setDialogState(() => consent = value ?? false),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('My client has consented to these updated details.', style: TextStyle(fontSize: 11)),
+          ),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: consent ? () => Navigator.pop(dialogContext, true) : null, child: const Text('Save changes')),
+        ],
+      )),
+    );
+    if (confirmed == true && mounted) {
+      final values = <String, double>{};
+      var valid = name.text.trim().isNotEmpty;
+      for (final entry in fields.entries) {
+        if (entry.value.text.trim().isEmpty) continue;
+        final value = double.tryParse(entry.value.text.trim());
+        if (value == null || value <= 0) {
+          valid = false;
+          break;
+        }
+        values[entry.key] = value;
+      }
+      if (!valid) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Check the client name and measurement values.')));
+      } else {
+        try {
+          await ref.update({
+            'name': name.text.trim(),
+            'phone': phone.text.trim(),
+            'notes': notes.text.trim(),
+            'measurements': values,
+            'clientConsentConfirmed': true,
+            'consentConfirmedAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Client record updated.')));
+        } catch (error) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update this client: $error')));
+        }
+      }
+    }
+    for (final controller in [name, phone, notes, ...fields.values]) {
+      controller.dispose();
+    }
+  }
+
   @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     const Text('Your private client book',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900)),
     const SizedBox(height:5),const Text('Keep measurements and fitting notes organised. Client records are private to your tailor account.',style:TextStyle(color:_studioMuted,fontSize:12,height:1.5)),
