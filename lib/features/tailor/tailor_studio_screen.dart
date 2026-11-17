@@ -405,6 +405,80 @@ class _ProductsSectionState extends State<_ProductsSection> {
     }
   }
 
+  Future<void> _editProduct(
+    DocumentReference<Map<String, dynamic>> productRef,
+    Map<String, dynamic> product,
+  ) async {
+    final name = TextEditingController(text: product['name']?.toString() ?? '');
+    final category = TextEditingController(text: product['category']?.toString() ?? 'Native');
+    final description = TextEditingController(text: product['description']?.toString() ?? '');
+    final price = TextEditingController(text: product['price']?.toString() ?? '');
+    final sizeLabel = TextEditingController(text: product['sizeLabel']?.toString() ?? '');
+    final rawMeasurements = Map<String, dynamic>.from(product['sizeMeasurements'] as Map? ?? {});
+    final measurementFields = <String, TextEditingController>{
+      for (final entry in rawMeasurements.entries)
+        entry.key: TextEditingController(text: entry.value.toString()),
+    };
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Edit garment details'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: const InputDecoration(labelText: 'Garment name')),
+          TextField(controller: category, decoration: const InputDecoration(labelText: 'Category')),
+          TextField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'Description')),
+          TextField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Price (NGN)')),
+          TextField(controller: sizeLabel, decoration: const InputDecoration(labelText: 'Size label')),
+          const SizedBox(height: 12),
+          const Align(alignment: Alignment.centerLeft, child: Text('Finished garment measurements', style: TextStyle(fontWeight: FontWeight.w800))),
+          ...measurementFields.entries.map((entry) => TextField(
+            controller: entry.value,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: entry.key),
+          )),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Save changes')),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      final amount = double.tryParse(price.text.trim());
+      final dimensions = <String, double>{};
+      var valid = amount != null && amount > 0 && name.text.trim().isNotEmpty;
+      for (final entry in measurementFields.entries) {
+        final value = double.tryParse(entry.value.text.trim());
+        if (value == null || value <= 0) {
+          valid = false;
+          break;
+        }
+        dimensions[entry.key] = value;
+      }
+      if (!valid) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Check the garment name, price and all finished dimensions.')));
+      } else {
+        try {
+          await productRef.update({
+            'name': name.text.trim(),
+            'category': category.text.trim(),
+            'description': description.text.trim(),
+            'price': amount,
+            'sizeLabel': sizeLabel.text.trim(),
+            'sizeMeasurements': dimensions,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Garment details updated.')));
+        } catch (error) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update this garment: $error')));
+        }
+      }
+    }
+    for (final controller in [name, category, description, price, sizeLabel, ...measurementFields.values]) {
+      controller.dispose();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const Text('Your finished pieces', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _studioInk)),
@@ -488,7 +562,7 @@ class _ProductsSectionState extends State<_ProductsSection> {
       if(snapshot.hasError)return const Text('Could not load your catalogue.');
       if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
       if(snapshot.data!.docs.isEmpty)return const Text('Your uploaded pieces will appear here.');
-      return Column(children:snapshot.data!.docs.map((d){final m=d.data();return ListTile(contentPadding:EdgeInsets.zero,leading:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.network(m['imageUrl']??'',width:54,height:60,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.checkroom))),title:Text(m['name']??'Untitled',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['sizeLabel']??''} · ${m['unit']??'cm'}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text('₦${m['price']??''}'),IconButton(tooltip:'Delete garment',onPressed:()=>_deleteProduct(d.reference,m),icon:const Icon(Icons.delete_outline,size:19))]));}).toList());
+      return Column(children:snapshot.data!.docs.map((d){final m=d.data();return ListTile(contentPadding:EdgeInsets.zero,leading:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.network(m['imageUrl']??'',width:54,height:60,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.checkroom))),title:Text(m['name']??'Untitled',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['sizeLabel']??''} · ${m['unit']??'cm'}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text('₦${m['price']??''}'),IconButton(tooltip:'Edit garment',onPressed:()=>_editProduct(d.reference,m),icon:const Icon(Icons.edit_outlined,size:18)),IconButton(tooltip:'Delete garment',onPressed:()=>_deleteProduct(d.reference,m),icon:const Icon(Icons.delete_outline,size:19))]));}).toList());
     }),
   ]);
 }
@@ -505,6 +579,80 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
   Color _ink=const Color(0xFF21152A);
   double _width=3;
   bool _saving=false;
+  Future<void> _editClient(DocumentReference<Map<String, dynamic>> ref, Map<String, dynamic> client) async {
+    final name = TextEditingController(text: client['name']?.toString() ?? '');
+    final phone = TextEditingController(text: client['phone']?.toString() ?? '');
+    final notes = TextEditingController(text: client['notes']?.toString() ?? '');
+    final unit = client['unit']?.toString() ?? 'cm';
+    final raw = Map<String, dynamic>.from(client['measurements'] as Map? ?? {});
+    final fields = <String, TextEditingController>{
+      for (final key in ['bust', 'waist', 'hips', 'shoulder', 'sleeve', 'inseam'])
+        key: TextEditingController(text: raw[key]?.toString() ?? ''),
+    };
+    var consent = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        title: const Text('Edit client record'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: const InputDecoration(labelText: 'Client name')),
+          TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone')),
+          TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'Fitting notes')),
+          const SizedBox(height: 10),
+          ...fields.entries.map((entry) => TextField(
+            controller: entry.value,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: '${entry.key} ($unit)'),
+          )),
+          CheckboxListTile(
+            value: consent,
+            onChanged: (value) => setDialogState(() => consent = value ?? false),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('My client has consented to these updated details.', style: TextStyle(fontSize: 11)),
+          ),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: consent ? () => Navigator.pop(dialogContext, true) : null, child: const Text('Save changes')),
+        ],
+      )),
+    );
+    if (confirmed == true && mounted) {
+      final values = <String, double>{};
+      var valid = name.text.trim().isNotEmpty;
+      for (final entry in fields.entries) {
+        if (entry.value.text.trim().isEmpty) continue;
+        final value = double.tryParse(entry.value.text.trim());
+        if (value == null || value <= 0) {
+          valid = false;
+          break;
+        }
+        values[entry.key] = value;
+      }
+      if (!valid) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Check the client name and measurement values.')));
+      } else {
+        try {
+          await ref.update({
+            'name': name.text.trim(),
+            'phone': phone.text.trim(),
+            'notes': notes.text.trim(),
+            'measurements': values,
+            'clientConsentConfirmed': true,
+            'consentConfirmedAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Client record updated.')));
+        } catch (error) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update this client: $error')));
+        }
+      }
+    }
+    for (final controller in [name, phone, notes, ...fields.values]) {
+      controller.dispose();
+    }
+  }
+
   @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     const Text('Sketch your next idea.',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:_studioInk)),
     const SizedBox(height:5),
@@ -663,7 +811,7 @@ class _ClientBookSectionState extends State<_ClientBookSection>{
     StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('client_book').orderBy('name').snapshots(),builder:(context,snapshot){
       if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
       if(snapshot.data!.docs.isEmpty)return const Padding(padding:EdgeInsets.all(12),child:Text('No client records yet.'));
-      return Column(children:snapshot.data!.docs.map((d){final m=d.data();final measurements=Map<String,dynamic>.from(m['measurements']??{});return Card(color:Colors.white,child:ExpansionTile(title:Text(m['name']??'Client',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['phone']??''} · ${measurements.length} measurements'),children:[Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(measurements.entries.map((e)=>'${e.key}: ${e.value} ${m['unit']??'cm'}').join('   •   ')),if((m['notes']??'').toString().isNotEmpty)Text('Notes: ${m['notes']}'),Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>d.reference.delete(),icon:const Icon(Icons.delete_outline),label:const Text('Delete record')))]))]));}).toList());
+      return Column(children:snapshot.data!.docs.map((d){final m=d.data();final measurements=Map<String,dynamic>.from(m['measurements']??{});return Card(color:Colors.white,child:ExpansionTile(title:Text(m['name']??'Client',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['phone']??''} · ${measurements.length} measurements'),children:[Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(measurements.entries.map((e)=>'${e.key}: ${e.value} ${m['unit']??'cm'}').join('   •   ')),if((m['notes']??'').toString().isNotEmpty)Text('Notes: ${m['notes']}'),Align(alignment:Alignment.centerRight,child:Wrap(spacing:4,children:[TextButton.icon(onPressed:()=>_editClient(d.reference,m),icon:const Icon(Icons.edit_outlined),label:const Text('Edit')),TextButton.icon(onPressed:()=>d.reference.delete(),icon:const Icon(Icons.delete_outline),label:const Text('Delete'))]))]))]));}).toList());
     }),
   ]);
 }
