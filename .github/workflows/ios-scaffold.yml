@@ -42,9 +42,39 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string FitCheck uses the camera to capture private body-fit reference photos when you choose to scan." "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string FitCheck lets you choose garment and body-reference photos from your photo library." "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string FitCheck saves images only when you explicitly choose to export them." "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string FitCheck" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string remote-notification" "$PLIST" 2>/dev/null || true
-          plutil -lint "$PLIST"
+          gem install xcodeproj --no-document
+          ruby <<'RUBY'
+          require 'xcodeproj'
+          project = Xcodeproj::Project.open('ios/Runner.xcodeproj')
+          target = project.targets.find { |item| item.name == 'Runner' }
+          raise 'Runner target not found' unless target
+          attributes = project.root_object.attributes['TargetAttributes'] ||= {}
+          target_attributes = attributes[target.uuid] ||= {}
+          capabilities = target_attributes['SystemCapabilities'] ||= {}
+          capabilities['com.apple.Push'] = { 'enabled' => '1' }
+          capabilities['com.apple.BackgroundModes'] = { 'enabled' => '1' }
+          target.build_configurations.each do |configuration|
+            configuration.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.bluehaven.fitcheck'
+            configuration.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'Runner/Runner.entitlements'
+            configuration.build_settings['CODE_SIGN_STYLE'] = 'Automatic'
+            configuration.build_settings['APS_ENVIRONMENT'] = configuration.name == 'Release' ? 'production' : 'development'
+          end
+          project.save
+          RUBY
+          cat > ios/Runner/Runner.entitlements <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>aps-environment</key>
+            <string>$(APS_ENVIRONMENT)</string>
+          </dict>
+          </plist>
+          EOF
+          plutil -lint "$PLIST" ios/Runner/Runner.entitlements
 
       - name: Commit generated iOS platform to main
         run: |
