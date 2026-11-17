@@ -548,7 +548,7 @@ class _FitCheckDemoHomeState extends State<_FitCheckDemoHome> {
                                 width: double.infinity,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => Container(
-                                  color: const Color(0xFFECE4DD),
+                                  color: const Color(0xFF30243B),
                                   child: const Center(child: Icon(Icons.checkroom_rounded, color: _plum, size: 40)),
                                 ),
                               ),
