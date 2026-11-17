@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'avatar_3d_viewer.dart';
 import '../../core/constants/app_constants.dart';
@@ -118,14 +119,9 @@ class AvatarBuilderScreen extends StatefulWidget {
 }
 
 class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
-  String bodyModel = 'Feminine';
-
   @override
   Widget build(BuildContext context) {
-    final modelUrl = bodyModel == 'Masculine'
-        ? const String.fromEnvironment('FITCHECK_AVATAR_MASCULINE_MODEL_URL')
-        : const String.fromEnvironment('FITCHECK_AVATAR_FEMININE_MODEL_URL');
-    final hasModel = modelUrl.trim().isNotEmpty;
+    final hasModel = kIsWeb;
 
     return FitPage(
       title: 'Your digital twin.',
@@ -170,7 +166,7 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
                         border: Border.all(color: Colors.white.withValues(alpha: .16)),
                       ),
                       child: Text(
-                        hasModel ? '3D MODEL CONNECTED' : 'STUDIO PREVIEW',
+                        hasModel ? 'ARA 3D ENGINE' : 'NATIVE MODEL PENDING',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 8,
@@ -195,8 +191,8 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
                 const SizedBox(height: 9),
                 Text(
                   hasModel
-                      ? 'Rotate your model and inspect the silhouette before trying on a garment.'
-                      : 'We are preparing the realistic character model. Your studio will not show a generic mannequin as your personal body.',
+                      ? 'Build a realistic, rigged character. Choose a base, expression, movement and outfit colour, then rotate and inspect the result.'
+                      : 'The live Ara character engine is currently connected to the web experience. Native model packaging is the next integration step.',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: .7),
                     fontSize: 12,
@@ -204,24 +200,6 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
                   ),
                 ),
                 const SizedBox(height: 17),
-                Wrap(
-                  spacing: 8,
-                  children: ['Feminine', 'Masculine'].map((item) {
-                    final selected = bodyModel == item;
-                    return ChoiceChip(
-                      label: Text(item),
-                      selected: selected,
-                      onSelected: (_) => setState(() => bodyModel = item),
-                      selectedColor: const Color(0xFFE6D5B7),
-                      backgroundColor: Colors.white.withValues(alpha: .1),
-                      side: BorderSide(color: Colors.white.withValues(alpha: .18)),
-                      labelStyle: TextStyle(
-                        color: selected ? const Color(0xFF21152A) : Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    );
-                  }).toList(),
-                ),
                 const SizedBox(height: 18),
                 Avatar3DViewer(modelUrl: hasModel ? modelUrl : null),
               ],
