@@ -126,12 +126,12 @@ class _MeasurementProfileScreenState extends State<MeasurementProfileScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFECE3EA),
+                color: const Color(0xFF33253D),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: const Text(
                 'Enter your measurements in centimetres. These are customer-entered values, not AI estimates. You can review and correct them at any time. AI body inference and confidence scoring will only appear after a real scanning service is connected.',
-                style: TextStyle(fontSize: 11, height: 1.55, color: Color(0xFF281D2A)),
+                style: TextStyle(fontSize: 11, height: 1.55, color: Color(0xFFF7F0E6)),
               ),
             ),
             const SizedBox(height: 18),
