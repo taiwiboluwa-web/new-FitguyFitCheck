@@ -27,6 +27,7 @@ class _BodyScanScreenState extends State<BodyScanScreen> {
   final _picker = ImagePicker();
   final _height = TextEditingController();
   final Map<String, Uint8List> _photos = {};
+  String _heightUnit = 'cm';
   bool _consented = false;
   bool _saveReference = true;
   bool _busy = false;
@@ -69,7 +70,8 @@ class _BodyScanScreenState extends State<BodyScanScreen> {
       return;
     }
     final user = FirebaseAuth.instance.currentUser;
-    final height = double.tryParse(_height.text.trim());
+    final enteredHeight = double.tryParse(_height.text.trim());
+    final height = enteredHeight == null ? null : enteredHeight * (_heightUnit == 'in' ? 2.54 : 1);
     if (user == null) {
       setState(() => _error = 'Please sign in before saving a private body scan.');
       return;
@@ -83,7 +85,7 @@ class _BodyScanScreenState extends State<BodyScanScreen> {
       return;
     }
     if (height == null || height < 100 || height > 230) {
-      setState(() => _error = 'Enter your height in centimetres (100–230 cm) to help calibrate the scan.');
+      setState(() => _error = 'Enter a valid height (100–230 cm) to help calibrate the scan.');
       return;
     }
 
@@ -200,17 +202,41 @@ class _BodyScanScreenState extends State<BodyScanScreen> {
             const _Tip('Use even lighting and a plain background; ask someone to take the photos.'),
             const _Tip('Do not use mirrors, filters, wide-angle effects or cropped images.'),
             const SizedBox(height: 18),
-            TextField(
-              controller: _height,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: 'Your height',
-                hintText: 'e.g. 172',
-                suffixText: 'cm',
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _height,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: 'Your height',
+                      hintText: _heightUnit == 'cm' ? 'e.g. 172' : 'e.g. 67.7',
+                      suffixText: _heightUnit,
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'cm', label: Text('CM')),
+                    ButtonSegment(value: 'in', label: Text('IN')),
+                  ],
+                  selected: {_heightUnit},
+                  onSelectionChanged: (value) {
+                    final next = value.first;
+                    if (next == _heightUnit) return;
+                    final current = double.tryParse(_height.text.trim());
+                    if (current != null) {
+                      final converted = current * (next == 'in' ? 1 / 2.54 : 2.54);
+                      _height.text = converted.toStringAsFixed(1);
+                    }
+                    setState(() => _heightUnit = next);
+                  },
+                ),
+              ],
             ),
             const SizedBox(height: 20),
             const Text('Capture your full-body views', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ink)),
