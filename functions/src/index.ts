@@ -109,6 +109,51 @@ export const respondToBooking = onCall(async (request) => {
   return { orderId, status: decision };
 });
 
+/** Tailor advances paid bookings through production and collection milestones. */
+export const updateOrderProgress = onCall(async (request) => {
+  const auth = requireUser(request);
+  const orderId = asText(request.data?.orderId, "order ID");
+  const nextStatus = request.data?.status;
+  if (!["in_progress", "ready_for_collection"].includes(nextStatus)) {
+    throw new HttpsError("invalid-argument", "Invalid order progress status.");
+  }
+  const ref = db.collection("orders").doc(orderId);
+  await db.runTransaction(async (tx) => {
+    const order = await tx.get(ref);
+    if (!order.exists || order.get("tailorId") !== auth.uid) throw new HttpsError("not-found", "Order not found.");
+    if (order.get("paymentStatus") !== "paid") throw new HttpsError("failed-precondition", "The deposit must be confirmed before production begins.");
+    const current = order.get("status");
+    const allowed = (current === "accepted" && nextStatus === "in_progress") ||
+      (current === "in_progress" && nextStatus === "ready_for_collection");
+    if (!allowed) throw new HttpsError("failed-precondition", "This order cannot move to that stage yet.");
+    tx.update(ref, {
+      status: nextStatus,
+      updatedAt: FieldValue.serverTimestamp(),
+      statusHistory: FieldValue.arrayUnion({ status: nextStatus, actorUid: auth.uid, at: new Date().toISOString() })
+    });
+  });
+  return { orderId, status: nextStatus };
+});
+
+/** Customer confirms collection/completion; this is the final customer-visible order state. */
+export const confirmOrderCompletion = onCall(async (request) => {
+  const auth = requireUser(request);
+  const orderId = asText(request.data?.orderId, "order ID");
+  const ref = db.collection("orders").doc(orderId);
+  await db.runTransaction(async (tx) => {
+    const order = await tx.get(ref);
+    if (!order.exists || order.get("customerId") !== auth.uid) throw new HttpsError("not-found", "Order not found.");
+    if (order.get("status") !== "ready_for_collection") throw new HttpsError("failed-precondition", "The designer has not marked this order ready yet.");
+    tx.update(ref, {
+      status: "completed",
+      completedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+      statusHistory: FieldValue.arrayUnion({ status: "completed", actorUid: auth.uid, at: new Date().toISOString() })
+    });
+  });
+  return { orderId, status: "completed" };
+});
+
 /** Customer cancellation is a request; paid refunds remain controlled by the payment webhook/admin. */
 export const requestBookingCancellation = onCall(async (request) => {
   const auth = requireUser(request);
