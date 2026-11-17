@@ -360,18 +360,19 @@ class _ClientBookSection extends StatefulWidget{
 class _ClientBookSectionState extends State<_ClientBookSection>{
   final _name=TextEditingController(),_phone=TextEditingController(),_notes=TextEditingController();
   final _bust=TextEditingController(),_waist=TextEditingController(),_hips=TextEditingController(),_shoulder=TextEditingController(),_sleeve=TextEditingController(),_inseam=TextEditingController();
-  String _unit='cm';bool _saving=false;
+  String _unit='cm';bool _saving=false;bool _clientConsent=false;
   void _setUnit(String next){if(next==_unit)return;final factor=next=='in'?1/2.54:2.54;for(final field in [_bust,_waist,_hips,_shoulder,_sleeve,_inseam]){final value=double.tryParse(field.text.trim());if(value!=null)field.text=(value*factor).toStringAsFixed(1);}setState(()=>_unit=next);}
   @override void dispose(){for(final c in [_name,_phone,_notes,_bust,_waist,_hips,_shoulder,_sleeve,_inseam]){c.dispose();}super.dispose();}
   Future<void> _save()async{
     if(_name.text.trim().isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Enter your client’s name.')));return;}
+    if(!_clientConsent){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Confirm that your client has agreed to have these measurements stored.')));return;}
     final fields={'bust':_bust,'waist':_waist,'hips':_hips,'shoulder':_shoulder,'sleeve':_sleeve,'inseam':_inseam};
     final values=<String,double>{};
     for(final e in fields.entries){if(e.value.text.trim().isNotEmpty){final n=double.tryParse(e.value.text.trim());if(n==null||n<=0){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Check the ${e.key} measurement.')));return;}values[e.key]=n;}}
     setState(()=>_saving=true);
     try{
-      await FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('client_book').add({'name':_name.text.trim(),'phone':_phone.text.trim(),'notes':_notes.text.trim(),'unit':_unit,'measurements':values,'createdAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp()});
-      _name.clear();_phone.clear();_notes.clear();for(final c in fields.values){c.clear();}
+      await FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('client_book').add({'name':_name.text.trim(),'phone':_phone.text.trim(),'notes':_notes.text.trim(),'unit':_unit,'measurements':values,'clientConsentConfirmed':true,'consentConfirmedAt':FieldValue.serverTimestamp(),'createdAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp()});
+      _name.clear();_phone.clear();_notes.clear();_clientConsent=false;for(final c in fields.values){c.clear();}
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Client record saved privately.')));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save client: $e')));}
     finally{if(mounted)setState(()=>_saving=false);}
@@ -384,6 +385,13 @@ class _ClientBookSectionState extends State<_ClientBookSection>{
     Row(children:[const Expanded(child:Text('Measurements',style:TextStyle(fontWeight:FontWeight.w900))),_unitPicker(_unit,_setUnit)]),
     _measurementGrid([('Bust / chest',_bust),('Waist',_waist),('Hips',_hips),('Shoulder',_shoulder),('Sleeve',_sleeve),('Inseam',_inseam)]),
     _field('Fitting notes',_notes,'Fabric preferences, alterations, due dates...',maxLines:3),
+    CheckboxListTile(
+      value:_clientConsent,
+      onChanged:(value)=>setState(()=>_clientConsent=value??false),
+      contentPadding:EdgeInsets.zero,
+      controlAffinity:ListTileControlAffinity.leading,
+      title:const Text('My client has agreed to let me store these measurements in FitCheck.',style:TextStyle(fontSize:11,height:1.4)),
+    ),
     SizedBox(width:double.infinity,height:52,child:FilledButton(onPressed:_saving?null:_save,child:Text(_saving?'Saving...':'Save client record'))),
     const SizedBox(height:20),const Text('Saved clients',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
     StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('client_book').orderBy('name').snapshots(),builder:(context,snapshot){
