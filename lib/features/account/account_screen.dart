@@ -578,7 +578,7 @@ class _BookingCardState extends State<_BookingCard> {
             Row(children: [
               Expanded(child: OutlinedButton(onPressed: _busy ? null : () => _call('respondToBooking', {'orderId': widget.order.id, 'decision': 'declined'}), child: const Text('Decline'))),
               const SizedBox(width: 8),
-              Expanded(child: FilledButton(onPressed: _busy ? null : _accept, child: const Text('Accept booking'))),
+              Expanded(child: FilledButton(onPressed: _busy ? null : _accept, child: const Text('Accept & set price'))),
             ]),
           ],
           if (canReviewCancellation) ...[
