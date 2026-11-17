@@ -123,7 +123,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     }
     setState(() => _busy = true);
     try {
-      await FirebaseFunctions.instance.httpsCallable('submitTailorVerification').call({
+      await FirebaseFunctions.instanceFor(region: 'africa-south1').httpsCallable('submitTailorVerification').call({
         'businessName': values[0],
         'contactPhone': values[1],
         'location': values[2],
@@ -180,7 +180,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
     setState(() => _busy = true);
     try {
-      await FirebaseFunctions.instance.httpsCallable('deleteMyAccount').call();
+      await FirebaseFunctions.instanceFor(region: 'africa-south1').httpsCallable('deleteMyAccount').call();
       await FirebaseAuth.instance.signOut();
       if (mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);
@@ -408,7 +408,7 @@ class _BookingCardState extends State<_BookingCard> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await FirebaseFunctions.instance.httpsCallable(name).call(data);
+      await FirebaseFunctions.instanceFor(region: 'africa-south1').httpsCallable(name).call(data);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booking updated successfully.')));
     } on FirebaseFunctionsException catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message ?? 'This action could not be completed.')));
@@ -440,7 +440,7 @@ class _BookingCardState extends State<_BookingCard> {
     if (value == null || value.isEmpty || !mounted) return;
     setState(() => _busy = true);
     try {
-      final result = await FirebaseFunctions.instance.httpsCallable('initializeBookingPayment').call({
+      final result = await FirebaseFunctions.instanceFor(region: 'africa-south1').httpsCallable('initializeBookingPayment').call({
         'orderId': widget.order.id,
         'email': value,
       });
