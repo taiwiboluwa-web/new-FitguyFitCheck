@@ -61,7 +61,7 @@ class _FitProfileScreenState extends ConsumerState<FitProfileScreen> {
       if (profile != null && mounted) {
         setState(() {
           _inches = profile.unit == 'in';
-          _tone = profile.skinTone.clamp(1, 5);
+          _tone = profile.skinTone.clamp(1, 5).toInt();
           _shape = profile.bodyShape;
           final height = profile.heightCm;
           if (height != null) _height.text = _inches ? (height / 2.54).toStringAsFixed(1) : height.toStringAsFixed(1);
