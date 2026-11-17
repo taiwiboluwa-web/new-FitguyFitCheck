@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/notification_service.dart';
+import '../fitcheck/measurement_profile_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -278,6 +279,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 style: TextStyle(fontSize: 12, height: 1.55, color: Color(0xFF77717A)),
               ),
               const SizedBox(height: 24),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MeasurementProfileScreen()),
+                ),
+                icon: const Icon(Icons.straighten_rounded),
+                label: const Text('My measurement profile'),
+              ),
+              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: _busy ? null : () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const MyBookingsScreen()),
