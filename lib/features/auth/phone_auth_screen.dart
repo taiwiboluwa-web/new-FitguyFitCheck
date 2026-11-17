@@ -87,7 +87,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
   }
 
   Future<void> _verify() async {
-    if (_verificationId == null || _otp.text.trim().length != 6) {
+    if ((kIsWeb ? _webConfirmationResult == null : _verificationId == null) || _otp.text.trim().length != 6) {
       setState(() => _error = 'Enter the six-digit code.');
       return;
     }
