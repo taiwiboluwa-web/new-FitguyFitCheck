@@ -122,6 +122,75 @@ export const requestBookingCancellation = onCall(async (request) => {
   });
   return { orderId, status: "cancellation_requested" };
 });
+/** Tailor reviews a customer's cancellation request. Refunds are handled separately. */
+export const reviewCancellationRequest = onCall(async (request) => {
+  const auth = requireUser(request);
+  const orderId = asText(request.data?.orderId, "order ID");
+  const decision = request.data?.decision;
+  if (decision !== "approved" && decision !== "declined") throw new HttpsError("invalid-argument", "Invalid cancellation decision.");
+  const ref = db.collection("orders").doc(orderId);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.get("tailorId") !== auth.uid) throw new HttpsError("not-found", "Booking not found.");
+    if (snap.get("status") !== "cancellation_requested") throw new HttpsError("failed-precondition", "There is no pending cancellation request.");
+    const status = decision === "approved" ? "cancelled" : "accepted";
+    tx.update(ref, {
+      status,
+      cancellationDecision: decision,
+      updatedAt: FieldValue.serverTimestamp(),
+      statusHistory: FieldValue.arrayUnion({ status, actorUid: auth.uid, at: new Date().toISOString() })
+    });
+  });
+  return { orderId, decision };
+});
+
+/** Either booking participant can open a dispute after a deposit has been paid. */
+export const openOrderDispute = onCall(async (request) => {
+  const auth = requireUser(request);
+  const orderId = asText(request.data?.orderId, "order ID");
+  const category = asText(request.data?.category, "dispute category", 60);
+  const description = asText(request.data?.description, "dispute description", 2000);
+  const ref = db.collection("orders").doc(orderId);
+  const order = await ref.get();
+  if (!order.exists || ![order.get("customerId"), order.get("tailorId")].includes(auth.uid)) {
+    throw new HttpsError("not-found", "Booking not found.");
+  }
+  if (order.get("paymentStatus") !== "paid") throw new HttpsError("failed-precondition", "A dispute can be opened after payment is confirmed.");
+  const dispute = await db.collection("order_disputes").add({
+    orderId, customerId: order.get("customerId"), tailorId: order.get("tailorId"),
+    openedBy: auth.uid, category, description, status: "open",
+    createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+  });
+  await ref.update({ status: "disputed", activeDisputeId: dispute.id, updatedAt: FieldValue.serverTimestamp() });
+  return { disputeId: dispute.id, status: "open" };
+});
+
+/** Only a platform administrator can request a Paystack refund. */
+export const issuePaystackRefund = onCall({ secrets: [paystackSecret] }, async (request) => {
+  requireAdmin(request);
+  const orderId = asText(request.data?.orderId, "order ID");
+  const reason = asText(request.data?.reason, "refund reason", 500);
+  const ref = db.collection("orders").doc(orderId);
+  const order = await ref.get();
+  if (!order.exists || order.get("paymentStatus") !== "paid" || !order.get("paystackReference")) {
+    throw new HttpsError("failed-precondition", "This booking has no confirmed Paystack payment to refund.");
+  }
+  const response = await fetch("https://api.paystack.co/refund", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${paystackSecret.value()}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ transaction: order.get("paystackReference"), amount: Number(order.get("depositAmount")) * 100, customer_note: reason })
+  });
+  const result = await response.json() as { status?: boolean; message?: string; data?: { id?: number; status?: string } };
+  if (!response.ok || result.status !== true) throw new HttpsError("unavailable", result.message ?? "Paystack could not accept the refund request.");
+  await ref.update({
+    refundStatus: "requested",
+    refundReference: String(result.data?.id ?? ""),
+    refundReason: reason,
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  return { orderId, refundStatus: "requested" };
+});
+
 
 /** Initialize a Paystack deposit only after a tailor has accepted the booking. */
 export const initializeBookingPayment = onCall({ secrets: [paystackSecret] }, async (request) => {
@@ -187,6 +256,17 @@ export const paystackWebhook = onRequest({ secrets: [paystackSecret], invoker: "
           }
         });
       }
+    }
+  }
+  if (event.event === "refund.processed" && event.data?.reference) {
+    const query = await db.collection("orders").where("paystackReference", "==", event.data.reference).limit(1).get();
+    if (!query.empty) {
+      await query.docs[0].ref.update({
+        paymentStatus: "refunded",
+        refundStatus: "processed",
+        refundedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
     }
   }
   res.status(200).send("OK");
