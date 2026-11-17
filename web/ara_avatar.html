@@ -104,7 +104,7 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
  twin.addEventListener('error',e=>{status.textContent='CHARACTER BUILD ERROR';loader.hidden=false;loader.textContent=e.detail?.message||'Could not build this character. Check connection and reload.';});
  document.getElementById('save').addEventListener('click',()=>{readControls();try{localStorage.setItem('fitcheck.avatar.v1',JSON.stringify(state));message.textContent='Avatar settings saved on this device. They are not uploaded to FitCheck or shared with a tailor.';}catch(e){message.textContent='Could not save settings in this browser. You can still use the live controls.';}});
  document.getElementById('reset').addEventListener('click',()=>{try{localStorage.removeItem('fitcheck.avatar.v1')}catch(_){}apply(defaults);message.textContent='Avatar controls reset to the FitCheck starting profile.';});
- try{const saved=localStorage.getItem('fitcheck.avatar.v1');if(saved)apply(JSON.parse(saved));else apply(defaults);}catch(_){apply(defaults);}
+ try{const saved=localStorage.getItem('fitcheck.avatar.v1');if(saved){const restored=JSON.parse(saved);apply({...restored,...(outfitChoices.includes(requestedOutfit)?{outfit:requestedOutfit}:{})});}else apply(defaults);}catch(_){apply(defaults);}
  window.addEventListener('beforeunload',()=>{if(activeUrl)URL.revokeObjectURL(activeUrl);if(pendingUrl)URL.revokeObjectURL(pendingUrl);});
 })();
 </script>
