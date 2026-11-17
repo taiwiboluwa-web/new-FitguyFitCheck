@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_constants.dart';
@@ -17,6 +18,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
   final _otp = TextEditingController();
   String? _verificationId;
   int? _resendToken;
+  ConfirmationResult? _webConfirmationResult;
   bool _otpSent = false;
   bool _loading = false;
   String? _error;
@@ -46,6 +48,16 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
     }
     setState(() { _loading = true; _error = null; });
     try {
+      if (kIsWeb) {
+        final confirmation = await ref.read(firebaseAuthProvider).signInWithPhoneNumber(phone);
+        if (!mounted) return;
+        setState(() {
+          _webConfirmationResult = confirmation;
+          _otpSent = true;
+          _loading = false;
+        });
+        return;
+      }
       await ref.read(firebaseAuthProvider).verifyPhoneNumber(
         phoneNumber: phone,
         timeout: const Duration(seconds: 60),
@@ -81,10 +93,19 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
     }
     setState(() { _loading = true; _error = null; });
     try {
-      final credential = PhoneAuthProvider.credential(
-        verificationId: _verificationId!, smsCode: _otp.text.trim(),
-      );
-      await ref.read(firebaseAuthProvider).signInWithCredential(credential);
+      if (kIsWeb) {
+        final confirmation = _webConfirmationResult;
+        if (confirmation == null) {
+          setState(() { _loading = false; _error = 'Request a new verification code and try again.'; });
+          return;
+        }
+        await confirmation.confirm(_otp.text.trim());
+      } else {
+        final credential = PhoneAuthProvider.credential(
+          verificationId: _verificationId!, smsCode: _otp.text.trim(),
+        );
+        await ref.read(firebaseAuthProvider).signInWithCredential(credential);
+      }
       if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
       // AuthGate observes authStateChanges and routes to the final account-type step or home.
     } on FirebaseAuthException catch (e) {
