@@ -7,6 +7,8 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/constants/app_constants.dart';
+
 const _ink = Color(0xFFF7F0E6);
 const _plum = Color(0xFF754A91);
 const _gold = Color(0xFFD9B86C);
@@ -158,7 +160,7 @@ class _BodyScanScreenState extends State<BodyScanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF100B18),
+      backgroundColor: AppConstants.background,
       appBar: AppBar(
         backgroundColor: const Color(0xFF100B18),
         foregroundColor: _ink,
@@ -172,7 +174,7 @@ class _BodyScanScreenState extends State<BodyScanScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFFF7F0E6),
+                color: AppConstants.surface,
                 borderRadius: BorderRadius.circular(25),
               ),
               child: Column(
