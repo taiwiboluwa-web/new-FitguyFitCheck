@@ -27,16 +27,18 @@ Configure the Paystack webhook URL shown after deployment to the exported `payst
 2. Tailor calls `respondToBooking` to accept or decline.
 3. Customer calls `initializeBookingPayment` with the order ID and receipt email after acceptance.
 4. Paystack redirects the customer to checkout. The app must not mark an order paid from the redirect; only the signed webhook can do that.
-5. Customer may request cancellation through `requestBookingCancellation`. Refund decisions remain an explicit admin/provider workflow; no automatic refund is claimed.
+5. Customer may request cancellation through `requestBookingCancellation`; the tailor reviews it with `reviewCancellationRequest`.
+6. Either participant can open an issue with `openOrderDispute`. An administrator resolves/closes it with `resolveOrderDispute`.
+7. An administrator can request a Paystack refund with `issuePaystackRefund`. The order is marked refunded only after the signed `refund.processed` webhook.
 
 ## Designer verification
 Designers call `submitTailorVerification`. Applications remain pending and cannot publish products. A trusted administrator with the Firebase custom claim `admin: true` calls `reviewTailorVerification`. Never grant this claim from client code.
 
 ## Account deletion
-`deleteMyAccount` requires a sign-in no older than five minutes. It removes user-owned profile/subcollection data, tailor profile, owned product records and body-scan files. Customer order records are retained with the customer identity anonymised to preserve financial/order audit history. Storage cleanup errors are logged for administrator follow-up; they do not silently claim all files were erased.
+`deleteMyAccount` requires a sign-in no older than five minutes. It removes user-owned profile/subcollection data, tailor profile/application, saved looks, reviews, owned product records and uploaded body-scan/garment files. Order and dispute audit records are retained with participant identifiers anonymised; measurement snapshots and dispute descriptions are cleared/redacted. Storage cleanup errors are logged for administrator follow-up; they do not silently claim all files were erased.
 
 ## Notifications
-The `notifyOrderParticipants` trigger sends status/payment changes to FCM tokens stored at `users/{uid}/device_tokens/{token}`. The mobile app still needs Firebase Messaging setup, notification permission prompts, token registration and APNs credentials for iOS before push delivery works end-to-end.
+The `notifyOrderParticipants` trigger sends status/payment changes to FCM tokens stored at `users/{uid}/device_tokens/{token}`. The app now exposes an explicit “Enable booking notifications” action and stores Android/iOS FCM tokens. iOS still requires the Apple Developer push capability, APNs authentication key and Firebase Cloud Messaging APNs configuration before delivery works on iPhone.
 
 ## Still external / owner-controlled
 - Paystack merchant onboarding, secret, webhook registration and live/test mode.
