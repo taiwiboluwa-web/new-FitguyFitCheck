@@ -119,6 +119,11 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.customerId == request.auth.uid
         && request.resource.data.status == 'submitted'
+        && request.resource.data.tailorId is string
+        && request.resource.data.brief is string
+        && request.resource.data.brief.size() >= 15
+        && request.resource.data.brief.size() <= 1200
+        && request.resource.data.requestedDate is timestamp
         && request.resource.data.keys().hasAll([
           'customerId', 'tailorId', 'brief', 'status', 'createdAt'
         ])
