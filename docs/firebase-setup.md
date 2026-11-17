@@ -6,7 +6,7 @@ This repository now contains the FlutterFire initialization entry point and Fire
 Install Flutter stable, then from this repository root run:
 
 ```bash
-flutter create --platforms=android,ios --org com.bluehaven.fitcheck .
+flutter create --platforms=android,ios --org com.fitcheck.fitcheck .
 flutter pub get
 ```
 
@@ -64,13 +64,13 @@ The app now presents Google, Apple and phone-number signup. The account-type cho
 
 ### Google
 1. Firebase Console → Authentication → Sign-in method → enable Google.
-2. Register the exact Android package `com.bluehaven.fitcheck` and iOS bundle `com.bluehaven.fitcheck` in the same Firebase project.
+2. Register the exact Android package `com.fitcheck.fitcheck` and iOS bundle `com.fitcheck.fitcheck` in the same Firebase project.
 3. Add the Android SHA-1 and SHA-256 fingerprints for debug and release signing certificates.
 4. Download the matching `google-services.json` and `GoogleService-Info.plist` from Firebase. Add the iOS plist to the Runner target in Xcode and configure its `REVERSED_CLIENT_ID` as a URL scheme. Keep these files out of public commits if your project policy requires it.
 5. For Google sign-in on Android, configure the OAuth web client ID and verify the Android OAuth client uses the exact package name and SHA fingerprints.
 
 ### Apple
-1. In the Apple Developer portal, enable Sign in with Apple for the App ID `com.bluehaven.fitcheck`.
+1. In the Apple Developer portal, enable Sign in with Apple for the App ID `com.fitcheck.fitcheck`.
 2. Firebase Console → Authentication → Sign-in method → Apple: enable the provider and enter the Apple Team ID, Services ID / client ID and private key details requested by Firebase.
 3. The iOS Runner target includes the Sign in with Apple entitlement and Xcode capability. The actual Apple team and provisioning profile must be selected by the account owner.
 4. For web sign-in, configure the Firebase OAuth redirect domain and the Apple Services ID return URL in Apple Developer.
@@ -80,3 +80,15 @@ Enable Phone Authentication in Firebase, add the Android SHA fingerprints and co
 
 ### Preview mode
 The browser build launched with `--dart-define=FITCHECK_DEMO=true` shows a preview-only signup journey. Google and Apple buttons simulate the provider step, while the phone preview validates the format and continues without sending an SMS or creating an account. Do not mistake this preview for live authentication.
+
+
+## Confirmed application identifiers
+
+The Firebase project is `fitcheck-403da`. Register both native apps with the same identifier:
+
+- Android package / application ID: `com.fitcheck.fitcheck`
+- iOS bundle identifier: `com.fitcheck.fitcheck`
+
+The Android Gradle configuration applies the Google Services plugin (version 4.6.0) through the settings plugin block and applies it to the app module. Place the Firebase Android configuration downloaded from the Firebase Console at `android/app/google-services.json`. Do not add a separate native Firebase BoM or Analytics dependency just for FlutterFire: the Flutter Firebase plugins manage their native SDK dependencies. Add the Flutter `firebase_analytics` package only if product analytics is intentionally enabled.
+
+For iOS, place the matching `GoogleService-Info.plist` in `ios/Runner` and ensure it is added to the Runner target in Xcode. Run FlutterFire CLI configuration after both apps are registered to generate the platform-specific `lib/firebase_options.dart` file. The checked-in options file is currently a template and is not live project configuration.
