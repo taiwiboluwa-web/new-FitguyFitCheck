@@ -31,6 +31,38 @@ if script not in html:
 p.write_text(html)
 PY
 
+# Installable PWA shell: copy committed PWA assets after Flutter generates web/.
+mkdir -p web/icons
+cp pwa/manifest.json web/manifest.json
+cp pwa/fitcheck-icon.svg web/icons/fitcheck-icon.svg
+cp pwa/fitcheck-icon.svg web/icons/Icon-192.svg
+base64 -d pwa/fitcheck-icon-192.png.base64 > web/icons/Icon-192.png
+cp web/icons/Icon-192.png web/icons/apple-touch-icon.png
+cp pwa/install.js web/install.js
+
+python3 - <<'PY'
+from pathlib import Path
+p = Path("web/index.html")
+html = p.read_text()
+head = [
+    '<link rel="manifest" href="manifest.json">',
+    '<link rel="icon" type="image/svg+xml" href="icons/fitcheck-icon.svg">',
+    '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">',
+    '<meta name="theme-color" content="#2F0B59">',
+    '<meta name="description" content="Discover styles, connect with tailors and preview your fit with FitCheck.">',
+    '<meta name="apple-mobile-web-app-capable" content="yes">',
+    '<meta name="apple-mobile-web-app-title" content="FitCheck">',
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
+]
+for line in head:
+    if line not in html:
+        html = html.replace("</head>", "  " + line + chr(10) + "</head>")
+script = '<script src="install.js" defer></script>'
+if script not in html:
+    html = html.replace("</body>", "  " + script + chr(10) + "</body>")
+p.write_text(html)
+PY
+
 # Optional licensed, rigged GLB assets can be configured as Vercel build
 # environment variables. Never put private credentials in these values.
 AVATAR_ARGS=()
