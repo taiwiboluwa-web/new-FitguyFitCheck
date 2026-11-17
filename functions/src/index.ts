@@ -467,6 +467,7 @@ export const deleteMyAccount = onCall(async (request) => {
       patch.customerDeleted = true;
       patch.measurementSnapshot = {};
       patch.paymentEmail = FieldValue.delete();
+      patch.paystackAuthorizationUrl = FieldValue.delete();
     }
     if (order.get("tailorId") === uid) {
       patch.tailorId = "deleted_account";
