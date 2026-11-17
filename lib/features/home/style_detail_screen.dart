@@ -63,6 +63,26 @@ class StyleDetailScreen extends StatelessWidget {
         Text(style.description.isEmpty ? 'A design from the FitCheck style collection.' : style.description, style: const TextStyle(color: _muted, fontSize: 12, height: 1.55)),
         const SizedBox(height: 12),
         Text('Starting estimate  $_price', style: const TextStyle(color: _plum, fontSize: 16, fontWeight: FontWeight.w900)),
+        if (style.sizeMeasurements.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text('GARMENT SIZE SPECIFICATION  ·  ${style.sizeLabel.isEmpty ? 'CUSTOM SIZE' : style.sizeLabel.toUpperCase()}', style: const TextStyle(color: _ink, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFEAE3DC))),
+            child: Wrap(
+              spacing: 18, runSpacing: 12,
+              children: style.sizeMeasurements.entries.map((entry) => SizedBox(
+                width: 112,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(entry.key.replaceAll(RegExp(r'([A-Z])'), ' $1').toUpperCase(), style: const TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 3),
+                  Text('${entry.value.toStringAsFixed(1)} ${style.sizeUnit}', style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w900)),
+                ]),
+              )).toList(),
+            ),
+          ),
+        ],
         if (style.availableFabrics.isNotEmpty) ...[
           const SizedBox(height: 17),
           const Text('FABRIC OPTIONS', style: TextStyle(color: _ink, fontSize: 10, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
