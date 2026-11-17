@@ -8,11 +8,11 @@ class AvatarMorph3DView extends StatefulWidget {
   const AvatarMorph3DView({
     super.key, required this.skinTone, required this.shoulders,
     required this.chest, required this.waist, required this.hips,
-    required this.thighs, required this.height, required this.masculine,
+    required this.thighs, required this.height, required this.masculine,\n    required this.faceWidth, required this.eyeSize, required this.noseWidth,\n    required this.lipFullness, required this.hairStyle, required this.hairColor,\n    required this.garmentEase, required this.garmentLength, required this.garmentSleeve, required this.garmentColor,
   });
   final Color skinTone;
   final double shoulders, chest, waist, hips, thighs, height;
-  final bool masculine;
+  final bool masculine;\n  final double faceWidth, eyeSize, noseWidth, lipFullness;\n  final int hairStyle;\n  final int hairColor;\n  final double garmentEase, garmentLength, garmentSleeve;\n  final int garmentColor;
 
   @override
   State<AvatarMorph3DView> createState() => _AvatarMorph3DViewState();
@@ -75,7 +75,7 @@ class _AvatarMorph3DViewState extends State<AvatarMorph3DView> {
         window.fitcheckAvatar.setMorph('body_height', ${widget.height});
         window.fitcheckAvatar.setShape('body_height', ${widget.height});
         window.fitcheckAvatar.setShape('thigh_volume', ${widget.thighs});
-        window.fitcheckAvatar.setShape('arm_volume', ${masculine ? 0.62 : 0.48});
+        window.fitcheckAvatar.setShape('arm_volume', ${masculine ? 0.62 : 0.48});\n        window.fitcheckAvatar.setFace('face_width', ${widget.faceWidth});\n        window.fitcheckAvatar.setFace('eye_size', ${widget.eyeSize});\n        window.fitcheckAvatar.setFace('nose_width', ${widget.noseWidth});\n        window.fitcheckAvatar.setFace('lip_fullness', ${widget.lipFullness});\n        window.fitcheckAvatar.setFace('hair_style', ${widget.hairStyle});\n        window.fitcheckAvatar.setFace('hair_color', ${widget.hairColor});\n        window.fitcheckAvatar.setGarment('ease', ${widget.garmentEase});\n        window.fitcheckAvatar.setGarment('length', ${widget.garmentLength});\n        window.fitcheckAvatar.setGarment('sleeve', ${widget.garmentSleeve});\n        window.fitcheckAvatar.setGarment('color', ${widget.garmentColor});
       }
     """);
   }
