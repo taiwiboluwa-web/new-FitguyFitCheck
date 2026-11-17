@@ -30,3 +30,18 @@ final currentUserProvider = StreamProvider<UserModel?>((ref) {
 
 final stylesProvider = StreamProvider<List<StyleModel>>((ref) =>
   ref.watch(styleRepositoryProvider).watchStyles());
+
+/// Public tailor-made pieces appear alongside curated FitCheck styles.
+final tailorProductsProvider = StreamProvider<List<StyleModel>>((ref) =>
+  ref.watch(firestoreProvider).collection('tailor_products')
+    .where('isActive', isEqualTo: true)
+    .snapshots()
+    .map((snapshot) => snapshot.docs.map((doc) {
+      final data = doc.data();
+      return StyleModel.fromMap({
+        ...data,
+        'id': doc.id,
+        'startingPrice': data['price'] ?? 0,
+        'isTrending': false,
+      });
+    }).toList()));
