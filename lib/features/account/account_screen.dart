@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../models/user_model.dart';
 import '../../providers/app_providers.dart';
 
@@ -225,13 +226,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF21152A),
+                  color: const Color(0xFFF7F0E6),
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('FITCHECK ACCOUNT', style: TextStyle(color: Color(0xFFE6D5B7), fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.w900)),
+                    const Text('FITCHECK ACCOUNT', style: TextStyle(color: Color(0xFF4A3A2B), fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 10),
                     Text(user.fullName?.isNotEmpty == true ? user.fullName! : 'Welcome to FitCheck', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 5),
@@ -276,7 +277,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               const SizedBox(height: 8),
               const Text(
                 'Your measurements and body-reference photos remain private unless you explicitly choose to share them for a fitting. Account deletion removes personal profile data and private uploads; order audit records are retained in anonymised form.',
-                style: TextStyle(fontSize: 12, height: 1.55, color: Color(0xFF77717A)),
+                style: TextStyle(fontSize: 12, height: 1.55, color: Color(0xFFB8AABD)),
               ),
               const SizedBox(height: 24),
               OutlinedButton.icon(
@@ -329,8 +330,8 @@ class _AccountRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
     contentPadding: EdgeInsets.zero,
-    leading: Icon(icon, color: const Color(0xFF68436F)),
-    title: Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF77717A))),
+    leading: Icon(icon, color: const Color(0xFF754A91)),
+    title: Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFFB8AABD))),
     subtitle: Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
     trailing: onTap == null ? null : const Icon(Icons.edit_outlined, size: 17),
     onTap: onTap,
@@ -395,11 +396,11 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.calendar_today_outlined, size: 38, color: Color(0xFF68436F)),
+                          const Icon(Icons.calendar_today_outlined, size: 38, color: Color(0xFF754A91)),
                           const SizedBox(height: 12),
                           Text(isTailorView ? 'No booking requests yet' : 'Your next great fit starts here', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
                           const SizedBox(height: 6),
-                          Text(isTailorView ? 'New customer requests will appear here.' : 'When you request an appointment, its status will appear here.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF77717A))),
+                          Text(isTailorView ? 'New customer requests will appear here.' : 'When you request an appointment, its status will appear here.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB8AABD))),
                         ],
                       ),
                     ),
@@ -559,9 +560,9 @@ class _BookingCardState extends State<_BookingCard> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppConstants.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEAE3DC)),
+        border: Border.all(color: const Color(0xFF403249)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -571,16 +572,16 @@ class _BookingCardState extends State<_BookingCard> {
               Expanded(child: Text(isTailor ? 'Customer booking' : 'Tailoring appointment', style: const TextStyle(fontWeight: FontWeight.w900))),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                decoration: BoxDecoration(color: const Color(0xFFECE3EA), borderRadius: BorderRadius.circular(20)),
-                child: Text(statusLabel.toUpperCase(), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFF68436F))),
+                decoration: BoxDecoration(color: const Color(0xFF33253D), borderRadius: BorderRadius.circular(20)),
+                child: Text(statusLabel.toUpperCase(), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFF754A91))),
               ),
             ],
           ),
           const SizedBox(height: 9),
-          Text(date == null ? 'Appointment date pending' : DateFormat('EEE, d MMM yyyy · h:mm a').format(date.toLocal()), style: const TextStyle(fontSize: 12, color: Color(0xFF77717A))),
+          Text(date == null ? 'Appointment date pending' : DateFormat('EEE, d MMM yyyy · h:mm a').format(date.toLocal()), style: const TextStyle(fontSize: 12, color: Color(0xFFB8AABD))),
           const SizedBox(height: 5),
           Text('Total estimate: ${_money(data['totalPrice'])}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
-          Text('Amount due: ${_money(data['depositAmount'])} · Payment: ${payment.replaceAll('_', ' ')}', style: const TextStyle(fontSize: 11, color: Color(0xFF77717A))),
+          Text('Amount due: ${_money(data['depositAmount'])} · Payment: ${payment.replaceAll('_', ' ')}', style: const TextStyle(fontSize: 11, color: Color(0xFFB8AABD))),
           if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
           if (canRespond) ...[
             const SizedBox(height: 12),
