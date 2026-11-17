@@ -201,7 +201,7 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
                 ),
                 const SizedBox(height: 17),
                 const SizedBox(height: 18),
-                Avatar3DViewer(modelUrl: hasModel ? modelUrl : null),
+                const Avatar3DViewer(),
               ],
             ),
           ),
