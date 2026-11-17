@@ -67,7 +67,7 @@ class _TailorStudioScreenState extends ConsumerState<TailorStudioScreen> {
                       decoration: BoxDecoration(
                         color: _studioInk,
                         borderRadius: BorderRadius.circular(24),
-                        gradient: const LinearGradient(colors: [Color(0xFF21152A), Color(0xFF49305D)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                        gradient: const LinearGradient(colors: [Color(0xFFF7F0E6), Color(0xFF49305D)], begin: Alignment.topLeft, end: Alignment.bottomRight),
                       ),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const Text('THE DESIGNER WORKSPACE', style: TextStyle(color: _studioGold, fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w900)),
@@ -92,9 +92,9 @@ class _TailorStudioScreenState extends ConsumerState<TailorStudioScreen> {
                           selected: _section == i,
                           onSelected: (_) => setState(() => _section = i),
                           selectedColor: _studioInk,
-                          backgroundColor: Colors.white,
+                          backgroundColor: AppConstants.surface,
                           labelStyle: TextStyle(color: _section == i ? Colors.white : _studioInk, fontWeight: FontWeight.w700),
-                          side: BorderSide(color: _section == i ? _studioInk : const Color(0xFFE8E1DA)),
+                          side: BorderSide(color: _section == i ? _studioInk : const Color(0xFF403249)),
                         ),
                       ))),
                     ),
@@ -151,7 +151,7 @@ class _TailorStudioDemoScreen extends StatelessWidget {
         ])),
       ]),
       const SizedBox(height:20),
-      Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:_studioInk,borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(colors:[Color(0xFF21152A),Color(0xFF49305D)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:_studioInk,borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(colors:[Color(0xFFF7F0E6),Color(0xFF49305D)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('DESIGNER WORKSPACE PREVIEW',style:TextStyle(color:_studioGold,fontSize:9,letterSpacing:1.8,fontWeight:FontWeight.w900)),
         SizedBox(height:10),Text('Everything you make, in one beautiful place.',style:TextStyle(color:Colors.white,fontSize:25,height:1.1,fontWeight:FontWeight.w900)),
         SizedBox(height:8),Text('The live preview shows the tailor experience. Connect the production Firebase project to upload products and save private business records.',style:TextStyle(color:Colors.white70,fontSize:12,height:1.5)),
@@ -166,7 +166,7 @@ class _TailorStudioDemoScreen extends StatelessWidget {
       _StudioFeature(icon:Icons.draw_outlined,title:'Freehand sketchbook',detail:'Sketch outfit concepts, save your drafts and build a reusable design library.',onTap:()=>_showDemoFeatureNotice(context,'Freehand sketchbook')),
       _StudioFeature(icon:Icons.straighten_rounded,title:'Private client book',detail:'Organise client measurements, fitting notes and consent to store their records.',onTap:()=>_showDemoFeatureNotice(context,'Private client book')),
       const SizedBox(height:16),
-      Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:const Color(0xFFECE3EA),borderRadius:BorderRadius.circular(16)),child:const Text('PREVIEW MODE  ·  Sample counts and content are illustrative. Saving and uploads become active when the production Firebase backend is enabled.',style:TextStyle(fontSize:10,color:_studioInk,height:1.5))),
+      Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:const Color(0xFF33253D),borderRadius:BorderRadius.circular(16)),child:const Text('PREVIEW MODE  ·  Sample counts and content are illustrative. Saving and uploads become active when the production Firebase backend is enabled.',style:TextStyle(fontSize:10,color:_studioInk,height:1.5))),
     ])),
   );
 }
@@ -487,7 +487,7 @@ class _ProductsSectionState extends State<_ProductsSection> {
     const SizedBox(height: 16),
     InkWell(onTap: _pickImage, borderRadius: BorderRadius.circular(20), child: Container(
       height: 190, width: double.infinity,
-      decoration: BoxDecoration(color: const Color(0xFFECE3EA), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white, width: 2)),
+      decoration: BoxDecoration(color: const Color(0xFF33253D), borderRadius: BorderRadius.circular(20), border: Border.all(color: AppConstants.border, width: 2)),
       child: _image == null ? const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(Icons.add_photo_alternate_outlined, size: 35, color: _studioPlum),
         SizedBox(height: 8), Text('Add garment photo', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -498,7 +498,7 @@ class _ProductsSectionState extends State<_ProductsSection> {
     _field('Garment name',_name,'e.g. Tailored senator set'),
     DropdownButtonFormField<String>(
       value:_category.text,
-      decoration:InputDecoration(labelText:'Garment category',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))),
+      decoration:InputDecoration(labelText:'Garment category',filled:true,fillColor:AppConstants.elevatedSurface,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))),
       items:const ['Native','Ankara','Suit','Dress','Thobe','Aso-ebi','Casual'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),
       onChanged:(value){if(value!=null){_category.text=value;setState((){});}},
     ),
@@ -576,7 +576,7 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
   final List<List<Offset>> _strokes=[];
   final List<int> _strokeColors=[];
   List<Offset> _active=[];
-  Color _ink=const Color(0xFF21152A);
+  Color _ink=const Color(0xFFF7F0E6);
   double _width=3;
   bool _saving=false;
 
@@ -586,12 +586,12 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
     const Text('A simple freehand design pad. Your saved sketches stay private in your account.',style:TextStyle(color:_studioMuted,fontSize:12,height:1.5)),
     const SizedBox(height:14),
     Row(children:[
-      _toolColor(const Color(0xFF21152A)),_toolColor(const Color(0xFFD5A00B)),_toolColor(const Color(0xFF7F56D6)),_toolColor(const Color(0xFF287A70)),
+      _toolColor(const Color(0xFFF7F0E6)),_toolColor(const Color(0xFFD9B86C)),_toolColor(const Color(0xFF8A5AA8)),_toolColor(const Color(0xFF287A70)),
       const Spacer(),
       IconButton(onPressed:()=>setState(() { _strokes.clear(); _strokeColors.clear(); _active.clear(); }),icon:const Icon(Icons.delete_outline)),
       IconButton(onPressed:()=>setState(() { if(_strokes.isNotEmpty) { _strokes.removeLast(); if(_strokeColors.isNotEmpty) _strokeColors.removeLast(); } }),icon:const Icon(Icons.undo)),
     ]),
-    Container(height:380,width:double.infinity,decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE8E1DA))),child:GestureDetector(
+    Container(height:380,width:double.infinity,decoration:BoxDecoration(color:AppConstants.surface,borderRadius:BorderRadius.circular(18),border:Border.all(color:AppConstants.border)),child:GestureDetector(
       onPanStart:(d)=>setState(()=>_active=[d.localPosition]),
       onPanUpdate:(d)=>setState(()=>_active.add(d.localPosition)),
       onPanEnd:(d)=>setState(() { _strokes.add(List.of(_active)); _strokeColors.add(_ink.value); _active=[]; }),
@@ -621,11 +621,11 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
                 restored.length,
                 (index) => index < savedColors.length && savedColors[index] is num
                     ? (savedColors[index] as num).toInt()
-                    : const Color(0xFF21152A).value,
+                    : const Color(0xFFF7F0E6).value,
               ));
           });
         },
-        leading:const CircleAvatar(backgroundColor:Color(0xFFECE2EF),child:Icon(Icons.draw_outlined,color:_studioPlum)),
+        leading:const CircleAvatar(backgroundColor:Color(0xFF3A2948),child:Icon(Icons.draw_outlined,color:_studioPlum)),
         title:Text(data['title']??'Untitled sketch'),
         subtitle:Text('${(data['strokes'] as List? ?? []).length} strokes · Tap to reopen'),
         trailing:Wrap(spacing:0,children:[IconButton(tooltip:'Rename sketch',icon:const Icon(Icons.edit_outlined),onPressed:()=>_renameSketch(doc.reference,(data['title']??'Untitled sketch').toString())),IconButton(tooltip:'Delete sketch',icon:const Icon(Icons.delete_outline),onPressed:()=>doc.reference.delete())]));}).toList());
@@ -835,7 +835,7 @@ class _ClientBookSectionState extends State<_ClientBookSection>{
     StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('client_book').orderBy('name').snapshots(),builder:(context,snapshot){
       if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
       if(snapshot.data!.docs.isEmpty)return const Padding(padding:EdgeInsets.all(12),child:Text('No client records yet.'));
-      return Column(children:snapshot.data!.docs.map((d){final m=d.data();final measurements=Map<String,dynamic>.from(m['measurements']??{});return Card(color:Colors.white,child:ExpansionTile(title:Text(m['name']??'Client',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['phone']??''} · ${measurements.length} measurements'),children:[Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(measurements.entries.map((e)=>'${e.key}: ${e.value} ${m['unit']??'cm'}').join('   •   ')),if((m['notes']??'').toString().isNotEmpty)Text('Notes: ${m['notes']}'),Align(alignment:Alignment.centerRight,child:Wrap(spacing:4,children:[TextButton.icon(onPressed:()=>_editClient(d.reference,m),icon:const Icon(Icons.edit_outlined),label:const Text('Edit')),TextButton.icon(onPressed:()=>d.reference.delete(),icon:const Icon(Icons.delete_outline),label:const Text('Delete'))]))]))]));}).toList());
+      return Column(children:snapshot.data!.docs.map((d){final m=d.data();final measurements=Map<String,dynamic>.from(m['measurements']??{});return Card(color:AppConstants.surface,child:ExpansionTile(title:Text(m['name']??'Client',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['phone']??''} · ${measurements.length} measurements'),children:[Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(measurements.entries.map((e)=>'${e.key}: ${e.value} ${m['unit']??'cm'}').join('   •   ')),if((m['notes']??'').toString().isNotEmpty)Text('Notes: ${m['notes']}'),Align(alignment:Alignment.centerRight,child:Wrap(spacing:4,children:[TextButton.icon(onPressed:()=>_editClient(d.reference,m),icon:const Icon(Icons.edit_outlined),label:const Text('Edit')),TextButton.icon(onPressed:()=>d.reference.delete(),icon:const Icon(Icons.delete_outline),label:const Text('Delete'))]))]))]));}).toList());
     }),
   ]);
 }
@@ -846,16 +846,16 @@ class _StudioPage extends StatelessWidget{
 }
 class _MetricCard extends StatelessWidget{
   const _MetricCard({required this.label,required this.value,required this.icon});final String label,value;final IconData icon;
-  @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE8E1DA))),child:Row(children:[Icon(icon,color:_studioPlum),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900)),Text(label,style:const TextStyle(fontSize:10,color:_studioMuted))]))]));
+  @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFF403249))),child:Row(children:[Icon(icon,color:_studioPlum),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900)),Text(label,style:const TextStyle(fontSize:10,color:_studioMuted))]))]));
 }
 class _StudioFeature extends StatelessWidget{
   const _StudioFeature({required this.icon,required this.title,required this.detail,required this.onTap});final IconData icon;final String title,detail;final VoidCallback onTap;
-  @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.only(bottom:10),child:Material(color:Colors.white,borderRadius:BorderRadius.circular(18),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(18),child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFFECE2EF),borderRadius:BorderRadius.circular(13)),child:Icon(icon,color:_studioPlum)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),const SizedBox(height:4),Text(detail,style:const TextStyle(fontSize:11,color:_studioMuted,height:1.4))])),const Icon(Icons.chevron_right_rounded)])))));
+  @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.only(bottom:10),child:Material(color:AppConstants.surface,borderRadius:BorderRadius.circular(18),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(18),child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFF3A2948),borderRadius:BorderRadius.circular(13)),child:Icon(icon,color:_studioPlum)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),const SizedBox(height:4),Text(detail,style:const TextStyle(fontSize:11,color:_studioMuted,height:1.4))])),const Icon(Icons.chevron_right_rounded)])))));
 }
 class _StudioAction extends StatelessWidget{
   const _StudioAction(this.label,this.icon,this.onTap);final String label;final IconData icon;final VoidCallback onTap;
   @override Widget build(BuildContext context)=>OutlinedButton.icon(onPressed:onTap,icon:Icon(icon,size:16),label:Text(label),style:OutlinedButton.styleFrom(foregroundColor:Colors.white,side:BorderSide(color:Colors.white.withValues(alpha:.3))));
 }
-Widget _field(String label,TextEditingController controller,String hint,{int maxLines=1,TextInputType? keyboard})=>Padding(padding:const EdgeInsets.only(bottom:11),child:TextField(controller:controller,maxLines:maxLines,keyboardType:keyboard,decoration:InputDecoration(labelText:label,hintText:hint,filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE8E1DA))),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE8E1DA))))));
+Widget _field(String label,TextEditingController controller,String hint,{int maxLines=1,TextInputType? keyboard})=>Padding(padding:const EdgeInsets.only(bottom:11),child:TextField(controller:controller,maxLines:maxLines,keyboardType:keyboard,decoration:InputDecoration(labelText:label,hintText:hint,filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFF403249))),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFF403249))))));
 Widget _unitPicker(String unit,ValueChanged<String> onChanged)=>SegmentedButton<String>(segments:const [ButtonSegment(value:'cm',label:Text('CM')),ButtonSegment(value:'in',label:Text('IN'))],selected:{unit},onSelectionChanged:(v)=>onChanged(v.first));
 Widget _measurementGrid(List<(String,TextEditingController)> fields,{ValueChanged<String>? onChanged})=>GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:2.4,crossAxisSpacing:10,mainAxisSpacing:0,children:fields.map((f)=>TextField(controller:f.$2,onChanged:onChanged,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:f.$1,border:const UnderlineInputBorder()))).toList());
