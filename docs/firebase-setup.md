@@ -107,3 +107,14 @@ flutter pub get
 ```
 
 This generates the real platform-specific `lib/firebase_options.dart`. The checked-in options file is currently a safe template and is not live project configuration. The Android JSON and iOS plist are app configuration files, not service-account credentials; never commit service-account private keys, Admin SDK credentials, or signing keys.
+
+
+## Android Firebase configuration status
+
+The Firebase Android configuration supplied for this project has been added at `android/app/google-services.json`. Its project ID is `fitcheck-403da`, its Android package is `com.fitcheck.fitcheck`, and its app ID is `1:235010229978:android:c0d6a4b88d8b4c9d62c7e3`. The package matches the Android Gradle application ID.
+
+`lib/firebase_options.dart` now contains the matching Android Firebase options, so Android no longer depends on placeholder environment variables for Firebase initialisation. The iOS and web options remain intentionally unconfigured until their own app registrations/configuration are supplied; run the FlutterFire CLI command above after registering those apps.
+
+**Google provider is not fully configured yet:** the supplied JSON has empty `oauth_client` and `other_platform_oauth_client` arrays. Enable Google in Firebase Authentication, configure the Android OAuth client using the package name and signing SHA fingerprints, then download the refreshed `google-services.json` if Firebase provides an updated one. The app's native Google sign-in also needs the Web OAuth client ID supplied as `GOOGLE_SERVER_CLIENT_ID` at build time. Do not guess or hardcode an OAuth client ID.
+
+Phone authentication also requires enabling Phone in Firebase Authentication and adding the Android SHA-1/SHA-256 fingerprints. Firebase project configuration alone does not enable sign-in providers.
