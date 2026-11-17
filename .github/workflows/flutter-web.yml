@@ -23,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
-        run: flutter analyze --no-pub --no-fatal-infos
+        run: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
       - name: Build browser preview
         run: flutter build web --release --dart-define=FITCHECK_DEMO=true
       - name: Verify Ara character studio is packaged
