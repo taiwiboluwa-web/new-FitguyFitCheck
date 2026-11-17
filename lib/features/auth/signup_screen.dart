@@ -87,7 +87,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     'account-exists-with-different-credential' => 'An account already exists with this email. Sign in using its original method, then link your provider.',
     'network-request-failed' => 'You appear to be offline. Check your connection and try again.',
     'operation-not-allowed' => 'This sign-in method has not been enabled for FitCheck yet.',
-    'popup-closed-by-user' or 'web-context-cancelled' => 'Sign-in was cancelled.',
+    'popup-closed-by-user' || 'web-context-cancelled' => 'Sign-in was cancelled.',
     'user-disabled' => 'This account has been disabled. Contact FitCheck support.',
     _ => error.message ?? 'Sign-in failed. Please try again.',
   };
