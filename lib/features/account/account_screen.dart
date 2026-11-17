@@ -441,6 +441,31 @@ class _BookingCardState extends State<_BookingCard> {
     }
   }
 
+  Future<void> _accept() async {
+    final amount = TextEditingController(text: (widget.order.data()['tailoringPrice'] ?? widget.order.data()['totalPrice'] ?? '').toString());
+    final value = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirm tailoring price'),
+        content: TextField(
+          controller: amount,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Final price (NGN)', prefixText: '₦ '),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, int.tryParse(amount.text.trim())), child: const Text('Accept & set price')),
+        ],
+      ),
+    );
+    amount.dispose();
+    if (value == null || value < 1000) {
+      if (mounted && value != null) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a valid final price of at least ₦1,000.')));
+      return;
+    }
+    await _call('respondToBooking', {'orderId': widget.order.id, 'decision': 'accepted', 'finalPrice': value});
+  }
+
   Future<void> _pay() async {
     final email = TextEditingController();
     final value = await showDialog<String>(
@@ -546,14 +571,14 @@ class _BookingCardState extends State<_BookingCard> {
           Text(date == null ? 'Appointment date pending' : DateFormat('EEE, d MMM yyyy · h:mm a').format(date.toLocal()), style: const TextStyle(fontSize: 12, color: Color(0xFF77717A))),
           const SizedBox(height: 5),
           Text('Total estimate: ${_money(data['totalPrice'])}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
-          Text('Deposit: ${_money(data['depositAmount'])} · Payment: ${payment.replaceAll('_', ' ')}', style: const TextStyle(fontSize: 11, color: Color(0xFF77717A))),
+          Text('Amount due: ${_money(data['depositAmount'])} · Payment: ${payment.replaceAll('_', ' ')}', style: const TextStyle(fontSize: 11, color: Color(0xFF77717A))),
           if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
           if (canRespond) ...[
             const SizedBox(height: 12),
             Row(children: [
               Expanded(child: OutlinedButton(onPressed: _busy ? null : () => _call('respondToBooking', {'orderId': widget.order.id, 'decision': 'declined'}), child: const Text('Decline'))),
               const SizedBox(width: 8),
-              Expanded(child: FilledButton(onPressed: _busy ? null : () => _call('respondToBooking', {'orderId': widget.order.id, 'decision': 'accepted'}), child: const Text('Accept booking'))),
+              Expanded(child: FilledButton(onPressed: _busy ? null : _accept, child: const Text('Accept booking'))),
             ]),
           ],
           if (canReviewCancellation) ...[
@@ -566,7 +591,7 @@ class _BookingCardState extends State<_BookingCard> {
           ],
           if (canPay) ...[
             const SizedBox(height: 12),
-            SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy ? null : _pay, child: const Text('Pay booking deposit securely'))),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy ? null : _pay, child: const Text('Pay accepted booking amount securely'))),
           ],
           if (canStartWork) ...[
             const SizedBox(height: 12),
