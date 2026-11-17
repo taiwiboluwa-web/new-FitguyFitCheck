@@ -16,8 +16,24 @@ class SignUpScreen extends StatefulWidget {
 }
 
 class _SignUpScreenState extends State<SignUpScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _firstName = TextEditingController();
+  final _lastName = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   bool _busy = false;
+  bool _obscurePassword = true;
+  bool _isLogin = false;
   String? _error;
+
+  @override
+  void dispose() {
+    _firstName.dispose();
+    _lastName.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
 
   Future<void> _continueWithGoogle() async {
     if (widget.demoMode) {
@@ -47,7 +63,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
         );
         await FirebaseAuth.instance.signInWithCredential(credential);
       }
-      // AuthGate now takes the user to the final account-type step if needed.
     } on FirebaseAuthException catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
     } catch (_) {
@@ -73,7 +88,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
       } else {
         await FirebaseAuth.instance.signInWithProvider(provider);
       }
-      // AuthGate now takes the user to the final account-type step if needed.
     } on FirebaseAuthException catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
     } catch (_) {
@@ -83,8 +97,43 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
   }
 
+  Future<void> _submitEmail() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() { _busy = true; _error = null; });
+    try {
+      if (widget.demoMode) {
+        _openDemoRoleSelection('Email');
+        return;
+      }
+      final credential = _isLogin
+          ? await FirebaseAuth.instance.signInWithEmailAndPassword(
+              email: _email.text.trim(),
+              password: _password.text,
+            )
+          : await FirebaseAuth.instance.createUserWithEmailAndPassword(
+              email: _email.text.trim(),
+              password: _password.text,
+            );
+      if (!_isLogin) {
+        final fullName = '${_firstName.text.trim()} ${_lastName.text.trim()}'.trim();
+        if (fullName.isNotEmpty) await credential.user?.updateDisplayName(fullName);
+      }
+    } on FirebaseAuthException catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } catch (_) {
+      if (mounted) setState(() => _error = 'We could not complete that request. Please try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   String _friendlyError(FirebaseAuthException error) => switch (error.code) {
     'account-exists-with-different-credential' => 'An account already exists with this email. Sign in using its original method, then link your provider.',
+    'email-already-in-use' => 'An account already exists with this email. Log in instead.',
+    'invalid-email' => 'Enter a valid email address.',
+    'weak-password' => 'Choose a stronger password with at least 8 characters.',
+    'user-not-found' || 'wrong-password' || 'invalid-credential' => 'The email or password is incorrect.',
     'network-request-failed' => 'You appear to be offline. Check your connection and try again.',
     'operation-not-allowed' => 'This sign-in method has not been enabled for FitCheck yet.',
     'popup-closed-by-user' || 'web-context-cancelled' => 'Sign-in was cancelled.',
@@ -94,13 +143,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   void _openPhone() {
     if (widget.demoMode) {
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => const _DemoPhoneSignupScreen(),
-      ));
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const _DemoPhoneSignupScreen()));
     } else {
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => const PhoneAuthScreen(),
-      ));
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PhoneAuthScreen()));
     }
   }
 
@@ -110,310 +155,281 @@ class _SignUpScreenState extends State<SignUpScreen> {
     ));
   }
 
+  Widget _field({
+    required String label,
+    required TextEditingController controller,
+    String? hint,
+    TextInputType keyboardType = TextInputType.text,
+    String? Function(String?)? validator,
+    Widget? suffix,
+    bool obscure = false,
+    TextCapitalization capitalization = TextCapitalization.none,
+  }) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppConstants.primaryText)),
+          const SizedBox(height: 7),
+          TextFormField(
+            controller: controller,
+            keyboardType: keyboardType,
+            obscureText: obscure,
+            textCapitalization: capitalization,
+            validator: validator,
+            style: const TextStyle(fontSize: 13, color: AppConstants.primaryText),
+            decoration: InputDecoration(
+              hintText: hint,
+              suffixIcon: suffix,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+              filled: true,
+              fillColor: const Color(0xFF17131B),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFF38313D)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFF38313D)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppConstants.gold, width: 1.2),
+              ),
+              errorStyle: const TextStyle(fontSize: 10),
+            ),
+          ),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF0B0A0D),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 820;
-            final content = _signupContent(context, wide);
-            return SingleChildScrollView(
-              padding: EdgeInsets.symmetric(
-                horizontal: wide ? 34 : 22,
-                vertical: wide ? 24 : 18,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1120),
-                  child: wide
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              flex: 11,
-                              child: _fashionHero(height: 650),
-                            ),
-                            const SizedBox(width: 54),
-                            Expanded(flex: 9, child: content),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _brandHeader(),
-                            const SizedBox(height: 22),
-                            _fashionHero(height: 224),
-                            const SizedBox(height: 28),
-                            content,
-                          ],
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(22, 30, 22, 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 390),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: AppConstants.primaryText,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.checkroom_rounded, color: AppConstants.gold, size: 21),
                         ),
+                        const SizedBox(width: 10),
+                        const Text('FITCHECK', style: TextStyle(fontSize: 12, letterSpacing: 2.5, fontWeight: FontWeight.w900)),
+                        if (widget.demoMode) ...[
+                          const SizedBox(width: 10),
+                          const Text('PREVIEW', style: TextStyle(fontSize: 9, color: AppConstants.gold, letterSpacing: 1)),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 34),
+                    Text(
+                      _isLogin ? 'Welcome Back' : 'Sign Up Account',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -.5),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      _isLogin ? 'Log in to continue your FitCheck journey.' : 'Enter your personal data to create your account.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 11, color: Color(0xFFAAA2AD)),
+                    ),
+                    if (widget.demoMode) ...[
+                      const SizedBox(height: 13),
+                      const Text(
+                        'Preview only — no account is created and no SMS is sent.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 10, color: AppConstants.gold),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _SocialButton(
+                            label: 'Google',
+                            icon: const Text('G', style: TextStyle(color: Color(0xFF4285F4), fontWeight: FontWeight.w900, fontSize: 15)),
+                            onPressed: _busy ? null : _continueWithGoogle,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _SocialButton(
+                            label: 'Apple',
+                            icon: const Icon(Icons.apple_rounded, size: 17, color: AppConstants.primaryText),
+                            onPressed: _busy ? null : _continueWithApple,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        const Expanded(child: Divider(color: Color(0xFF37313A))),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text('or', style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: .55))),
+                        ),
+                        const Expanded(child: Divider(color: Color(0xFF37313A))),
+                      ],
+                    ),
+                    const SizedBox(height: 19),
+                    if (!_isLogin) ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _field(
+                              label: 'First Name',
+                              controller: _firstName,
+                              hint: 'e.g. Taiwo',
+                              capitalization: TextCapitalization.words,
+                              validator: (value) => value == null || value.trim().isEmpty ? 'Enter first name' : null,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _field(
+                              label: 'Last Name',
+                              controller: _lastName,
+                              hint: 'e.g. Boluwatife',
+                              capitalization: TextCapitalization.words,
+                              validator: (value) => value == null || value.trim().isEmpty ? 'Enter last name' : null,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    _field(
+                      label: 'Email',
+                      controller: _email,
+                      hint: 'you@example.com',
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (value) {
+                        final email = value?.trim() ?? '';
+                        return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email) ? null : 'Enter a valid email';
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    _field(
+                      label: 'Password',
+                      controller: _password,
+                      hint: _isLogin ? 'Enter your password' : 'At least 8 characters',
+                      obscure: _obscurePassword,
+                      validator: (value) {
+                        final password = value ?? '';
+                        return password.length >= 8 ? null : 'Password must be at least 8 characters';
+                      },
+                      suffix: IconButton(
+                        tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        icon: Icon(_obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 17, color: AppConstants.muted),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (!_isLogin)
+                      const Text('Must be at least 8 characters', style: TextStyle(fontSize: 9, color: Color(0xFFAAA2AD))),
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(_error!, style: const TextStyle(fontSize: 11, color: Color(0xFFFF9BA2))),
+                    ],
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: _busy ? null : _submitEmail,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppConstants.primaryText,
+                          foregroundColor: const Color(0xFF17121B),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                        ),
+                        child: _busy
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                            : Text(_isLogin ? 'Log In' : 'Sign Up', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Center(
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        children: [
+                          Text(
+                            _isLogin ? "Don't have an account? " : 'Already have an account? ',
+                            style: const TextStyle(fontSize: 10, color: Color(0xFFAAA2AD)),
+                          ),
+                          GestureDetector(
+                            onTap: _busy ? null : () => setState(() { _isLogin = !_isLogin; _error = null; }),
+                            child: Text(
+                              _isLogin ? 'Sign Up' : 'Log in',
+                              style: const TextStyle(fontSize: 10, color: AppConstants.primaryText, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: TextButton(
+                        onPressed: _busy ? null : _openPhone,
+                        child: const Text('Continue with phone number', style: TextStyle(fontSize: 10)),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _brandHeader() => Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: AppConstants.primaryText,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: const Icon(Icons.checkroom_rounded, color: AppConstants.gold, size: 26),
-          ),
-          const SizedBox(width: 12),
-          const Text(
-            'FITCHECK',
-            style: TextStyle(fontSize: 13, letterSpacing: 3, fontWeight: FontWeight.w900),
-          ),
-          const Spacer(),
-          if (widget.demoMode)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF33253D),
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: AppConstants.border),
-              ),
-              child: const Text(
-                'LIVE PREVIEW',
-                style: TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w900),
-              ),
-            ),
-        ],
-      );
-
-  Widget _fashionHero({required double height}) => ClipRRect(
-        borderRadius: BorderRadius.circular(26),
-        child: SizedBox(
-          height: height,
-          width: double.infinity,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.network(
-                'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1400&q=88',
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
-                errorBuilder: (context, error, stack) => Container(
-                  color: const Color(0xFF302238),
-                  child: const Center(
-                    child: Icon(Icons.checkroom_rounded, size: 86, color: AppConstants.gold),
-                  ),
-                ),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: .05),
-                      const Color(0xFF100B18).withValues(alpha: .22),
-                      const Color(0xFF100B18).withValues(alpha: .94),
-                    ],
-                    stops: const [0, .48, 1],
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 18,
-                left: 18,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF100B18).withValues(alpha: .72),
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: Colors.white.withValues(alpha: .22)),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.auto_awesome, size: 13, color: AppConstants.gold),
-                      SizedBox(width: 7),
-                      Text('FASHION, REIMAGINED', style: TextStyle(fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 22,
-                right: 22,
-                bottom: 22,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'MADE TO FIT.\nMADE TO BE YOU.',
-                      style: TextStyle(
-                        fontSize: height > 300 ? 38 : 27,
-                        height: 1.02,
-                        letterSpacing: -1.3,
-                        fontWeight: FontWeight.w900,
-                        color: AppConstants.primaryText,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Your style journey starts with a better fit.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFFE9DFE8), height: 1.4),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-
-  Widget _signupContent(BuildContext context, bool wide) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (wide) ...[
-            _brandHeader(),
-            const SizedBox(height: 56),
-          ],
-          Text(
-            'A better fit starts here.',
-            style: TextStyle(
-              fontSize: wide ? 39 : 32,
-              height: 1.08,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -1.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Discover your style, find talented designers and make every outfit feel like it was made for you.',
-            style: TextStyle(fontSize: 14, height: 1.65, color: Color(0xFFB8AABD)),
-          ),
-          if (widget.demoMode) ...[
-            const SizedBox(height: 18),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: const Color(0xFF2B2035),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppConstants.border),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline_rounded, size: 17, color: AppConstants.gold),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Preview only. You can explore the signup journey, but no account is created and no SMS is sent.',
-                      style: TextStyle(fontSize: 11, height: 1.5, color: Color(0xFFE9DFF0)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 30),
-          const Text(
-            'GET STARTED',
-            style: TextStyle(fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.w900, color: Color(0xFFB8AABD)),
-          ),
-          const SizedBox(height: 14),
-          _ProviderButton(
-            label: 'Continue with Google',
-            featured: true,
-            leading: const Text('G', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFF4285F4))),
-            onPressed: _busy ? null : _continueWithGoogle,
-          ),
-          const SizedBox(height: 11),
-          _ProviderButton(
-            label: 'Continue with Apple',
-            leading: const Icon(Icons.apple_rounded, size: 24, color: AppConstants.primaryText),
-            onPressed: _busy ? null : _continueWithApple,
-          ),
-          const SizedBox(height: 11),
-          _ProviderButton(
-            label: 'Continue with phone number',
-            leading: const Icon(Icons.phone_iphone_rounded, size: 21, color: AppConstants.primaryText),
-            onPressed: _busy ? null : _openPhone,
-          ),
-          if (_busy) ...[
-            const SizedBox(height: 18),
-            const LinearProgressIndicator(),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(color: const Color(0xFF3A2028), borderRadius: BorderRadius.circular(13)),
-              child: Text(_error!, style: const TextStyle(color: Color(0xFFFFA1A8), fontSize: 12, height: 1.5)),
-            ),
-          ],
-          const SizedBox(height: 25),
-          const Center(
-            child: Text(
-              'By continuing, you agree to FitCheck’s Terms of Service and Privacy Policy.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 10, height: 1.6, color: Color(0xFF9F93A8)),
-            ),
-          ),
-          const SizedBox(height: 18),
-          const Center(
-            child: Text(
-              'YOUR STYLE. YOUR PEOPLE. YOUR PERFECT FIT.',
-              style: TextStyle(fontSize: 8, letterSpacing: 1.5, fontWeight: FontWeight.w800, color: Color(0xFF9F93A8)),
-            ),
-          ),
-        ],
-      );
+  void _openDemoRoleSelection(String provider) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => _DemoRoleSelectionScreen(provider: provider),
+    ));
+  }
 }
 
-class _ProviderButton extends StatelessWidget {
-  const _ProviderButton({
-    required this.label,
-    required this.leading,
-    required this.onPressed,
-    this.featured = false,
-  });
+class _SocialButton extends StatelessWidget {
+  const _SocialButton({required this.label, required this.icon, required this.onPressed});
   final String label;
-  final Widget leading;
+  final Widget icon;
   final VoidCallback? onPressed;
-  final bool featured;
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: double.infinity,
-        height: 60,
+        height: 43,
         child: OutlinedButton(
           onPressed: onPressed,
           style: OutlinedButton.styleFrom(
-            foregroundColor: featured ? const Color(0xFF21162B) : AppConstants.primaryText,
-            backgroundColor: featured ? AppConstants.gold : AppConstants.surface,
-            side: BorderSide(color: featured ? AppConstants.gold : AppConstants.border),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            backgroundColor: const Color(0xFF19171C),
+            foregroundColor: AppConstants.primaryText,
+            side: const BorderSide(color: Color(0xFF302B34)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
           ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox(width: 38, child: Center(child: leading)),
-              Expanded(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    color: featured ? const Color(0xFF21162B) : AppConstants.primaryText,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 38),
+              icon,
+              const SizedBox(width: 7),
+              Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
             ],
           ),
         ),
