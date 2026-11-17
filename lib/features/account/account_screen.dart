@@ -73,6 +73,72 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     }
   }
 
+  Future<void> _applyForVerification() async {
+    final business = TextEditingController();
+    final phone = TextEditingController(text: FirebaseAuth.instance.currentUser?.phoneNumber ?? '');
+    final location = TextEditingController();
+    final specialties = TextEditingController();
+    final details = await showDialog<List<String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Designer verification'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: business, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Business / studio name')),
+              TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Contact phone')),
+              TextField(controller: location, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Studio location')),
+              TextField(controller: specialties, maxLines: 2, decoration: const InputDecoration(labelText: 'Specialties', hintText: 'Ankara, bridal, corporate')),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, [business.text.trim(), phone.text.trim(), location.text.trim(), specialties.text.trim()]),
+            child: const Text('Submit for review'),
+          ),
+        ],
+      ),
+    );
+    final values = details;
+    business.dispose();
+    phone.dispose();
+    location.dispose();
+    specialties.dispose();
+    if (values == null || !mounted) return;
+    if (values.any((value) => value.isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Complete all verification fields before submitting.')));
+      return;
+    }
+    final tags = values[3].split(',').map((item) => item.trim()).where((item) => item.isNotEmpty).take(12).toList();
+    if (tags.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Add at least one design specialty.')));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await FirebaseFunctions.instance.httpsCallable('submitTailorVerification').call({
+        'businessName': values[0],
+        'contactPhone': values[1],
+        'location': values[2],
+        'specialties': tags,
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your designer application is submitted and awaiting review.')));
+      }
+    } on FirebaseFunctionsException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message ?? 'Verification could not be submitted.')));
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Verification could not be submitted. Please retry.')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _signOut() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -172,6 +238,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               _AccountRow(label: 'Full name', value: user.fullName?.isNotEmpty == true ? user.fullName! : 'Not added', icon: Icons.person_outline, onTap: _busy ? null : () => _editName(user)),
               _AccountRow(label: 'Phone number', value: user.phoneNumber.isEmpty ? 'Not available' : user.phoneNumber, icon: Icons.phone_outlined),
               _AccountRow(label: 'Account type', value: user.role == 'tailor' ? 'Tailor and customer access' : 'Customer', icon: Icons.badge_outlined),
+              if (user.role == 'tailor') ...[
+                const SizedBox(height: 18),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _applyForVerification,
+                  icon: const Icon(Icons.verified_user_outlined),
+                  label: const Text('Apply for designer verification'),
+                ),
+              ],
               const SizedBox(height: 18),
               const Text('Privacy & account control', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
