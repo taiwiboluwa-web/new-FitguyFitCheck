@@ -1,58 +1,100 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<meta name="theme-color" content="#17111d">
-<title>FitCheck · Digital Twin</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#17111d"><title>FitCheck · Avatar Atelier</title>
 <style>
-:root{color-scheme:dark;--ink:#f7f1e8;--muted:#b9acbd;--gold:#d8b98a;--line:#ffffff20}
+:root{color-scheme:dark;--ink:#f8f3ed;--muted:#bcb0c0;--gold:#dfc39a;--line:#ffffff20;--panel:#211729}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17111d;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
-.studio{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(ellipse at 50% 34%,#49344d 0%,#261b2b 43%,#17111d 100%);position:relative}
-.top{z-index:2;display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line);background:#17111d70;backdrop-filter:blur(18px)}
-.brand{font-size:10px;font-weight:900;letter-spacing:2px;color:var(--gold)}.status{font-size:9px;color:#c9e5c8;letter-spacing:1px}
-.stage{min-height:0;position:relative;display:grid;place-items:center;padding:0 6px}
-ara-character{display:block;width:100%;height:100%;min-height:300px;--ara-background:transparent}
-.loader{position:absolute;z-index:1;bottom:12px;left:50%;transform:translateX(-50%);font-size:10px;color:#e8d6bd;background:#211729b8;border:1px solid var(--line);border-radius:99px;padding:7px 12px;white-space:nowrap;pointer-events:none}
-.controls{z-index:2;padding:12px 13px calc(12px + env(safe-area-inset-bottom));background:#17111dd9;border-top:1px solid var(--line);backdrop-filter:blur(22px);display:grid;gap:9px}
-.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0;flex:1}
-label{display:block;font-size:9px;letter-spacing:1px;color:var(--muted);margin:0 0 5px 2px}
-select,input,button{width:100%;height:38px;border-radius:11px;border:1px solid var(--line);background:#ffffff0d;color:var(--ink);padding:0 10px;font:inherit;font-size:11px;outline:none}
-button{background:#d8b98a;color:#201728;border:0;font-weight:800;cursor:pointer}
-input[type=color]{padding:4px}
-.hint{font-size:9px;line-height:1.4;color:#9e91a3;text-align:center}
-@media(min-width:720px){.studio{grid-template-rows:auto minmax(0,1fr) auto}.controls{padding:12px 20px}.row{max-width:760px;margin:auto;width:100%}.top{padding:15px 22px}}
+.studio{height:100%;display:grid;grid-template-rows:auto minmax(280px,1fr) minmax(230px,42%);background:radial-gradient(ellipse at 50% 28%,#57415b 0%,#2b2030 48%,#17111d 100%)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid var(--line);background:#17111d75;backdrop-filter:blur(18px)}
+.brand{font-size:10px;font-weight:900;letter-spacing:2px;color:var(--gold)}.status{font-size:9px;color:#d7c6a6;letter-spacing:.8px}
+.stage{min-height:0;position:relative;display:grid;place-items:center;padding:0 5px}
+ara-character{display:block;width:100%;height:100%;min-height:280px;--ara-background:transparent}
+.loader{position:absolute;z-index:2;bottom:9px;left:50%;transform:translateX(-50%);font-size:10px;color:#f0dfc8;background:#211729d9;border:1px solid var(--line);border-radius:99px;padding:7px 12px;white-space:nowrap;pointer-events:none;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.controls{overflow:auto;overscroll-behavior:contain;padding:12px 13px calc(15px + env(safe-area-inset-bottom));background:#17111deF;border-top:1px solid var(--line);backdrop-filter:blur(22px);display:grid;align-content:start;gap:12px}
+.section-title{display:flex;align-items:center;justify-content:space-between;color:var(--gold);font-size:9px;font-weight:900;letter-spacing:1.5px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.field{min-width:0}label{display:flex;justify-content:space-between;gap:8px;font-size:9px;letter-spacing:.65px;color:var(--muted);margin:0 0 6px 2px}
+select,input,button{width:100%;height:36px;border-radius:10px;border:1px solid var(--line);background:#ffffff0d;color:var(--ink);padding:0 9px;font:inherit;font-size:11px;outline:none}
+select option{background:#211729;color:#fff}input[type=range]{height:24px;padding:0;accent-color:#dfc39a}input[type=color]{padding:4px}
+.actions{display:flex;gap:8px}.actions button{flex:1;background:#dfc39a;color:#211729;border:0;font-weight:850}.actions button.secondary{background:#ffffff12;color:var(--ink);border:1px solid var(--line)}
+.note{font-size:9px;line-height:1.45;color:#a99bad}.range-value{color:#f2dfc3;font-variant-numeric:tabular-nums}
+@media(min-width:760px){.studio{grid-template-columns:minmax(0,1.35fr) minmax(300px,.8fr);grid-template-rows:52px minmax(0,1fr)}.top{grid-column:1/-1}.stage{grid-column:1;grid-row:2}.controls{grid-column:2;grid-row:2;border-top:0;border-left:1px solid var(--line);padding:18px;max-height:100%}.grid{grid-template-columns:1fr}.stage ara-character{max-width:660px}}
 </style>
-<script type="module" src="https://cdn.jsdelivr.net/npm/ara3d@0/dist/embed.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/ara3d@0.3.0/dist/embed.js"></script>
 </head>
 <body>
 <main class="studio">
-<header class="top"><div class="brand">FITCHECK / DIGITAL TWIN</div><div class="status" id="status">CONNECTING TO ARA ENGINE</div></header>
-<section class="stage" aria-label="Interactive 3D character">
+<header class="top"><div class="brand">FITCHECK / AVATAR ATELIER</div><div class="status" id="status">LOADING CHARACTER ENGINE</div></header>
+<section class="stage" aria-label="Live personalised 3D character">
 <ara-character id="twin" preset="The Female Executive" animation="idle" expression="neutral" detail="medium" auto-rotate zoom></ara-character>
-<div class="loader" id="loader">Building your 3D character…</div>
+<div class="loader" id="loader">Building your realistic 3D character…</div>
 </section>
-<section class="controls" aria-label="Character controls">
-<div class="row">
-<div><label for="preset">CHARACTER BASE</label><select id="preset"><option>The Female Executive</option><option>The Bride</option><option>The Adventurer</option><option>The Athlete</option><option>The Priest</option><option>The Soldier</option></select></div>
-<div><label for="expression">EXPRESSION</label><select id="expression"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="laughing">Laughing</option><option value="determined">Determined</option><option value="surprised">Surprised</option></select></div>
-<div><label for="animation">MOVEMENT</label><select id="animation"><option value="idle">Idle</option><option value="wave">Wave</option><option value="walk">Walk</option><option value="cheer">Cheer</option></select></div>
+<section class="controls" aria-label="Live avatar controls">
+<div class="section-title">01 / BODY SCULPT <span>LIVE MORPH</span></div>
+<div class="grid">
+<div class="field"><label for="gender">BODY PRESENTATION</label><select id="gender"><option value="0">Feminine</option><option value="1">Masculine</option></select></div>
+<div class="field"><label for="heritage">SKIN / HERITAGE BASE</label><select id="heritage"><option value="african">African</option><option value="mixed">Mixed</option><option value="asian">Asian</option><option value="caucasian">Caucasian</option></select></div>
+<div class="field"><label for="height">HEIGHT PROPORTION <span class="range-value" id="heightValue">50%</span></label><input id="height" type="range" min="0" max="100" value="50"></div>
+<div class="field"><label for="weight">BODY VOLUME <span class="range-value" id="weightValue">45%</span></label><input id="weight" type="range" min="0" max="100" value="45"></div>
+<div class="field"><label for="muscle">MUSCLE DEFINITION <span class="range-value" id="muscleValue">55%</span></label><input id="muscle" type="range" min="0" max="100" value="55"></div>
+<div class="field"><label for="proportions">BODY PROPORTIONS <span class="range-value" id="proportionsValue">70%</span></label><input id="proportions" type="range" min="0" max="100" value="70"></div>
+<div class="field"><label for="bust">BUST / CHEST VOLUME <span class="range-value" id="bustValue">55%</span></label><input id="bust" type="range" min="0" max="100" value="55"></div>
 </div>
-<div class="row">
-<div><label for="detail">MODEL DETAIL</label><select id="detail"><option value="low">Mobile · Low</option><option value="medium" selected>Balanced · Medium</option><option value="high">High definition</option></select></div>
-<div><label for="outfit">OUTFIT COLOUR</label><input id="outfit" type="color" value="#6c426f" aria-label="Outfit colour"></div>
-<div><label for="rotate">ROTATION</label><button id="rotate" type="button">Pause rotation</button></div>
+<div class="section-title">02 / FACE & COMPLEXION</div>
+<div class="grid">
+<div class="field"><label for="expression">EXPRESSION</label><select id="expression"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="laughing">Laughing</option><option value="determined">Determined</option><option value="surprised">Surprised</option><option value="sad">Sad</option></select></div>
+<div class="field"><label for="hair">HAIRSTYLE</label><select id="hair"><option value="cornrows">Cornrows</option><option value="box_braids">Box braids</option><option value="buzz">Buzz cut</option><option value="long01">Long</option><option value="short02">Short</option><option value="none">No hair</option></select></div>
+<div class="field"><label for="skinTint">COMPLEXION TINT</label><input id="skinTint" type="color" value="#ffffff"></div>
+<div class="field"><label for="hairColor">HAIR COLOUR</label><input id="hairColor" type="color" value="#24170f"></div>
 </div>
-<div class="hint">Drag to rotate · Pinch to zoom · Character generation runs in your browser using Ara 3D Gen</div>
+<div class="section-title">03 / GARMENT FIT PREVIEW <span>BODY-FITTED</span></div>
+<div class="grid">
+<div class="field"><label for="outfit">GARMENT</label><select id="outfit"><option value="set_pantsuit">Tailored pantsuit</option><option value="set_suit_tie">Suit & tie</option><option value="set_street_tee_jeans">Tee & jeans</option><option value="set_pastel_suit">Resort suit</option><option value="set_thobe">Thobe</option><option value="set_wedding_gown">Wedding gown</option><option value="set_ankara_gown">Ankara gown</option><option value="set_ankara_peplum">Ankara peplum & skirt</option></select></div>
+<div class="field"><label for="outfitColor">GARMENT COLOUR</label><input id="outfitColor" type="color" value="#60466b"></div>
+<div class="field"><label for="detail">MODEL QUALITY</label><select id="detail"><option value="low">Performance</option><option value="medium" selected>Balanced</option><option value="high">High detail</option></select></div>
+<div class="field"><label for="animation">POSE / MOVEMENT</label><select id="animation"><option value="idle">Natural idle</option><option value="walk">Walk</option><option value="wave">Wave</option><option value="cheer">Cheer</option></select></div>
+</div>
+<div class="actions"><button id="save" type="button">Save avatar settings</button><button id="reset" class="secondary" type="button">Reset</button></div>
+<div class="note" id="message">Changes rebuild the actual Ara 3D character mesh and fitted clothing. Body controls are shape parameters, not a medically or tailor-calibrated conversion from centimetre measurements. Garments follow body morphs; physical cloth drape simulation is not included yet. Settings are saved in this browser only.</div>
 </section>
 </main>
 <script>
-const twin=document.getElementById('twin'),status=document.getElementById('status'),loader=document.getElementById('loader');
-const set=(name,value)=>twin.setAttribute(name,value);
-['preset','expression','animation','detail'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{set(id==='preset'?'preset':id,e.target.value);loader.textContent='Updating character…';}));
-document.getElementById('outfit').addEventListener('input',e=>set('colors','outfit: '+e.target.value));
-let rotating=true;document.getElementById('rotate').addEventListener('click',()=>{rotating=!rotating;twin.toggleAttribute('auto-rotate',rotating);document.getElementById('rotate').textContent=rotating?'Pause rotation':'Resume rotation';});
-twin.addEventListener('load',()=>{status.textContent='3D ENGINE ONLINE';loader.textContent='Your character is ready';setTimeout(()=>loader.remove(),1800);});
-twin.addEventListener('error',e=>{status.textContent='ENGINE ERROR';loader.textContent='Could not build character: '+(e.detail?.message||'Please reload');});
+(() => {
+ const twin=document.getElementById('twin'), status=document.getElementById('status'), loader=document.getElementById('loader'), message=document.getElementById('message');
+ const defaults={preset:'The Female Executive',gender:0,african:1,asian:0,caucasian:0,height:.50,weight:.45,muscle:.55,proportions:.70,breastSize:.55,expression:'neutral',hair:'cornrows',skinTint:'#ffffff',hairColor:'#24170f',outfit:'set_pantsuit',outfitColor:'#60466b',detail:'medium',animation:'idle'};
+ const ids=['gender','heritage','height','weight','muscle','proportions','bust','expression','hair','skinTint','hairColor','outfit','outfitColor','detail','animation'];
+ let state={...defaults}, timer=null, activeUrl=null, pendingUrl=null, ready=false;
+ const value=id=>document.getElementById(id).value;
+ const pct=id=>Number(value(id))/100;
+ function readControls(){
+  state.gender=Number(value('gender')); state.height=pct('height'); state.weight=pct('weight'); state.muscle=pct('muscle'); state.proportions=pct('proportions'); state.breastSize=pct('bust');
+  const h=value('heritage'); state.african=h==='african'?1:h==='mixed'?.5:0; state.asian=h==='asian'?1:h==='mixed'?.25:0; state.caucasian=h==='caucasian'?1:h==='mixed'?.25:0;
+  state.expression=value('expression'); state.hair=value('hair'); state.skinTint=value('skinTint'); state.hairColor=value('hairColor'); state.outfit=value('outfit'); state.outfitColor=value('outfitColor'); state.detail=value('detail'); state.animation=value('animation');
+ }
+ function syncLabels(){['height','weight','muscle','proportions','bust'].forEach(id=>document.getElementById(id+'Value').textContent=Math.round(Number(value(id)))+'%');}
+ function render(){
+  readControls(); syncLabels(); clearTimeout(timer); loader.hidden=false; loader.textContent='Rebuilding your character…'; status.textContent='UPDATING 3D BODY';
+  timer=setTimeout(()=>{
+   const params={name:'FitCheck personal avatar',gender:state.gender,height:state.height,weight:state.weight,muscle:state.muscle,proportions:state.proportions,breastSize:state.breastSize,african:state.african,asian:state.asian,caucasian:state.caucasian,expression:state.expression,hair:state.hair,hairColor:state.hairColor,skinTint:state.skinTint,outfit:state.outfit,detail:state.detail,garmentStyles:{[state.outfit]:{pattern:'solid',color:state.outfitColor}}};
+   const config={kind:'ara-character',version:1,preset:state.gender===0?'The Female Executive':'The Corporate High-Flier',params};
+   const next=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'})); pendingUrl=next; twin.setAttribute('src',next); twin.setAttribute('animation',state.animation); twin.setAttribute('expression',state.expression);
+  },450);
+ }
+ function apply(s){
+  state={...defaults,...s};
+  const heritage=state.african>=.75?'african':state.asian>=.75?'asian':state.caucasian>=.75?'caucasian':'mixed';
+  const map={gender:state.gender,heritage,height:Math.round(state.height*100),weight:Math.round(state.weight*100),muscle:Math.round(state.muscle*100),proportions:Math.round(state.proportions*100),bust:Math.round(state.breastSize*100),expression:state.expression,hair:state.hair,skinTint:state.skinTint,hairColor:state.hairColor,outfit:state.outfit,outfitColor:state.outfitColor,detail:state.detail,animation:state.animation};
+  Object.entries(map).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=String(v)}); render();
+ }
+ ids.forEach(id=>document.getElementById(id).addEventListener('input',render));
+ ['gender','heritage','expression','hair','outfit','detail','animation'].forEach(id=>document.getElementById(id).addEventListener('change',render));
+ twin.addEventListener('load',()=>{ready=true;status.textContent='ARA CHARACTER READY';loader.textContent='Your 3D character is ready';setTimeout(()=>{loader.hidden=true},1000);if(pendingUrl){if(activeUrl)URL.revokeObjectURL(activeUrl);activeUrl=pendingUrl;pendingUrl=null;}});
+ twin.addEventListener('error',e=>{status.textContent='CHARACTER BUILD ERROR';loader.hidden=false;loader.textContent=e.detail?.message||'Could not build this character. Check connection and reload.';});
+ document.getElementById('save').addEventListener('click',()=>{readControls();try{localStorage.setItem('fitcheck.avatar.v1',JSON.stringify(state));message.textContent='Avatar settings saved on this device. They are not uploaded to FitCheck or shared with a tailor.';}catch(e){message.textContent='Could not save settings in this browser. You can still use the live controls.';}});
+ document.getElementById('reset').addEventListener('click',()=>{try{localStorage.removeItem('fitcheck.avatar.v1')}catch(_){}apply(defaults);message.textContent='Avatar controls reset to the FitCheck starting profile.';});
+ try{const saved=localStorage.getItem('fitcheck.avatar.v1');if(saved)apply(JSON.parse(saved));else apply(defaults);}catch(_){apply(defaults);}
+ window.addEventListener('beforeunload',()=>{if(activeUrl)URL.revokeObjectURL(activeUrl);if(pendingUrl)URL.revokeObjectURL(pendingUrl);});
+})();
 </script>
 </body></html>
