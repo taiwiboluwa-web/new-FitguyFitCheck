@@ -11,10 +11,15 @@ class ReviewRepository {
     required double rating,
     required String comment,
   }) async {
-    if (rating < 1 || rating > 5) throw ArgumentError('Rating must be from 1 to 5.');
-    await db.collection('reviews').add({
-      'customerId': customerId, 'tailorId': tailorId, 'orderId': orderId,
-      'rating': rating, 'comment': comment.trim(),
+    if (rating < 1 || rating > 5) {
+      throw ArgumentError('Rating must be from 1 to 5.');
+    }
+    await db.collection('reviews').doc(orderId).set({
+      'customerId': customerId,
+      'tailorId': tailorId,
+      'orderId': orderId,
+      'rating': rating,
+      'comment': comment.trim(),
       'createdAt': FieldValue.serverTimestamp(),
     });
   }
