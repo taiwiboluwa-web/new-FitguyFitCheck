@@ -181,7 +181,7 @@ class _AvatarEmulatorScreenState extends State<AvatarEmulatorScreen> {
                 duration: const Duration(milliseconds: 240),
                 child: CustomPaint(
                   key: ValueKey('$_toneIndex-$_masculine-$_shoulders-$_waist-$_hips'),
-                  painter: _BodySilhouettePainter(skin: tone, shoulders: _shoulders, chest: _chest, waist: _waist, hips: _hips, thighs: _thighs, masculine: _masculine),
+                  painter: _BodySilhouettePainter(skin: tone, heightFactor: _height, shoulders: _shoulders, chest: _chest, waist: _waist, hips: _hips, thighs: _thighs, masculine: _masculine),
                   child: const SizedBox.expand(),
                 ),
               ),
@@ -298,12 +298,13 @@ class _GlassIconButton extends StatelessWidget {
 
 class _BodySilhouettePainter extends CustomPainter {
   const _BodySilhouettePainter({
-    required this.skin, required this.shoulders, required this.chest,
+    required this.skin, required this.heightFactor, required this.shoulders, required this.chest,
     required this.waist, required this.hips, required this.thighs,
     required this.masculine,
   });
 
   final Color skin;
+  final double heightFactor;
   final double shoulders, chest, waist, hips, thighs;
   final bool masculine;
 
@@ -311,8 +312,9 @@ class _BodySilhouettePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final unit = size.width / 300;
     canvas.save();
-    canvas.translate(size.width / 2 - 150 * unit, 0);
-    canvas.scale(unit, size.height / 520);
+    final verticalScale = (size.height / 520) * (.82 + heightFactor * .32);
+    canvas.translate(size.width / 2 - 150 * unit, size.height - 520 * verticalScale);
+    canvas.scale(unit, verticalScale);
 
     final shoulderW = (masculine ? 72 : 65) + shoulders * 38;
     final chestW = (masculine ? 66 : 62) + chest * 34;
@@ -381,7 +383,7 @@ class _BodySilhouettePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BodySilhouettePainter oldDelegate) =>
-      skin != oldDelegate.skin || shoulders != oldDelegate.shoulders ||
+      skin != oldDelegate.skin || heightFactor != oldDelegate.heightFactor || shoulders != oldDelegate.shoulders ||
       chest != oldDelegate.chest || waist != oldDelegate.waist ||
       hips != oldDelegate.hips || thighs != oldDelegate.thighs ||
       masculine != oldDelegate.masculine;
