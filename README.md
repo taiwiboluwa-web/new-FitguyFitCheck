@@ -51,6 +51,14 @@ Upstream:
 
 The current embed uses Ara's supported preset, expression, animation, detail and colour attributes. It currently exposes Ara's supported macro body parameters as live rebuild controls. These are shape controls, not a validated conversion from centimetre measurements; the existing FitCheck measurement form is not yet connected to these values. The browser saves the character configuration locally only. It does not yet persist avatar configuration to Firestore or simulate physical cloth dynamics. Garments supplied by Ara are regenerated/fitted to the morphed body, but this is geometric garment fitting rather than real-time cloth physics.
 
+## Customer fit profile and virtual Try-on
+
+The Fit profile screen saves customer measurements to `users/{uid}/measurements/profile`. Values are stored canonically in centimetres, while the customer can enter and view them in centimetres or inches. The profile includes height, bust/chest, waist, hips, shoulder width, arm length, sleeve length, neck, upper arm, wrist, thigh, inseam, outseam and garment length.
+
+The saved physical measurements are streamed into My Twin and the Try-on character stage. The web Ara character receives supported body dimensions as real-world values and converts them into its available visual morph controls. Unsupported dimensions remain in the fit profile even when Ara cannot independently morph them.
+
+The main Try-on tab includes garment preset selection, Studio/Runway/Walkway/Mall/Garden/Rooftop/Gallery scenes, pose controls, garment colour and Fast/Balanced/High-detail modes. Offscreen character iframes use lazy loading to reduce unnecessary initial work.
+
 ## Guided body scan and style try-on
 
 The Avatar Atelier now links to a guided three-view camera capture flow:
