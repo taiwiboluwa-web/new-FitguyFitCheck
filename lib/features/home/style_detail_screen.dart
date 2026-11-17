@@ -140,7 +140,7 @@ class StyleTryOnScreen extends StatelessWidget {
         const SizedBox(height: 15),
         const Text('YOUR DIGITAL TWIN', style: TextStyle(color: _plum, fontSize: 9, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
         const SizedBox(height: 9),
-        const Avatar3DViewer(outfit: null),
+        Avatar3DViewer(outfit: outfit),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(13),
