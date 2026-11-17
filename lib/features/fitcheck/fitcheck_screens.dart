@@ -119,124 +119,238 @@ class AvatarBuilderScreen extends StatefulWidget {
 
 class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
   String bodyModel = 'Feminine';
-  int tone = 2;
-  double height = 165;
-  double shoulder = 42;
-  double waist = 76;
-  double hips = 102;
-
-  static const tones = <Color>[
-    Color(0xFFF3D0B5),
-    Color(0xFFDCA783),
-    Color(0xFFB97850),
-    Color(0xFF8C5138),
-    Color(0xFF573323),
-  ];
+  String selectedLook = 'Natural';
+  static const looks = ['Natural', 'Soft glam', 'Editorial'];
 
   @override
   Widget build(BuildContext context) {
     final modelUrl = bodyModel == 'Masculine'
-      ? const String.fromEnvironment('FITCHECK_AVATAR_MASCULINE_MODEL_URL')
-      : const String.fromEnvironment('FITCHECK_AVATAR_FEMININE_MODEL_URL');
+        ? const String.fromEnvironment('FITCHECK_AVATAR_MASCULINE_MODEL_URL')
+        : const String.fromEnvironment('FITCHECK_AVATAR_FEMININE_MODEL_URL');
+    final hasModel = modelUrl.trim().isNotEmpty;
 
     return FitPage(
-      title: 'Your body. In 3D.',
-      subtitle: 'Your digital fitting profile starts with accurate measurements.',
+      title: 'Your digital twin.',
+      subtitle: 'A personal fitting studio shaped around your proportions and style.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Avatar3DViewer(modelUrl: modelUrl.isEmpty ? null : modelUrl),
-          const SizedBox(height: 20),
-          const FitHeading('Avatar base'),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF21152A),
+              borderRadius: BorderRadius.circular(26),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF21152A).withValues(alpha: .18),
+                  blurRadius: 28,
+                  offset: const Offset(0, 14),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'AVATAR ATELIER',
+                        style: TextStyle(
+                          color: Color(0xFFE6D5B7),
+                          fontSize: 10,
+                          letterSpacing: 2.2,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .1),
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(color: Colors.white.withValues(alpha: .16)),
+                      ),
+                      child: Text(
+                        hasModel ? '3D MODEL CONNECTED' : 'STUDIO PREVIEW',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 8,
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                Text(
+                  hasModel ? 'Meet your fit,\nfrom every angle.' : 'Your fit deserves\na better reflection.',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 27,
+                    height: 1.08,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.8,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  hasModel
+                      ? 'Rotate your model and inspect the silhouette before trying on a garment.'
+                      : 'We are preparing the realistic character model. Your studio will not show a generic mannequin as your personal body.',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .7),
+                    fontSize: 12,
+                    height: 1.55,
+                  ),
+                ),
+                const SizedBox(height: 17),
+                Wrap(
+                  spacing: 8,
+                  children: ['Feminine', 'Masculine'].map((item) {
+                    final selected = bodyModel == item;
+                    return ChoiceChip(
+                      label: Text(item),
+                      selected: selected,
+                      onSelected: (_) => setState(() => bodyModel = item),
+                      selectedColor: const Color(0xFFE6D5B7),
+                      backgroundColor: Colors.white.withValues(alpha: .1),
+                      side: BorderSide(color: Colors.white.withValues(alpha: .18)),
+                      labelStyle: TextStyle(
+                        color: selected ? const Color(0xFF21152A) : Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 18),
+                Avatar3DViewer(modelUrl: hasModel ? modelUrl : null),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          const FitHeading('Personal appearance'),
+          const SizedBox(height: 5),
+          const Text(
+            'Your appearance profile is kept separate from the measurements you choose to share with a tailor.',
+            style: TextStyle(color: _muted, fontSize: 12, height: 1.5),
+          ),
+          const SizedBox(height: 15),
+          _StudioOption(
+            icon: Icons.face_retouching_natural_rounded,
+            title: 'Face & identity',
+            subtitle: 'Face shape, features and reference-photo setup',
+            status: 'MODEL INTEGRATION NEXT',
+          ),
           const SizedBox(height: 10),
+          _StudioOption(
+            icon: Icons.palette_outlined,
+            title: 'Skin & complexion',
+            subtitle: 'Natural complexion and undertone preferences',
+            status: 'MODEL INTEGRATION NEXT',
+          ),
+          const SizedBox(height: 10),
+          _StudioOption(
+            icon: Icons.accessibility_new_rounded,
+            title: 'Body proportions',
+            subtitle: 'Use your saved fit measurements as the source of truth',
+            status: 'FIT PROFILE',
+          ),
+          const SizedBox(height: 24),
+          const FitHeading('Preview atmosphere'),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
-            children: ['Feminine', 'Masculine'].map((item) => ChoiceChip(
-              label: Text(item),
-              selected: bodyModel == item,
-              onSelected: (_) => setState(() => bodyModel = item),
-              selectedColor: _plum,
-              labelStyle: TextStyle(
-                color: bodyModel == item ? Colors.white : _ink,
+            children: looks.map((look) => ChoiceChip(
+              label: Text(look),
+              selected: selectedLook == look,
+              onSelected: (_) => setState(() => selectedLook = look),
+              selectedColor: const Color(0xFFECE2EF),
+              labelStyle: const TextStyle(
+                color: _ink,
                 fontWeight: FontWeight.w700,
+                fontSize: 11,
               ),
             )).toList(),
           ),
-          const SizedBox(height: 20),
-          const FitHeading('Skin tone reference'),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 12,
-            children: List.generate(tones.length, (index) => GestureDetector(
-              onTap: () => setState(() => tone = index),
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: tones[index],
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: tone == index ? _plum : Colors.white,
-                    width: tone == index ? 3 : 1,
-                  ),
-                ),
-                child: tone == index
-                  ? const Icon(Icons.check_rounded, color: Colors.white, size: 18)
-                  : null,
-              ),
-            )),
-          ),
-          const SizedBox(height: 20),
-          _avatarSlider('Height', height, 135, 205, 'cm', (v) => setState(() => height = v)),
-          _avatarSlider('Shoulder width', shoulder, 30, 60, 'cm', (v) => setState(() => shoulder = v)),
-          _avatarSlider('Waist', waist, 50, 140, 'cm', (v) => setState(() => waist = v)),
-          _avatarSlider('Hips', hips, 60, 160, 'cm', (v) => setState(() => hips = v)),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0EAF1),
-              borderRadius: BorderRadius.circular(16),
+              color: const Color(0xFFECE3EA).withValues(alpha: .72),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white),
             ),
-            child: const Text(
-              'The current GLB preview is a viewing placeholder. Appearance controls are profile inputs only until the production avatar mesh, face controls and morph targets are integrated. We will not present these controls as live body changes.',
-              style: TextStyle(fontSize: 11, height: 1.5, color: _ink),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.verified_user_outlined, color: _plum, size: 19),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Your face references and body measurements are personal data. FitCheck should only use them for your avatar and fitting experience, with your permission.',
+                    style: TextStyle(color: _ink, fontSize: 11, height: 1.5),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _avatarSlider(
-    String label,
-    double value,
-    double min,
-    double max,
-    String unit,
-    ValueChanged<double> onChanged,
-  ) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Column(
+class _StudioOption extends StatelessWidget {
+  const _StudioOption({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.status,
+  });
+  final IconData icon;
+  final String title, subtitle, status;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .8),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: Colors.white),
+      boxShadow: [
+        BoxShadow(
+          color: _ink.withValues(alpha: .035),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    ),
+    child: Row(
       children: [
-        Row(
-          children: [
-            Expanded(child: Text(label, style: const TextStyle(
-              fontSize: 12, fontWeight: FontWeight.w800, color: _ink,
-            ))),
-            Text('${value.round()} $unit', style: const TextStyle(
-              fontSize: 12, fontWeight: FontWeight.w900, color: _plum,
-            )),
-          ],
+        Container(
+          width: 43,
+          height: 43,
+          decoration: BoxDecoration(
+            color: const Color(0xFFECE2EF),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, color: _plum, size: 21),
         ),
-        Slider(
-          value: value,
-          min: min,
-          max: max,
-          onChanged: onChanged,
-          activeColor: _plum,
-          inactiveColor: const Color(0xFFE5DDE8),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 13)),
+              const SizedBox(height: 4),
+              Text(subtitle, style: const TextStyle(color: _muted, fontSize: 10, height: 1.4)),
+            ],
+          ),
         ),
+        const SizedBox(width: 8),
+        const Icon(Icons.chevron_right_rounded, color: _muted),
       ],
     ),
   );
