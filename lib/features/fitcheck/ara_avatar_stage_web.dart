@@ -10,6 +10,8 @@ void updateAraAvatarStage({
   String animation = 'idle',
   String detail = 'low',
   String outfitColor = '#60466b',
+  Map<String, double>? modelMeasurements,
+  String? modelPresentation,
 }) {
   _activeFitCheckFrame?.contentWindow?.postMessage({
     'type': 'fitcheck-tryon-update',
@@ -18,6 +20,8 @@ void updateAraAvatarStage({
     'animation': animation,
     'detail': detail,
     'outfitColor': outfitColor,
+    'modelMeasurements': modelMeasurements,
+    'modelPresentation': modelPresentation,
   }, Uri.base.origin);
 }
 
@@ -58,6 +62,8 @@ Widget buildAraAvatarStage(double height, {
           animation: animation,
           detail: detail,
           outfitColor: outfitColor,
+          modelMeasurements: modelMeasurements,
+          modelPresentation: modelPresentation,
         ));
         frame.title = 'FitCheck personalised 3D character studio';
         frame.allow = 'fullscreen';
