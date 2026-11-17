@@ -731,7 +731,7 @@ class _TailorBookingScreenState extends State<TailorBookingScreen> {
       await FirebaseFunctions.instance.httpsCallable('createBooking').call({
         'tailorId': widget.tailor.id,
         'styleId': 'custom_tailoring_request',
-        'appointmentAt': scheduled.toIso8601String(),
+        'appointmentAt': scheduled.toUtc().toIso8601String(),
         'quoteAmount': amount,
         'shareMeasurements': shareMeasurements,
       });
