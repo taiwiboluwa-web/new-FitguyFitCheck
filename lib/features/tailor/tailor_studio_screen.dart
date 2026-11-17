@@ -701,9 +701,32 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
         leading:const CircleAvatar(backgroundColor:Color(0xFFECE2EF),child:Icon(Icons.draw_outlined,color:_studioPlum)),
         title:Text(data['title']??'Untitled sketch'),
         subtitle:Text('${(data['strokes'] as List? ?? []).length} strokes · Tap to reopen'),
-        trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>doc.reference.delete()));}).toList());
+        trailing:Wrap(spacing:0,children:[IconButton(tooltip:'Rename sketch',icon:const Icon(Icons.edit_outlined),onPressed:()=>_renameSketch(doc.reference,(data['title']??'Untitled sketch').toString())),IconButton(tooltip:'Delete sketch',icon:const Icon(Icons.delete_outline),onPressed:()=>doc.reference.delete())]));}).toList());
     }),
   ]);
+  Future<void> _renameSketch(DocumentReference<Map<String, dynamic>> ref, String currentTitle) async {
+    final title = TextEditingController(text: currentTitle);
+    final next = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Rename sketch'),
+        content: TextField(controller: title, autofocus: true, maxLength: 80, decoration: const InputDecoration(labelText: 'Sketch title')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, title.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    title.dispose();
+    if (next == null || next.isEmpty) return;
+    try {
+      await ref.update({'title': next, 'updatedAt': FieldValue.serverTimestamp()});
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sketch title updated.')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not rename this sketch.')));
+    }
+  }
+
   Widget _toolColor(Color c)=>Padding(padding:const EdgeInsets.only(right:8),child:InkWell(onTap:()=>setState(()=>_ink=c),child:Container(width:30,height:30,decoration:BoxDecoration(color:c,shape:BoxShape.circle,border:Border.all(color:_ink==c?Colors.black:Colors.white,width:_ink==c?3:1)))));
   Future<void> _save()async{
     setState(()=>_saving=true);
