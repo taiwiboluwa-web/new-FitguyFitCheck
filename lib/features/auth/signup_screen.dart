@@ -30,7 +30,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
       if (kIsWeb) {
         await FirebaseAuth.instance.signInWithPopup(GoogleAuthProvider());
       } else {
-        final googleUser = await GoogleSignIn().signIn();
+        final webClientId = const String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+        final iosClientId = const String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+        final googleSignIn = GoogleSignIn(
+          serverClientId: webClientId.isEmpty ? null : webClientId,
+          clientId: defaultTargetPlatform == TargetPlatform.iOS && iosClientId.isNotEmpty
+              ? iosClientId
+              : null,
+        );
+        final googleUser = await googleSignIn.signIn();
         if (googleUser == null) return;
         final googleAuth = await googleUser.authentication;
         final credential = GoogleAuthProvider.credential(
@@ -164,7 +172,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   const SizedBox(height: 11),
                   _ProviderButton(
                     label: 'Continue with Apple',
-                    leading: const Icon(Icons.apple, size: 23, color: Colors.black),
+                    leading: const Text('A', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, fontFamily: 'serif', color: Colors.black)),
                     onPressed: _busy ? null : _continueWithApple,
                   ),
                   const SizedBox(height: 11),

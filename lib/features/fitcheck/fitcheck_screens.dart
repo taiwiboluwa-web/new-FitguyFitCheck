@@ -72,7 +72,8 @@ Widget _personalisedTwinViewer({
 
 
 class FitCheckShell extends ConsumerStatefulWidget {
-  const FitCheckShell({super.key});
+  const FitCheckShell({super.key, this.demoRole});
+  final String? demoRole;
   @override ConsumerState<FitCheckShell> createState() => _FitCheckShellState();
 }
 class _FitCheckShellState extends ConsumerState<FitCheckShell> {

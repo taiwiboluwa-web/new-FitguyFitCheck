@@ -53,6 +53,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
         verificationCompleted: (credential) async {
           try {
             await ref.read(firebaseAuthProvider).signInWithCredential(credential);
+            if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
           } on FirebaseAuthException catch (e) {
             if (mounted) setState(() { _loading = false; _error = _message(e); });
           }
@@ -84,7 +85,8 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
         verificationId: _verificationId!, smsCode: _otp.text.trim(),
       );
       await ref.read(firebaseAuthProvider).signInWithCredential(credential);
-      // AuthGate observes authStateChanges and routes to role selection or home.
+      if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
+      // AuthGate observes authStateChanges and routes to the final account-type step or home.
     } on FirebaseAuthException catch (e) {
       if (mounted) setState(() { _loading = false; _error = _message(e); });
     } catch (_) {
@@ -171,6 +173,8 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
         uid: user.uid,
         phoneNumber: user.phoneNumber ?? '',
         role: _role,
+        fullName: user.displayName,
+        photoUrl: user.photoURL,
         createdAt: now,
         updatedAt: now,
       ));
