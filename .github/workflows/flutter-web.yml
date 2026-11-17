@@ -18,9 +18,13 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Generate Flutter web host files
+        run: flutter create . --platforms=web --project-name=fitcheck
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
         run: flutter analyze
       - name: Build browser preview
         run: flutter build web --release --dart-define=FITCHECK_DEMO=true
+      - name: Verify Ara character studio is packaged
+        run: test -f build/web/ara_avatar.html
