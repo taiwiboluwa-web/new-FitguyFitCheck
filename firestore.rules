@@ -4,13 +4,17 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function owner(uid) { return signedIn() && request.auth.uid == uid; }
     function admin() { return signedIn() && request.auth.token.admin == true; }
+    function verifiedTailor(uid) {
+      return exists(/databases/$(database)/documents/tailors/$(uid))
+        && get(/databases/$(database)/documents/tailors/$(uid)).data.isVerified == true
+        && get(/databases/$(database)/documents/tailors/$(uid)).data.isActive == true;
+    }
 
     match /users/{uid} {
       allow read: if owner(uid) || admin();
       allow create: if owner(uid)
         && request.resource.data.uid == uid
         && request.resource.data.role in ['customer', 'tailor'];
-      // A user cannot change their own role or UID after registration.
       allow update: if owner(uid)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.role == resource.data.role;
@@ -19,9 +23,6 @@ service cloud.firestore {
       match /measurements/{measurementId} {
         allow read, write: if owner(uid);
       }
-
-      // Full-body photos and scan results are private to the customer.
-      // Trusted AI processing must use Admin SDK credentials server-side.
       match /body_scans/{scanId} {
         allow create: if owner(uid)
           && request.resource.data.ownerUid == uid
@@ -34,20 +35,19 @@ service cloud.firestore {
             .hasOnly(['isSavedBodyReference', 'updatedAt']);
         allow delete: if owner(uid);
       }
-
       match /body_models/{modelId} {
         allow read, write: if owner(uid);
       }
-
-      // Private business records: only this tailor account can access them.
       match /client_book/{clientId} {
         allow read, delete: if owner(uid);
         allow create, update: if owner(uid)
           && request.resource.data.clientConsentConfirmed == true;
       }
-
       match /design_sketches/{sketchId} {
         allow read, create, update, delete: if owner(uid);
+      }
+      match /device_tokens/{tokenId} {
+        allow read, write, delete: if owner(uid);
       }
     }
 
@@ -58,7 +58,22 @@ service cloud.firestore {
 
     match /tailors/{tailorId} {
       allow read: if signedIn() && resource.data.isActive == true;
-      allow write: if admin() || owner(tailorId);
+      allow create: if owner(tailorId)
+        && request.resource.data.isVerified == false
+        && request.resource.data.isActive == false;
+      allow update: if admin() || (owner(tailorId)
+        && request.resource.data.isVerified == resource.data.isVerified
+        && request.resource.data.isActive == resource.data.isActive);
+      allow delete: if admin();
+    }
+
+    match /tailor_applications/{uid} {
+      allow create: if owner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'pending';
+      allow read: if owner(uid) || admin();
+      allow update: if admin();
+      allow delete: if admin();
     }
 
     match /tailor_products/{productId} {
@@ -66,10 +81,11 @@ service cloud.firestore {
         && (resource.data.isActive == true || resource.data.ownerUid == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'tailor'
+        && verifiedTailor(request.auth.uid)
         && request.resource.data.isActive == true;
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
+        && verifiedTailor(request.auth.uid)
         && request.resource.data.ownerUid == resource.data.ownerUid;
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
@@ -92,7 +108,7 @@ service cloud.firestore {
       allow update, delete: if admin();
     }
 
-    // Orders and payment status must be written by trusted server code.
+    // All order creation, status changes, amounts and payment state are server-owned.
     match /orders/{orderId} {
       allow read: if signedIn()
         && (resource.data.customerId == request.auth.uid
