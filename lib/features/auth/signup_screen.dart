@@ -182,7 +182,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
               filled: true,
-              fillColor: const Color(0xFF17131B),
+              fillColor: const Color(0xFFFFFDFC),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(color: Color(0xFF38313D)),
@@ -204,7 +204,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0A0D),
+      backgroundColor: AppConstants.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -282,7 +282,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         const Expanded(child: Divider(color: Color(0xFF37313A))),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('or', style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: .55))),
+                          child: Text('or', style: TextStyle(fontSize: 10, color: const Color(0xFF827985))),
                         ),
                         const Expanded(child: Divider(color: Color(0xFF37313A))),
                       ],
@@ -418,7 +418,7 @@ class _SocialButton extends StatelessWidget {
         child: OutlinedButton(
           onPressed: onPressed,
           style: OutlinedButton.styleFrom(
-            backgroundColor: const Color(0xFF19171C),
+            backgroundColor: const Color(0xFFFFFDFC),
             foregroundColor: AppConstants.primaryText,
             side: const BorderSide(color: Color(0xFF302B34)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
