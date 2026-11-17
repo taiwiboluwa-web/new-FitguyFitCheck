@@ -1,6 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'avatar_3d_viewer.dart';
 import 'body_scan_screen.dart';
@@ -327,19 +330,104 @@ class _StudioOption extends StatelessWidget {
   );
 }
 
-class MeasurementsScreen extends StatefulWidget { const MeasurementsScreen({super.key}); @override State<MeasurementsScreen> createState() => _MeasurementsScreenState(); }
+class MeasurementsScreen extends StatefulWidget {
+  const MeasurementsScreen({super.key});
+  @override State<MeasurementsScreen> createState() => _MeasurementsScreenState();
+}
 class _MeasurementsScreenState extends State<MeasurementsScreen> {
-  bool inches = false;
-  final fields = ['Bust','Waist','Hips','Shoulder','Arm length','Sleeve','Neck','Thigh','Inseam','Dress length'];
-  final vals = ['92','76','102','38','58','23','34','58','76','105'];
-  @override Widget build(BuildContext c) => FitPage(title: 'Made to fit you.',subtitle: 'A few precise details help your tailor create a beautiful fit.',child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-    Container(padding: const EdgeInsets.all(17),decoration: BoxDecoration(color: const Color(0xFFECE3EA),borderRadius: BorderRadius.circular(22)),child: Row(children: [Container(width: 72,height: 95,decoration: BoxDecoration(color: Colors.white.withValues(alpha: .7),borderRadius: BorderRadius.circular(17)),child: const Icon(Icons.accessibility_new_rounded,size: 56,color: _plum)),const SizedBox(width: 14),const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [Text('YOUR FIT PROFILE',style: TextStyle(fontSize: 9,letterSpacing: 1.4,color: _plum,fontWeight: FontWeight.w900)),SizedBox(height: 7),Text('Measurements that move with you.',style: TextStyle(fontSize: 16,height: 1.25,fontWeight: FontWeight.w900,color: _ink)),SizedBox(height: 5),Text('Update anytime as your fit changes.',style: TextStyle(fontSize: 11,color: _muted))]))])),
-    const SizedBox(height: 23),Row(children: [const Expanded(child: FitHeading('Measurement details')),SegmentedButton<bool>(segments: const [ButtonSegment(value: false,label: Text('CM')),ButtonSegment(value: true,label: Text('IN'))],selected: {inches},onSelectionChanged: (v) => setState(() => inches = v.first))]),
-    const SizedBox(height: 12),
-    ...List.generate(fields.length,(i) => Padding(padding: const EdgeInsets.only(bottom: 9),child: Container(padding: const EdgeInsets.fromLTRB(14,3,12,3),decoration: BoxDecoration(color: Colors.white,borderRadius: BorderRadius.circular(15),border: Border.all(color: const Color(0xFFEAE3DC))),child: Row(children: [Expanded(child: Text(fields[i],style: const TextStyle(fontWeight: FontWeight.w700,fontSize: 13))),SizedBox(width: 105,child: TextFormField(initialValue: vals[i],keyboardType: TextInputType.number,textAlign: TextAlign.end,decoration: InputDecoration(suffixText: inches ? 'in' : 'cm',border: InputBorder.none,filled: false,contentPadding: const EdgeInsets.symmetric(vertical: 10))))])))),
-    FitButton('Save measurements',() => ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Measurements are ready to save when your account is connected.')))),
-    const SizedBox(height: 12),const Center(child: Text('Private by design • Shared with your tailor only for an order',textAlign: TextAlign.center,style: TextStyle(fontSize: 10,color: _muted))),
-  ]));
+  static const labels = <String,String>{
+    'height':'Height','bust':'Bust / chest circumference','waist':'Waist circumference',
+    'hips':'Hip / seat circumference','shoulder':'Shoulder width','armLength':'Arm length',
+    'sleeveLength':'Sleeve length','neck':'Neck circumference','bicep':'Upper arm circumference',
+    'wrist':'Wrist circumference','thigh':'Thigh circumference','inseam':'Inside leg / inseam',
+    'outseam':'Outside leg / outseam','dressLength':'Full garment length',
+  };
+  final fields = <String,TextEditingController>{for(final key in labels.keys) key:TextEditingController()};
+  String unit='cm'; bool loading=true; bool saving=false; String? error; String? savedAt;
+  @override void initState(){super.initState();_load();}
+  @override void dispose(){for(final c in fields.values){c.dispose();}super.dispose();}
+  Future<void> _load() async {
+    if(Firebase.apps.isEmpty||FirebaseAuth.instance.currentUser==null){if(mounted)setState(()=>loading=false);return;}
+    try{
+      final uid=FirebaseAuth.instance.currentUser!.uid;
+      final doc=await FirebaseFirestore.instance.collection('users').doc(uid).collection('measurements').doc('profile').get();
+      if(!mounted)return;
+      if(doc.exists){
+        final data=doc.data()??{};
+        final values=Map<String,dynamic>.from(data['values'] as Map? ?? {});
+        unit=data['displayUnit']=='in'?'in':'cm';
+        final factor=unit=='in'?1/2.54:1.0;
+        for(final e in values.entries){final c=fields[e.key];if(c!=null&&e.value is num)c.text=((e.value as num).toDouble()*factor).toStringAsFixed(1);}
+        final updated=data['updatedAt']; savedAt=updated is Timestamp?updated.toDate().toLocal().toString().substring(0,16):null;
+      }
+    }catch(_){error='Your saved measurements could not be loaded. Check your connection and try again.';}
+    finally{if(mounted)setState(()=>loading=false);}
+  }
+  void _setUnit(String next){
+    if(next==unit)return; final factor=next=='in'?1/2.54:2.54;
+    for(final c in fields.values){final n=double.tryParse(c.text.trim());if(n!=null)c.text=(n*factor).toStringAsFixed(1);}
+    setState(()=>unit=next);
+  }
+  Future<void> _save() async {
+    if(Firebase.apps.isEmpty||FirebaseAuth.instance.currentUser==null){setState(()=>error='Sign in with the live FitCheck account to securely save measurements.');return;}
+    final values=<String,double>{};
+    for(final e in fields.entries){
+      final raw=e.value.text.trim();if(raw.isEmpty)continue;
+      final n=double.tryParse(raw);
+      if(n==null||n<=0){setState(()=>error='Please enter a valid '+labels[e.key]!.toLowerCase()+'.');return;}
+      values[e.key]=n*(unit=='in'?2.54:1);
+    }
+    if(values.isEmpty){setState(()=>error='Add at least one measurement before saving.');return;}
+    setState(()=>{saving=true;error=null;});
+    try{
+      final uid=FirebaseAuth.instance.currentUser!.uid;
+      await FirebaseFirestore.instance.collection('users').doc(uid).collection('measurements').doc('profile').set({
+        'userId':uid,'values':values,'unit':'cm','displayUnit':unit,'heightCm':values['height'],'updatedAt':FieldValue.serverTimestamp(),
+      },SetOptions(merge:true));
+      if(mounted){setState(()=>savedAt='Just now');ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Your measurements have been saved securely.')));}
+    }catch(_){if(mounted)setState(()=>error='We could not save your measurements. Your entries are still here; please retry.');}
+    finally{if(mounted)setState(()=>saving=false);}
+  }
+  @override Widget build(BuildContext context)=>FitPage(
+    title:'Made to fit you.',
+    subtitle:'Keep your body measurements in real-world units. Switch between centimetres and inches at any time.',
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(color:const Color(0xFFECE3EA),borderRadius:BorderRadius.circular(22)),child:const Row(children:[
+        Icon(Icons.straighten_rounded,size:42,color:_plum),SizedBox(width:14),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('YOUR FIT PROFILE',style:TextStyle(fontSize:9,letterSpacing:1.4,color:_plum,fontWeight:FontWeight.w900)),
+          SizedBox(height:7),Text('Measurements that move with you.',style:TextStyle(fontSize:16,height:1.25,fontWeight:FontWeight.w900,color:_ink)),
+          SizedBox(height:5),Text('Values are stored in centimetres and displayed in your chosen unit.',style:TextStyle(fontSize:11,color:_muted)),
+        ])),
+      ])),
+      const SizedBox(height:22),
+      Row(children:[const Expanded(child:FitHeading('Measurement details')),SegmentedButton<String>(
+        segments:const [ButtonSegment(value:'cm',label:Text('CM')),ButtonSegment(value:'in',label:Text('IN'))],
+        selected:{unit},onSelectionChanged:(v)=>_setUnit(v.first),
+      )]),
+      const SizedBox(height:10),
+      if(loading)const Padding(padding:EdgeInsets.all(28),child:Center(child:CircularProgressIndicator(color:_plum)))
+      else ...[
+        ...fields.entries.map((e)=>Padding(padding:const EdgeInsets.only(bottom:9),child:Container(
+          padding:const EdgeInsets.fromLTRB(14,3,12,3),
+          decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFEAE3DC))),
+          child:Row(children:[
+            Expanded(child:Text(labels[e.key]!,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:12))),
+            SizedBox(width:112,child:TextField(controller:e.value,keyboardType:const TextInputType.numberWithOptions(decimal:true),textAlign:TextAlign.end,decoration:InputDecoration(suffixText:unit,hintText:'—',border:InputBorder.none,contentPadding:const EdgeInsets.symmetric(vertical:11)))),
+          ]),
+        ))),
+        if(savedAt!=null)Padding(padding:const EdgeInsets.only(bottom:9),child:Text('Last saved: '+savedAt!,style:const TextStyle(fontSize:10,color:_muted))),
+        if(error!=null)Padding(padding:const EdgeInsets.only(bottom:10),child:Text(error!,style:const TextStyle(color:Colors.red,fontSize:11))),
+        SizedBox(width:double.infinity,height:52,child:FilledButton.icon(
+          onPressed:saving?null:_save,
+          icon:saving?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.save_outlined),
+          label:Text(saving?'Saving measurements...':'Save measurements'),
+        )),
+      ],
+      const SizedBox(height:12),
+      const Center(child:Text('Your fit profile stays private. Measurements are shared with a tailor only when you approve it for an order.',textAlign:TextAlign.center,style:TextStyle(fontSize:10,color:_muted,height:1.5))),
+    ]),
+  );
 }
 
 class VirtualTryOnScreen extends StatefulWidget { const VirtualTryOnScreen({super.key}); @override State<VirtualTryOnScreen> createState() => _VirtualTryOnScreenState(); }
