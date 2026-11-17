@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#17111d">
+<title>FitCheck · Digital Twin</title>
+<style>
+:root{color-scheme:dark;--ink:#f7f1e8;--muted:#b9acbd;--gold:#d8b98a;--line:#ffffff20}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17111d;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+.studio{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(ellipse at 50% 34%,#49344d 0%,#261b2b 43%,#17111d 100%);position:relative}
+.top{z-index:2;display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line);background:#17111d70;backdrop-filter:blur(18px)}
+.brand{font-size:10px;font-weight:900;letter-spacing:2px;color:var(--gold)}.status{font-size:9px;color:#c9e5c8;letter-spacing:1px}
+.stage{min-height:0;position:relative;display:grid;place-items:center;padding:0 6px}
+ara-character{display:block;width:100%;height:100%;min-height:300px;--ara-background:transparent}
+.loader{position:absolute;z-index:1;bottom:12px;left:50%;transform:translateX(-50%);font-size:10px;color:#e8d6bd;background:#211729b8;border:1px solid var(--line);border-radius:99px;padding:7px 12px;white-space:nowrap;pointer-events:none}
+.controls{z-index:2;padding:12px 13px calc(12px + env(safe-area-inset-bottom));background:#17111dd9;border-top:1px solid var(--line);backdrop-filter:blur(22px);display:grid;gap:9px}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0;flex:1}
+label{display:block;font-size:9px;letter-spacing:1px;color:var(--muted);margin:0 0 5px 2px}
+select,input,button{width:100%;height:38px;border-radius:11px;border:1px solid var(--line);background:#ffffff0d;color:var(--ink);padding:0 10px;font:inherit;font-size:11px;outline:none}
+button{background:#d8b98a;color:#201728;border:0;font-weight:800;cursor:pointer}
+input[type=color]{padding:4px}
+.hint{font-size:9px;line-height:1.4;color:#9e91a3;text-align:center}
+@media(min-width:720px){.studio{grid-template-rows:auto minmax(0,1fr) auto}.controls{padding:12px 20px}.row{max-width:760px;margin:auto;width:100%}.top{padding:15px 22px}}
+</style>
+<script type="module" src="https://cdn.jsdelivr.net/npm/ara3d@0/dist/embed.js"></script>
+</head>
+<body>
+<main class="studio">
+<header class="top"><div class="brand">FITCHECK / DIGITAL TWIN</div><div class="status" id="status">CONNECTING TO ARA ENGINE</div></header>
+<section class="stage" aria-label="Interactive 3D character">
+<ara-character id="twin" preset="The Female Executive" animation="idle" expression="neutral" detail="medium" auto-rotate zoom></ara-character>
+<div class="loader" id="loader">Building your 3D character…</div>
+</section>
+<section class="controls" aria-label="Character controls">
+<div class="row">
+<div><label for="preset">CHARACTER BASE</label><select id="preset"><option>The Female Executive</option><option>The Bride</option><option>The Adventurer</option><option>The Athlete</option><option>The Priest</option><option>The Soldier</option><option>The Nigerian Police Officer</option><option>The FRSC Officer</option></select></div>
+<div><label for="expression">EXPRESSION</label><select id="expression"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="laughing">Laughing</option><option value="determined">Determined</option><option value="surprised">Surprised</option></select></div>
+<div><label for="animation">MOVEMENT</label><select id="animation"><option value="idle">Idle</option><option value="wave">Wave</option><option value="walk">Walk</option><option value="cheer">Cheer</option></select></div>
+</div>
+<div class="row">
+<div><label for="detail">MODEL DETAIL</label><select id="detail"><option value="low">Mobile · Low</option><option value="medium" selected>Balanced · Medium</option><option value="high">High definition</option></select></div>
+<div><label for="outfit">OUTFIT COLOUR</label><input id="outfit" type="color" value="#6c426f" aria-label="Outfit colour"></div>
+<div><label for="rotate">ROTATION</label><button id="rotate" type="button">Pause rotation</button></div>
+</div>
+<div class="hint">Drag to rotate · Pinch to zoom · Character generation runs in your browser using Ara 3D Gen</div>
+</section>
+</main>
+<script>
+const twin=document.getElementById('twin'),status=document.getElementById('status'),loader=document.getElementById('loader');
+const set=(name,value)=>twin.setAttribute(name,value);
+['preset','expression','animation','detail'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{set(id==='preset'?'preset':id,e.target.value);loader.textContent='Updating character…';}));
+document.getElementById('outfit').addEventListener('input',e=>set('colors','outfit: '+e.target.value));
+let rotating=true;document.getElementById('rotate').addEventListener('click',()=>{rotating=!rotating;twin.toggleAttribute('auto-rotate',rotating);document.getElementById('rotate').textContent=rotating?'Pause rotation':'Resume rotation';});
+twin.addEventListener('load',()=>{status.textContent='3D ENGINE ONLINE';loader.textContent='Your character is ready';setTimeout(()=>loader.remove(),1800);});
+twin.addEventListener('error',e=>{status.textContent='ENGINE ERROR';loader.textContent='Could not build character: '+(e.detail?.message||'Please reload');});
+</script>
+</body></html>
