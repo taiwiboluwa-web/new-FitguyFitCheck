@@ -332,7 +332,7 @@ class _ProductsSectionState extends State<_ProductsSection> {
       if(snapshot.hasError)return const Text('Could not load your catalogue.');
       if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
       if(snapshot.data!.docs.isEmpty)return const Text('Your uploaded pieces will appear here.');
-      return Column(children:snapshot.data!.docs.map((d){final m=d.data();return ListTile(contentPadding:EdgeInsets.zero,leading:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.network(m['imageUrl']??'',width:54,height:60,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.checkroom))),title:Text(m['name']??'Untitled',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['sizeLabel']??''} · ${m['unit']??'cm'}'),trailing:Text('₦${m['price']??''}'));}).toList());
+      return Column(children:snapshot.data!.docs.map((d){final m=d.data();return ListTile(contentPadding:EdgeInsets.zero,leading:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.network(m['imageUrl']??'',width:54,height:60,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.checkroom))),title:Text(m['name']??'Untitled',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['sizeLabel']??''} · ${m['unit']??'cm'}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text('₦${m['price']??''}'),IconButton(tooltip:'Delete garment',onPressed:()=>d.reference.delete(),icon:const Icon(Icons.delete_outline,size:19))]));}).toList());
     }),
   ]);
 }
@@ -371,7 +371,19 @@ class _SketchbookSectionState extends State<_SketchbookSection>{
     StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('design_sketches').orderBy('createdAt',descending:true).snapshots(),builder:(context,snapshot){
       if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
       if(snapshot.data!.docs.isEmpty)return const Text('Your saved design ideas will appear here.');
-      return Column(children:snapshot.data!.docs.map((doc){final data=doc.data();return ListTile(leading:const CircleAvatar(backgroundColor:Color(0xFFECE2EF),child:Icon(Icons.draw_outlined,color:_studioPlum)),title:Text(data['title']??'Untitled sketch'),subtitle:Text('${(data['strokes'] as List? ?? []).length} strokes'),trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>doc.reference.delete()));}).toList());
+      return Column(children:snapshot.data!.docs.map((doc){final data=doc.data();return ListTile(
+        onTap:(){
+          final raw=List<dynamic>.from(data['strokes'] as List? ?? []);
+          final restored=raw.map((stroke){
+            final points=List<dynamic>.from(stroke as List);
+            return points.map((point){final p=Map<String,dynamic>.from(point as Map);return Offset((p['x'] as num).toDouble(),(p['y'] as num).toDouble());}).toList();
+          }).toList();
+          setState(()=>_strokes..clear()..addAll(restored));
+        },
+        leading:const CircleAvatar(backgroundColor:Color(0xFFECE2EF),child:Icon(Icons.draw_outlined,color:_studioPlum)),
+        title:Text(data['title']??'Untitled sketch'),
+        subtitle:Text('${(data['strokes'] as List? ?? []).length} strokes · Tap to reopen'),
+        trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>doc.reference.delete()));}).toList());
     }),
   ]);
   Widget _toolColor(Color c)=>Padding(padding:const EdgeInsets.only(right:8),child:InkWell(onTap:()=>setState(()=>_ink=c),child:Container(width:30,height:30,decoration:BoxDecoration(color:c,shape:BoxShape.circle,border:Border.all(color:_ink==c?Colors.black:Colors.white,width:_ink==c?3:1)))));
