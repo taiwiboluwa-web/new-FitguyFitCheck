@@ -50,3 +50,15 @@ Upstream:
 ### Current integration boundary
 
 The current embed uses Ara's supported preset, expression, animation, detail and colour attributes. It currently exposes Ara's supported macro body parameters as live rebuild controls. These are shape controls, not a validated conversion from centimetre measurements; the existing FitCheck measurement form is not yet connected to these values. The browser saves the character configuration locally only. It does not yet persist avatar configuration to Firestore or simulate physical cloth dynamics. Garments supplied by Ara are regenerated/fitted to the morphed body, but this is geometric garment fitting rather than real-time cloth physics.
+
+## Guided body scan and style try-on
+
+The Avatar Atelier now links to a guided three-view camera capture flow:
+- Front, side and back full-body captures, plus a user-entered height reference.
+- Explicit consent before uploading; photos are stored under the signed-in user's private Firebase Storage path.
+- Scan metadata is written to `users/{uid}/body_scans/{scanId}`. The customer can mark the scan as a reusable private body reference; tailor sharing defaults to false.
+- Deploy both Firestore and Storage rules with `firebase deploy --only firestore:rules,storage`.
+
+The current scan capture and private storage flow is implemented, but the AI body-measurement inference service and calibrated 3D reconstruction are **not connected yet**. New scans are deliberately marked `awaiting_ai_service`; the app does not invent bust, hip, arm, leg or other measurements. A production integration still needs a validated multi-view body-measurement provider, confidence scores, customer review/correction, and a trusted server-side processor using Firebase Admin credentials. The customer must approve any measurement sharing with a tailor.
+
+Style cards now open a garment detail view. The first-stage try-on chooses the closest available Ara outfit preset based on the listing category. It is an approximate silhouette preview, not an exact reconstruction of the tailor's sample, fabric texture, or physical cloth drape. Exact listing-to-avatar garment fitting requires a 3D garment asset (or a supported garment reconstruction service) for each listing.
