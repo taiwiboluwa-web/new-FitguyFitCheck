@@ -229,7 +229,7 @@ class _ProviderButton extends StatelessWidget {
     child: OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFF100B18),
+        foregroundColor: AppConstants.primaryText,
         backgroundColor: AppConstants.surface,
         side: const BorderSide(color: AppConstants.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -402,7 +402,7 @@ class _RoleChoice extends StatelessWidget {
       duration: const Duration(milliseconds: 170),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: selected ? const Color(0xFFFFF8E7) : Colors.white,
+        color: selected ? AppConstants.blush : AppConstants.surface,
         borderRadius: BorderRadius.circular(19),
         border: Border.all(color: selected ? AppConstants.gold : const Color(0xFF51415B), width: selected ? 2 : 1),
       ),
