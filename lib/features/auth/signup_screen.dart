@@ -65,7 +65,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (_busy) return;
     setState(() { _busy = true; _error = null; });
     try {
-      final provider = OAuthProvider('apple.com')
+      final provider = AppleAuthProvider()
         ..addScope('email')
         ..addScope('name');
       if (kIsWeb) {
