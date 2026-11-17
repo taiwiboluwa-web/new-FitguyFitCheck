@@ -43,5 +43,8 @@ final tailorProductsProvider = StreamProvider<List<StyleModel>>((ref) =>
         'id': doc.id,
         'startingPrice': data['price'] ?? 0,
         'isTrending': false,
+        'sizeLabel': data['sizeLabel'] ?? '',
+        'unit': data['unit'] ?? 'cm',
+        'sizeMeasurements': data['sizeMeasurements'] ?? const <String, dynamic>{},
       });
     }).toList()));
