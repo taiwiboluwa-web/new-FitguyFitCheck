@@ -86,7 +86,7 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
   timer=setTimeout(()=>{
    const params={name:'FitCheck personal avatar',gender:state.gender,height:state.height,weight:state.weight,muscle:state.muscle,proportions:state.proportions,breastSize:state.breastSize,african:state.african,asian:state.asian,caucasian:state.caucasian,expression:state.expression,hair:state.hair,hairColor:state.hairColor,skinTint:state.skinTint,eyes:state.eyes,outfit:state.outfit,detail:state.detail,modifiers:{'cheek/cheek-bones':state.cheekbones,'chin/chin-width':state.chinWidth,'chin/chin-prominent':state.chinProminence,'head/head-square':state.headShape}};
    const config={kind:'ara-character',version:1,preset:state.gender===0?'The Female Executive':'The Corporate High-Flier',params};
-   const next=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'})); pendingUrl=next; twin.setAttribute('src',next); twin.setAttribute('animation',state.animation); twin.setAttribute('expression',state.expression); twin.setAttribute('colors','outfit: '+state.outfitColor+'; top: '+state.outfitColor+'; jacket: '+state.outfitColor+'; bottom: '+state.outfitColor);
+   const next=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'})); pendingUrl=next; twin.setAttribute('animation',state.animation); twin.setAttribute('expression',state.expression); twin.setAttribute('colors','outfit: '+state.outfitColor+'; top: '+state.outfitColor+'; jacket: '+state.outfitColor+'; bottom: '+state.outfitColor); twin.setAttribute('src',next);
   },450);
  }
  function apply(s){
