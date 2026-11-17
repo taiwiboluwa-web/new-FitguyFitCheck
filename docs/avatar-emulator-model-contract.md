@@ -2,7 +2,7 @@
 
 ## Current implementation boundary
 
-The Avatar tab now contains a live, measurement-inspired 2D silhouette editor. Its controls genuinely redraw the silhouette. This is an interaction prototype, not yet a calibrated 3D body scan, a 3D morphing system, or a garment-physics simulation.
+The Avatar tab now contains a procedural Three.js 3D body scene in the Flutter mobile app. The torso mesh has real glTF-style relative morph attributes generated at runtime for shoulder width, chest/bust volume, waist width, hip width, thigh volume and body height. Flutter controls update those named morph influences through a JavaScript bridge. The browser build currently keeps the 2D silhouette fallback. This is a working 3D morph prototype, not yet a calibrated body scan, production anatomical asset, or garment-physics simulation.
 
 The current `model_viewer_plus` renderer displays GLB assets and supports camera interaction, but its public scene-graph API does not expose a general morph-target weight setter. Do not claim that Flutter sliders reshape a 3D mesh until a renderer bridge or a renderer with morph-target support is integrated.
 
@@ -60,4 +60,4 @@ Morph targets must preserve skin continuity, avoid self-intersections and remain
 
 ## Next engineering milestone
 
-Select and license the production human base mesh, obtain its morph-target inventory, then implement the renderer bridge that maps the normalized avatar profile to those exact target names. Only after that integration should the UI be labelled as a live 3D body emulator.
+Select and license the production human base mesh, obtain its morph-target inventory, then implement the renderer bridge that maps the normalized avatar profile to those exact target names. The first procedural 3D morph runtime is now in place. Next replace its stylised generated body with a production anatomical mesh that exports the same morph target contract, then validate the target behaviour and visual quality on real Android and iOS devices.
