@@ -1,0 +1,386 @@
+import 'dart:convert';
+import 'dart:ui' as ui;
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../core/constants/app_constants.dart';
+
+const _studioInk = AppConstants.primaryText;
+const _studioPlum = AppConstants.primary;
+const _studioGold = AppConstants.gold;
+const _studioMuted = AppConstants.muted;
+
+class TailorStudioScreen extends ConsumerStatefulWidget {
+  const TailorStudioScreen({super.key});
+
+  @override
+  ConsumerState<TailorStudioScreen> createState() => _TailorStudioScreenState();
+}
+
+class _TailorStudioScreenState extends ConsumerState<TailorStudioScreen> {
+  int _section = 0;
+  final _sections = const ['Overview', 'My pieces', 'Sketchbook', 'Client book'];
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      return const _StudioPage(
+        title: 'Fashion Studio',
+        subtitle: 'Sign in to manage your creative workspace.',
+        child: Center(child: Text('Your studio is available after signing in.')),
+      );
+    }
+    return Scaffold(
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Container(
+                        width: 43, height: 43,
+                        decoration: BoxDecoration(color: _studioInk, borderRadius: BorderRadius.circular(14)),
+                        child: const Icon(Icons.design_services_rounded, color: _studioGold),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('FITCHECK / FASHION STUDIO', style: TextStyle(fontSize: 9, letterSpacing: 1.4, fontWeight: FontWeight.w900, color: _studioPlum)),
+                        SizedBox(height: 4),
+                        Text('Your craft. Your business.', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _studioInk)),
+                      ])),
+                      IconButton(onPressed: () => setState(() => _section = 0), icon: const Icon(Icons.home_outlined)),
+                    ]),
+                    const SizedBox(height: 19),
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: _studioInk,
+                        borderRadius: BorderRadius.circular(24),
+                        gradient: const LinearGradient(colors: [Color(0xFF21152A), Color(0xFF49305D)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('THE DESIGNER WORKSPACE', style: TextStyle(color: _studioGold, fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 9),
+                        const Text('Everything you make,\nin one beautiful place.', style: TextStyle(color: Colors.white, fontSize: 25, height: 1.1, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 8),
+                        Text('Manage your pieces, keep client measurements, sketch new ideas and still shop FitCheck like a customer.', style: TextStyle(color: Colors.white.withValues(alpha: .75), height: 1.5, fontSize: 12)),
+                        const SizedBox(height: 16),
+                        Wrap(spacing: 8, runSpacing: 8, children: [
+                          _StudioAction('Upload a piece', Icons.add_a_photo_outlined, () => _open(1)),
+                          _StudioAction('Start a sketch', Icons.draw_outlined, () => _open(2)),
+                        ]),
+                      ]),
+                    ),
+                    const SizedBox(height: 20),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(children: List.generate(_sections.length, (i) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(_sections[i]),
+                          selected: _section == i,
+                          onSelected: (_) => setState(() => _section = i),
+                          selectedColor: _studioInk,
+                          backgroundColor: Colors.white,
+                          labelStyle: TextStyle(color: _section == i ? Colors.white : _studioInk, fontWeight: FontWeight.w700),
+                          side: BorderSide(color: _section == i ? _studioInk : const Color(0xFFE8E1DA)),
+                        ),
+                      ))),
+                    ),
+                    const SizedBox(height: 20),
+                    if (_section == 0) _overview(user.uid)
+                    else if (_section == 1) _ProductsSection(uid: user.uid)
+                    else if (_section == 2) _SketchbookSection(uid: user.uid)
+                    else _ClientBookSection(uid: user.uid),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _open(int section) => setState(() => _section = section);
+
+  Widget _overview(String uid) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const Text('Your studio at a glance', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _studioInk)),
+    const SizedBox(height: 12),
+    StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('tailor_products').where('ownerUid', isEqualTo: uid).snapshots(),
+      builder: (context, snapshot) => Row(children: [
+        Expanded(child: _MetricCard(label: 'Published pieces', value: '${snapshot.data?.docs.length ?? 0}', icon: Icons.checkroom_outlined)),
+        const SizedBox(width: 10),
+        Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('users').doc(uid).collection('client_book').snapshots(),
+          builder: (context, clients) => _MetricCard(label: 'Saved clients', value: '${clients.data?.docs.length ?? 0}', icon: Icons.people_outline),
+        )),
+      ]),
+    ),
+    const SizedBox(height: 19),
+    _StudioFeature(icon: Icons.inventory_2_outlined, title: 'Garment catalogue', detail: 'Upload finished pieces, publish size charts and configure the display model.', onTap: () => _open(1)),
+    _StudioFeature(icon: Icons.draw_outlined, title: 'Design sketchbook', detail: 'Draw freely, save concepts and return to your ideas whenever inspiration hits.', onTap: () => _open(2)),
+    _StudioFeature(icon: Icons.straighten_rounded, title: 'Private client book', detail: 'Keep each client’s measurements, fitting notes and measurement unit organised.', onTap: () => _open(3)),
+    _StudioFeature(icon: Icons.storefront_outlined, title: 'Customer marketplace', detail: 'Your Discover, My Twin and Try-on spaces remain available in the main navigation.', onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Use Discover, My Twin and Try-on in the main navigation.')))),
+  ]);
+}
+
+class _ProductsSection extends StatefulWidget {
+  const _ProductsSection({required this.uid});
+  final String uid;
+  @override State<_ProductsSection> createState() => _ProductsSectionState();
+}
+
+class _ProductsSectionState extends State<_ProductsSection> {
+  final _picker = ImagePicker();
+  final _name = TextEditingController();
+  final _category = TextEditingController(text: 'Native');
+  final _description = TextEditingController();
+  final _price = TextEditingController();
+  final _sizeLabel = TextEditingController(text: 'Size 7 · Male');
+  final _height = TextEditingController(text: '175');
+  final _chest = TextEditingController(text: '96');
+  final _waist = TextEditingController(text: '82');
+  final _hips = TextEditingController(text: '98');
+  final _shoulder = TextEditingController(text: '44');
+  final _sleeve = TextEditingController(text: '62');
+  final _length = TextEditingController(text: '105');
+  XFile? _image;
+  String _unit = 'cm';
+  String _presentation = 'Masculine';
+  String _modelQuality = 'Balanced';
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    for (final c in [_name,_category,_description,_price,_sizeLabel,_height,_chest,_waist,_hips,_shoulder,_sleeve,_length]) { c.dispose(); }
+    super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    final file = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 1800);
+    if (file != null && mounted) setState(() => _image = file);
+  }
+
+  double? _number(TextEditingController c) => double.tryParse(c.text.trim());
+
+  Future<void> _publish() async {
+    if (_name.text.trim().isEmpty || _image == null || _number(_price) == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Add a garment name, a product photo and a valid price.')));
+      return;
+    }
+    final sizes = <String, double>{};
+    for (final entry in {
+      'height':_height,'chest':_chest,'waist':_waist,'hips':_hips,'shoulder':_shoulder,'sleeve':_sleeve,'garmentLength':_length,
+    }.entries) {
+      final value = _number(entry.value);
+      if (value == null || value <= 0) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Enter a valid ${entry.key} measurement.')));
+        return;
+      }
+      sizes[entry.key] = value;
+    }
+    setState(() => _saving = true);
+    try {
+      final db = FirebaseFirestore.instance;
+      final doc = db.collection('tailor_products').doc();
+      final bytes = await _image!.readAsBytes();
+      final imageRef = FirebaseStorage.instance.ref('users/${widget.uid}/garments/${doc.id}/main.jpg');
+      await imageRef.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
+      final imageUrl = await imageRef.getDownloadURL();
+      await doc.set({
+        'id':doc.id,'ownerUid':widget.uid,'name':_name.text.trim(),'category':_category.text.trim(),
+        'description':_description.text.trim(),'imageUrl':imageUrl,'price':_number(_price),
+        'sizeLabel':_sizeLabel.text.trim(),'unit':_unit,'sizeMeasurements':sizes,
+        'displayModel':{'presentation':_presentation,'height':sizes['height'],'chest':sizes['chest'],'waist':sizes['waist'],'hips':sizes['hips'],'quality':_modelQuality},
+        'isActive':true,'createdAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),
+      });
+      if (!mounted) return;
+      _name.clear(); _description.clear(); _price.clear(); setState(() => _image = null);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your garment has been saved to your catalogue.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save this piece: $e')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const Text('Your finished pieces', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _studioInk)),
+    const SizedBox(height: 5),
+    const Text('Upload a real garment photo, define its intended fit and save the actual size measurements.', style: TextStyle(color: _studioMuted, fontSize: 12, height: 1.5)),
+    const SizedBox(height: 16),
+    InkWell(onTap: _pickImage, borderRadius: BorderRadius.circular(20), child: Container(
+      height: 190, width: double.infinity,
+      decoration: BoxDecoration(color: const Color(0xFFECE3EA), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white, width: 2)),
+      child: _image == null ? const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(Icons.add_photo_alternate_outlined, size: 35, color: _studioPlum),
+        SizedBox(height: 8), Text('Add garment photo', style: TextStyle(fontWeight: FontWeight.w800)),
+        SizedBox(height: 4), Text('Choose a clear front-facing product image', style: TextStyle(color: _studioMuted, fontSize: 11)),
+      ]) : FutureBuilder<Uint8List>(future: _image!.readAsBytes(), builder: (context, snap) => snap.hasData ? ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.memory(snap.data!, fit: BoxFit.contain)) : const Center(child: CircularProgressIndicator())),
+    )),
+    const SizedBox(height: 16),
+    _field('Garment name',_name,'e.g. Tailored senator set'),
+    _field('Category',_category,'e.g. Native, Ankara, Suit, Dress'),
+    _field('Description',_description,'Fabric, finish, construction details',maxLines:3),
+    _field('Price (NGN)',_price,'Enter your selling price',keyboard: TextInputType.number),
+    const SizedBox(height: 14),
+    Row(children: [const Expanded(child: Text('Size chart / pattern measurements',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16))),_unitPicker(_unit,(v)=>setState(()=>_unit=v))]),
+    const SizedBox(height: 6),
+    _field('Size label',_sizeLabel,'e.g. Size 7 · Male'),
+    const Text('Enter the finished garment dimensions or your chosen pattern specification. Keep the measurement unit consistent.',style:TextStyle(color:_studioMuted,fontSize:11,height:1.45)),
+    const SizedBox(height: 10),
+    _measurementGrid([
+      ('Model height',_height),('Chest / bust',_chest),('Waist',_waist),('Hip / seat',_hips),('Shoulder',_shoulder),('Sleeve length',_sleeve),('Garment length',_length),
+    ]),
+    const SizedBox(height: 18),
+    const Text('Display model settings',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900)),
+    const SizedBox(height: 5),
+    const Text('Choose the model proportions that best represent the intended wearer. These settings are saved with the product; they do not automatically generate a physically accurate garment simulation.',style:TextStyle(color:_studioMuted,fontSize:11,height:1.45)),
+    const SizedBox(height: 10),
+    DropdownButtonFormField<String>(value:_presentation,decoration:const InputDecoration(labelText:'Model presentation'),items:const [DropdownMenuItem(value:'Masculine',child:Text('Masculine')),DropdownMenuItem(value:'Feminine',child:Text('Feminine'))],onChanged:(v)=>setState(()=>_presentation=v??_presentation)),
+    const SizedBox(height:10),
+    DropdownButtonFormField<String>(value:_modelQuality,decoration:const InputDecoration(labelText:'Preview quality preference'),items:const [DropdownMenuItem(value:'Performance',child:Text('Performance')),DropdownMenuItem(value:'Balanced',child:Text('Balanced')),DropdownMenuItem(value:'High detail',child:Text('High detail'))],onChanged:(v)=>setState(()=>_modelQuality=v??_modelQuality)),
+    const SizedBox(height:18),
+    SizedBox(width:double.infinity,height:54,child:FilledButton.icon(onPressed:_saving?null:_publish,icon:_saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.cloud_upload_outlined),label:Text(_saving?'Saving piece...':'Save garment to my catalogue'))),
+    const SizedBox(height:24),
+    const Text('Your saved catalogue',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
+    const SizedBox(height:10),
+    StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('tailor_products').where('ownerUid',isEqualTo:widget.uid).orderBy('createdAt',descending:true).snapshots(),builder:(context,snapshot){
+      if(snapshot.hasError)return const Text('Could not load your catalogue.');
+      if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
+      if(snapshot.data!.docs.isEmpty)return const Text('Your uploaded pieces will appear here.');
+      return Column(children:snapshot.data!.docs.map((d){final m=d.data();return ListTile(contentPadding:EdgeInsets.zero,leading:ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.network(m['imageUrl']??'',width:54,height:60,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.checkroom))),title:Text(m['name']??'Untitled',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['sizeLabel']??''} · ${m['unit']??'cm'}'),trailing:Text('₦${m['price']??''}'));}).toList());
+    }),
+  ]);
+}
+
+class _SketchbookSection extends StatefulWidget {
+  const _SketchbookSection({required this.uid});
+  final String uid;
+  @override State<_SketchbookSection> createState()=>_SketchbookSectionState();
+}
+class _SketchbookSectionState extends State<_SketchbookSection>{
+  final List<List<Offset>> _strokes=[];
+  List<Offset> _active=[];
+  Color _ink=const Color(0xFF21152A);
+  double _width=3;
+  bool _saving=false;
+  @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('Sketch your next idea.',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:_studioInk)),
+    const SizedBox(height:5),
+    const Text('A simple freehand design pad. Your saved sketches stay private in your account.',style:TextStyle(color:_studioMuted,fontSize:12,height:1.5)),
+    const SizedBox(height:14),
+    Row(children:[
+      _toolColor(const Color(0xFF21152A)),_toolColor(const Color(0xFFD5A00B)),_toolColor(const Color(0xFF7F56D6)),_toolColor(const Color(0xFF287A70)),
+      const Spacer(),IconButton(onPressed:()=>setState(()=>_strokes.clear()),icon:const Icon(Icons.delete_outline)),IconButton(onPressed:()=>setState(()=>_strokes.isNotEmpty?_strokes.removeLast():null),icon:const Icon(Icons.undo)),
+    ]),
+    Container(height:380,width:double.infinity,decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE8E1DA))),child:GestureDetector(
+      onPanStart:(d)=>setState(()=>_active=[d.localPosition]),
+      onPanUpdate:(d)=>setState(()=>_active.add(d.localPosition)),
+      onPanEnd:(d)=>setState(()=>_strokes.add(List.of(_active)).._active=[]),
+      child:CustomPaint(painter:_SketchPainter(strokes:_strokes,active:_active,color:_ink,strokeWidth:_width),size:Size.infinite),
+    )),
+    const SizedBox(height:12),
+    SizedBox(width:double.infinity,height:52,child:FilledButton.icon(onPressed:_saving||(_strokes.isEmpty&&_active.isEmpty)?null:_save,icon:_saving?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.bookmark_add_outlined),label:Text(_saving?'Saving sketch...':'Save to sketchbook'))),
+    const SizedBox(height:20),
+    const Text('Saved designs',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
+    const SizedBox(height:8),
+    StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('design_sketches').orderBy('createdAt',descending:true).snapshots(),builder:(context,snapshot){
+      if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
+      if(snapshot.data!.docs.isEmpty)return const Text('Your saved design ideas will appear here.');
+      return Column(children:snapshot.data!.docs.map((doc){final data=doc.data();return ListTile(leading:const CircleAvatar(backgroundColor:Color(0xFFECE2EF),child:Icon(Icons.draw_outlined,color:_studioPlum)),title:Text(data['title']??'Untitled sketch'),subtitle:Text('${(data['strokes'] as List? ?? []).length} strokes'),trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>doc.reference.delete()));}).toList());
+    }),
+  ]);
+  Widget _toolColor(Color c)=>Padding(padding:const EdgeInsets.only(right:8),child:InkWell(onTap:()=>setState(()=>_ink=c),child:Container(width:30,height:30,decoration:BoxDecoration(color:c,shape:BoxShape.circle,border:Border.all(color:_ink==c?Colors.black:Colors.white,width:_ink==c?3:1)))));
+  Future<void> _save()async{
+    setState(()=>_saving=true);
+    try{
+      final strokes=[..._strokes,...(_active.isNotEmpty?[_active]:[])].map((stroke)=>stroke.map((p)=>{'x':p.dx,'y':p.dy}).toList()).toList();
+      await FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('design_sketches').add({'title':'Design ${DateTime.now().toLocal().toString().substring(0,16)}','strokes':strokes,'canvasWidth':MediaQuery.sizeOf(context).width-44,'canvasHeight':380,'createdAt':FieldValue.serverTimestamp()});
+      if(mounted){setState(()=>_strokes.clear());ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sketch saved privately.')));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save sketch: $e')));}
+    finally{if(mounted)setState(()=>_saving=false);}
+  }
+}
+class _SketchPainter extends CustomPainter{
+  _SketchPainter({required this.strokes,required this.active,required this.color,required this.strokeWidth});
+  final List<List<Offset>> strokes;final List<Offset> active;final Color color;final double strokeWidth;
+  @override void paint(Canvas canvas,Size size){
+    final all=[...strokes,if(active.isNotEmpty)active];
+    for(final stroke in all){if(stroke.isEmpty)continue;final p=Paint()..color=color..strokeWidth=strokeWidth..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..style=PaintingStyle.stroke;final path=Path()..moveTo(stroke.first.dx,stroke.first.dy);for(final point in stroke.skip(1)){path.lineTo(point.dx,point.dy);}canvas.drawPath(path,p);}
+  }
+  @override bool shouldRepaint(covariant _SketchPainter old)=>true;
+}
+
+class _ClientBookSection extends StatefulWidget{
+  const _ClientBookSection({required this.uid});final String uid;
+  @override State<_ClientBookSection> createState()=>_ClientBookSectionState();
+}
+class _ClientBookSectionState extends State<_ClientBookSection>{
+  final _name=TextEditingController(),_phone=TextEditingController(),_notes=TextEditingController();
+  final _bust=TextEditingController(),_waist=TextEditingController(),_hips=TextEditingController(),_shoulder=TextEditingController(),_sleeve=TextEditingController(),_inseam=TextEditingController();
+  String _unit='cm';bool _saving=false;
+  @override void dispose(){for(final c in [_name,_phone,_notes,_bust,_waist,_hips,_shoulder,_sleeve,_inseam]){c.dispose();}super.dispose();}
+  Future<void> _save()async{
+    if(_name.text.trim().isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Enter your client’s name.')));return;}
+    final fields={'bust':_bust,'waist':_waist,'hips':_hips,'shoulder':_shoulder,'sleeve':_sleeve,'inseam':_inseam};
+    final values=<String,double>{};
+    for(final e in fields.entries){if(e.value.text.trim().isNotEmpty){final n=double.tryParse(e.value.text.trim());if(n==null||n<=0){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Check the ${e.key} measurement.')));return;}values[e.key]=n;}}
+    setState(()=>_saving=true);
+    try{
+      await FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('client_book').add({'name':_name.text.trim(),'phone':_phone.text.trim(),'notes':_notes.text.trim(),'unit':_unit,'measurements':values,'createdAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp()});
+      _name.clear();_phone.clear();_notes.clear();for(final c in fields.values){c.clear();}
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Client record saved privately.')));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save client: $e')));}
+    finally{if(mounted)setState(()=>_saving=false);}
+  }
+  @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('Your private client book',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900)),
+    const SizedBox(height:5),const Text('Keep measurements and fitting notes organised. Client records are private to your tailor account.',style:TextStyle(color:_studioMuted,fontSize:12,height:1.5)),
+    const SizedBox(height:15),
+    _field('Client name',_name,'Full name'),_field('Phone (optional)',_phone,'Contact number',keyboard:TextInputType.phone),
+    Row(children:[const Expanded(child:Text('Measurements',style:TextStyle(fontWeight:FontWeight.w900))),_unitPicker(_unit,(v)=>setState(()=>_unit=v))]),
+    _measurementGrid([('Bust / chest',_bust),('Waist',_waist),('Hips',_hips),('Shoulder',_shoulder),('Sleeve',_sleeve),('Inseam',_inseam)]),
+    _field('Fitting notes',_notes,'Fabric preferences, alterations, due dates...',maxLines:3),
+    SizedBox(width:double.infinity,height:52,child:FilledButton(onPressed:_saving?null:_save,child:Text(_saving?'Saving...':'Save client record'))),
+    const SizedBox(height:20),const Text('Saved clients',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
+    StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('users').doc(widget.uid).collection('client_book').orderBy('name').snapshots(),builder:(context,snapshot){
+      if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
+      if(snapshot.data!.docs.isEmpty)return const Padding(padding:EdgeInsets.all(12),child:Text('No client records yet.'));
+      return Column(children:snapshot.data!.docs.map((d){final m=d.data();final measurements=Map<String,dynamic>.from(m['measurements']??{});return Card(color:Colors.white,child:ExpansionTile(title:Text(m['name']??'Client',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['phone']??''} · ${measurements.length} measurements'),children:[Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(measurements.entries.map((e)=>'${e.key}: ${e.value} ${m['unit']??'cm'}').join('   •   ')),if((m['notes']??'').toString().isNotEmpty)Text('Notes: ${m['notes']}'),Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>d.reference.delete(),icon:const Icon(Icons.delete_outline),label:const Text('Delete record')))]))]));}).toList());
+    }),
+  ]);
+}
+
+class _StudioPage extends StatelessWidget{
+  const _StudioPage({required this.title,required this.subtitle,required this.child});final String title,subtitle;final Widget child;
+  @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:28,fontWeight:FontWeight.w900)),Text(subtitle),const SizedBox(height:20),Expanded(child:child)]))));
+}
+class _MetricCard extends StatelessWidget{
+  const _MetricCard({required this.label,required this.value,required this.icon});final String label,value;final IconData icon;
+  @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE8E1DA))),child:Row(children:[Icon(icon,color:_studioPlum),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900)),Text(label,style:const TextStyle(fontSize:10,color:_studioMuted))]))]));
+}
+class _StudioFeature extends StatelessWidget{
+  const _StudioFeature({required this.icon,required this.title,required this.detail,required this.onTap});final IconData icon;final String title,detail;final VoidCallback onTap;
+  @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.only(bottom:10),child:Material(color:Colors.white,borderRadius:BorderRadius.circular(18),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(18),child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFFECE2EF),borderRadius:BorderRadius.circular(13)),child:Icon(icon,color:_studioPlum)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),const SizedBox(height:4),Text(detail,style:const TextStyle(fontSize:11,color:_studioMuted,height:1.4))])),const Icon(Icons.chevron_right_rounded)])))));
+}
+class _StudioAction extends StatelessWidget{
+  const _StudioAction(this.label,this.icon,this.onTap);final String label;final IconData icon;final VoidCallback onTap;
+  @override Widget build(BuildContext context)=>OutlinedButton.icon(onPressed:onTap,icon:Icon(icon,size:16),label:Text(label),style:OutlinedButton.styleFrom(foregroundColor:Colors.white,side:BorderSide(color:Colors.white.withValues(alpha:.3))));
+}
+Widget _field(String label,TextEditingController controller,String hint,{int maxLines=1,TextInputType? keyboard})=>Padding(padding:const EdgeInsets.only(bottom:11),child:TextField(controller:controller,maxLines:maxLines,keyboardType:keyboard,decoration:InputDecoration(labelText:label,hintText:hint,filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE8E1DA))),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE8E1DA))))));
+Widget _unitPicker(String unit,ValueChanged<String> onChanged)=>SegmentedButton<String>(segments:const [ButtonSegment(value:'cm',label:Text('CM')),ButtonSegment(value:'in',label:Text('IN'))],selected:{unit},onSelectionChanged:(v)=>onChanged(v.first));
+Widget _measurementGrid(List<(String,TextEditingController)> fields)=>GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:2.4,crossAxisSpacing:10,mainAxisSpacing:0,children:fields.map((f)=>TextField(controller:f.$2,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:f.$1,border:const UnderlineInputBorder()))).toList());
