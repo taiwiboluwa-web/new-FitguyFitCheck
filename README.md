@@ -33,7 +33,7 @@ FitCheck's web Avatar Atelier embeds the open-source Ara 3D Gen character engine
 
 - The Flutter web screen mounts this experience through `AraAvatarStage`.
 - Character generation, rigging, skin, hair, clothing and animation are provided by Ara 3D Gen.
-- Current in-app controls: verified character presets, facial expression, animation, model detail, outfit colour, auto-rotation, orbit and zoom.
+- Current in-app controls: live Ara character rebuilds from supported macro body parameters (gender, height proportion, weight, muscle, proportions, breast/chest volume), heritage/skin tint, hairstyle/hair colour, facial expression, garment selection/colour, detail level and animation. Avatar settings are stored locally in the browser only; no account sync is claimed.
 - Ara's generator currently loads its public character data from jsDelivr. The character is generated in the visitor's browser; FitCheck does not send body measurements or face references to Ara.
 - The native Flutter fallback is intentionally separate; a bundled native GLB export is still required before native iOS/Android builds can display the same generated character engine.
 
@@ -49,4 +49,4 @@ Upstream:
 
 ### Current integration boundary
 
-The current embed uses Ara's supported preset, expression, animation, detail and colour attributes. It does not yet map FitCheck's saved measurement profile into Ara's body morph parameters, persist a personalised Ara character configuration to Firestore, or simulate physical cloth dynamics. Those are subsequent integration milestones and must be tested before being described as complete.
+The current embed uses Ara's supported preset, expression, animation, detail and colour attributes. It currently exposes Ara's supported macro body parameters as live rebuild controls. These are shape controls, not a validated conversion from centimetre measurements; the existing FitCheck measurement form is not yet connected to these values. The browser saves the character configuration locally only. It does not yet persist avatar configuration to Firestore or simulate physical cloth dynamics. Garments supplied by Ara are regenerated/fitted to the morphed body, but this is geometric garment fitting rather than real-time cloth physics.
