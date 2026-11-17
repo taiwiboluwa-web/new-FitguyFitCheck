@@ -270,9 +270,15 @@ class _DemoPhoneSignupScreenState extends State<_DemoPhoneSignupScreen> {
       padding: const EdgeInsets.all(24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SizedBox(height: 20),
-        Text(_codeSent ? 'You’re almost in.' : 'Use your phone number.', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+        Text(
+          _codeSent ? 'You’re almost in.' : 'Use your phone number.',
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+        ),
         const SizedBox(height: 10),
-        const Text('Preview only. FitCheck will use phone verification in the live app.', style: TextStyle(color: Color(0xFF716B72), height: 1.5)),
+        const Text(
+          'Preview only. FitCheck will use phone verification in the live app. No SMS is sent in this preview.',
+          style: TextStyle(color: Color(0xFF716B72), height: 1.5),
+        ),
         const SizedBox(height: 24),
         if (!_codeSent)
           TextField(
@@ -288,21 +294,32 @@ class _DemoPhoneSignupScreenState extends State<_DemoPhoneSignupScreen> {
             textAlign: TextAlign.center,
             decoration: const InputDecoration(labelText: 'Preview verification code', hintText: '123456', counterText: ''),
           ),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Colors.red))),
-        const SizedBox(height: 28),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(_error!, style: const TextStyle(color: Colors.red)),
+          ),
+        const Spacer(),
         SizedBox(
           width: double.infinity,
           height: 54,
           child: FilledButton(
             onPressed: () {
               if (!_codeSent) {
-                if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(_phone.text.trim())) {
+                if (!RegExp(r'^\\+[1-9][0-9]{7,14}$').hasMatch(_phone.text.trim())) {
                   setState(() => _error = 'Enter a valid international number, e.g. +2348012345678.');
                   return;
                 }
                 setState(() { _codeSent = true; _error = null; });
-              } else {
-                if (!RegExp(r'^\\d{6}
+                return;
+              }
+              if (!RegExp(r'^[0-9]{6}$').hasMatch(_otp.text.trim())) {
+                setState(() => _error = 'Enter any six digits to continue this preview.');
+                return;
+              }
+              Navigator.of(context).pushReplacement(MaterialPageRoute(
+                builder: (_) => const _DemoRoleSelectionScreen(provider: 'Phone number'),
+              ));
             },
             child: Text(_codeSent ? 'Continue to account type' : 'Continue'),
           ),
