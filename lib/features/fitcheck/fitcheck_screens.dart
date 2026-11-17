@@ -26,8 +26,14 @@ Widget _personalisedTwinViewer({
   String detail = 'low',
   String outfitColor = '#60466b',
 }) {
+  if (Firebase.apps.isEmpty) {
+    return Avatar3DViewer(
+      height: height, outfit: outfit, environment: environment,
+      animation: animation, detail: detail, outfitColor: outfitColor,
+    );
+  }
   final user = FirebaseAuth.instance.currentUser;
-  if (Firebase.apps.isEmpty || user == null) {
+  if (user == null) {
     return Avatar3DViewer(
       height: height, outfit: outfit, environment: environment,
       animation: animation, detail: detail, outfitColor: outfitColor,
