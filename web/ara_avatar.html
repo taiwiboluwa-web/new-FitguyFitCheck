@@ -180,12 +180,29 @@ select option{background:#211729;color:#fff}input[type=range]{height:24px;paddin
    state.outfitColor=data.outfitColor;
    twin.setAttribute('colors','outfit: '+data.outfitColor+'; top: '+data.outfitColor+'; jacket: '+data.outfitColor+'; bottom: '+data.outfitColor);
   }
+  let modelChanged=false;
+  const modelFields={height:'height',bust:'bust',waist:'waist',hips:'hips',shoulders:'shoulders',armLength:'armLength',inseam:'inseam'};
+  if(data.modelMeasurements&&typeof data.modelMeasurements==='object'){
+   Object.entries(modelFields).forEach(([key,id])=>{
+    const n=Number(data.modelMeasurements[key]);
+    const input=document.getElementById(id);
+    if(input&&Number.isFinite(n)&&n>0){
+     input.value=(state.units==='in'?n/2.54:n).toFixed(1);
+     modelChanged=true;
+    }
+   });
+  }
+  if(data.modelPresentation==='Masculine'||data.modelPresentation==='Feminine'){
+   document.getElementById('gender').value=data.modelPresentation==='Masculine'?'1':'0';
+   modelChanged=true;
+  }
   if(outfitChoices.includes(data.outfit)&&data.outfit!==state.outfit){
    state.outfit=data.outfit;
    const outfitControl=document.getElementById('outfit');
    if(outfitControl)outfitControl.value=data.outfit;
-   render();
+   modelChanged=true;
   }
+  if(modelChanged)render();
  });
 
  window.addEventListener('beforeunload',()=>{if(activeUrl)URL.revokeObjectURL(activeUrl);if(pendingUrl)URL.revokeObjectURL(pendingUrl);});
