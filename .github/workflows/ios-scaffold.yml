@@ -1,0 +1,59 @@
+name: Generate native iOS project
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "pubspec.yaml"
+      - ".github/workflows/ios-scaffold.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fitcheck-ios-scaffold
+  cancel-in-progress: false
+
+jobs:
+  generate-ios:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate official Flutter iOS project
+        run: flutter create --platforms=ios --org com.bluehaven --project-name fitcheck .
+
+      - name: Configure iOS privacy descriptions and remote notifications
+        shell: bash
+        run: |
+          PLIST="ios/Runner/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string FitCheck uses the camera to capture private body-fit reference photos when you choose to scan." "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string FitCheck lets you choose garment and body-reference photos from your photo library." "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string FitCheck saves images only when you explicitly choose to export them." "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string remote-notification" "$PLIST" 2>/dev/null || true
+          plutil -lint "$PLIST"
+
+      - name: Commit generated iOS platform to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ios
+          if git diff --cached --quiet; then
+            echo "iOS project already up to date."
+            exit 0
+          fi
+          git commit -m "Generate native iOS project and configure app privacy permissions"
+          git push origin HEAD:main
