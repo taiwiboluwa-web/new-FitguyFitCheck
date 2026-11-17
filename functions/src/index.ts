@@ -342,6 +342,13 @@ export const deleteMyAccount = onCall(async (request) => {
     db.collection("order_disputes").where("openedBy", "==", uid).get()
   ]);
 
+  try {
+    await getStorage().bucket().deleteFiles({ prefix: `users/${uid}/` });
+  } catch (error) {
+    console.error("Storage cleanup failed during account deletion", error);
+    throw new HttpsError("internal", "Some uploaded files could not be removed. Your account data has not yet been deleted; please retry or contact FitCheck support.");
+  }
+
   const writer = db.bulkWriter();
   for (const product of products.docs) writer.delete(product.ref);
   for (const look of savedLooks.docs) writer.delete(look.ref);
@@ -353,6 +360,8 @@ export const deleteMyAccount = onCall(async (request) => {
     if (order.get("customerId") === uid) {
       patch.customerId = "deleted_account";
       patch.customerDeleted = true;
+      patch.measurementSnapshot = {};
+      patch.paymentEmail = FieldValue.delete();
     }
     if (order.get("tailorId") === uid) {
       patch.tailorId = "deleted_account";
@@ -363,12 +372,7 @@ export const deleteMyAccount = onCall(async (request) => {
 
   const reviewRefs = new Map<string, (typeof customerReviews.docs)[number]>();
   for (const review of [...customerReviews.docs, ...tailorReviews.docs]) reviewRefs.set(review.id, review);
-  for (const review of reviewRefs.values()) {
-    const patch: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp(), reviewerDeleted: true };
-    if (review.get("customerId") === uid) patch.customerId = "deleted_account";
-    if (review.get("tailorId") === uid) patch.tailorId = "deleted_account";
-    writer.update(review.ref, patch);
-  }
+  for (const review of reviewRefs.values()) writer.delete(review.ref);
 
   const disputeRefs = new Map<string, (typeof customerDisputes.docs)[number]>();
   for (const dispute of [...customerDisputes.docs, ...tailorDisputes.docs, ...openedDisputes.docs]) {
@@ -390,12 +394,6 @@ export const deleteMyAccount = onCall(async (request) => {
   await db.recursiveDelete(db.collection("users").doc(uid));
   await db.recursiveDelete(db.collection("tailors").doc(uid));
   await db.recursiveDelete(db.collection("tailor_applications").doc(uid));
-  try {
-    await getStorage().bucket().deleteFiles({ prefix: `users/${uid}/` });
-  } catch (error) {
-    console.error("Storage cleanup failed during account deletion", error);
-    throw new HttpsError("internal", "Some uploaded files could not be removed. Contact FitCheck support to complete deletion.");
-  }
   await getAuth().deleteUser(uid);
   return { deleted: true };
 });
