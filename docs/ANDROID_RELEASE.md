@@ -14,7 +14,7 @@ The application ID is a permanent Play Store identity. Confirm that the client o
 
 1. Install Flutter stable, Android Studio, Android SDK Platform Tools and Java 17.
 2. From the repository root run `flutter doctor -v` and `flutter pub get`.
-3. Run `flutter create --platforms=android --org com.bluehaven .` only if the Android Gradle wrapper scripts are missing from the checkout. Review generated files and preserve the FitCheck package ID and signing configuration.
+3. The Android Gradle project and Gradle 8.7 wrapper are included in this repository. Run `cd android && ./gradlew --version` (macOS/Linux) or `cd android; .\\gradlew.bat --version` (Windows) to confirm the wrapper can start.
 4. In Firebase Console register an Android app with package name `com.bluehaven.fitcheck`.
 5. Add the Android app's Firebase configuration to FlutterFire using `flutterfire configure`. Keep Firebase client configuration files out of Git if the project policy requires that; never commit service-account credentials.
 6. Enable Phone sign-in in Firebase Authentication. Add the release SHA-1 and SHA-256 certificate fingerprints to the Firebase Android app, then download/refresh configuration as directed by FlutterFire.
@@ -33,7 +33,7 @@ Create `android/key.properties` locally (this file is ignored by Git):
 storePassword=YOUR_UPLOAD_STORE_PASSWORD
 keyPassword=YOUR_UPLOAD_KEY_PASSWORD
 keyAlias=fitcheck-upload
-storeFile=app/fitcheck-upload-keystore.jks
+storeFile=fitcheck-upload-keystore.jks
 ```
 
 Use the exact passwords and alias chosen during key generation. Back up the keystore and credentials separately. Enrol in Google Play App Signing when creating the Play listing; the keystore above is the upload key, not the Google-managed app-signing key.
