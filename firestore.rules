@@ -1,23 +1,72 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function owner(uid) { return signedIn() && request.auth.uid == uid; }
-    function admin() { return signedIn() && request.auth.token.admin == true; }
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function admin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function validMeasurement(data, uid) {
+      return data.keys().hasOnly([
+          'id', 'userId', 'values', 'unit', 'bodyShape',
+          'skinTone', 'heightCm', 'createdAt'
+        ])
+        && data.userId == uid
+        && data.unit in ['cm', 'in']
+        && data.values is map
+        && data.values.size() <= 24
+        && data.skinTone is int
+        && data.skinTone >= 1
+        && data.skinTone <= 10
+        && (!('heightCm' in data) || data.heightCm == null
+          || (data.heightCm is number && data.heightCm >= 90 && data.heightCm <= 250));
+    }
 
     match /users/{uid} {
       allow read: if owner(uid) || admin();
+
       allow create: if owner(uid)
         && request.resource.data.uid == uid
-        && request.resource.data.role in ['customer', 'tailor'];
-      // A user cannot change their own role or UID after registration.
+        && request.resource.data.role in ['customer', 'tailor']
+        && request.resource.data.keys().hasOnly([
+          'uid', 'role', 'phoneNumber', 'fullName', 'photoUrl',
+          'createdAt', 'updatedAt'
+        ]);
+
       allow update: if owner(uid)
         && request.resource.data.uid == resource.data.uid
-        && request.resource.data.role == resource.data.role;
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'phoneNumber', 'fullName', 'photoUrl', 'updatedAt'
+        ]);
+
       allow delete: if admin();
 
       match /measurements/{measurementId} {
-        allow read, write: if owner(uid);
+        allow read: if owner(uid) || admin();
+        allow create: if owner(uid) && validMeasurement(request.resource.data, uid);
+        allow update: if owner(uid)
+          && validMeasurement(request.resource.data, uid)
+          && request.resource.data.userId == resource.data.userId;
+        allow delete: if owner(uid);
+      }
+
+      match /fit_profiles/{profileId} {
+        allow read: if owner(uid) || admin();
+        allow create, update: if owner(uid)
+          && request.resource.data.keys().hasOnly([
+            'preferredUnit', 'fitPreferences', 'bodyShape', 'heightCm',
+            'avatarModel', 'avatarSettings', 'consentVersion',
+            'updatedAt', 'createdAt'
+          ]);
+        allow delete: if owner(uid);
       }
     }
 
@@ -27,16 +76,113 @@ service cloud.firestore {
     }
 
     match /tailors/{tailorId} {
-      allow read: if signedIn() && resource.data.isActive == true;
-      allow write: if admin() || owner(tailorId);
+      allow read: if (signedIn() && resource.data.isActive == true)
+        || owner(tailorId) || admin();
+
+      // Only trusted administration can create a public maker listing or
+      // change verification, visibility or rating aggregates.
+      allow create, delete: if admin();
+
+      allow update: if admin() || (owner(tailorId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'bio', 'photoUrl', 'location', 'specialties',
+          'priceRange', 'deliveryTime', 'portfolio', 'updatedAt'
+        ])
+        && request.resource.data.isVerified == resource.data.isVerified
+        && request.resource.data.isActive == resource.data.isActive
+        && request.resource.data.rating == resource.data.rating);
+    }
+
+    match /tailor_private/{tailorId} {
+      allow read: if owner(tailorId) || admin();
+      allow write: if admin();
     }
 
     match /saved_looks/{lookId} {
-      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
-      allow read, delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'userId', 'styleId', 'renderConfig', 'imageRefs', 'createdAt'
+        ]);
+      allow read, delete: if signedIn()
+        && resource.data.userId == request.auth.uid;
       allow update: if signedIn()
         && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'renderConfig', 'imageRefs'
+        ]);
+    }
+
+    match /booking_requests/{requestId} {
+      allow create: if signedIn()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.keys().hasOnly([
+          'customerId', 'tailorId', 'styleId', 'brief',
+          'requestedDate', 'status', 'createdAt'
+        ]);
+      allow read: if signedIn()
+        && (resource.data.customerId == request.auth.uid
+          || resource.data.tailorId == request.auth.uid || admin());
+      allow update, delete: if admin();
+    }
+
+    match /quotes/{quoteId} {
+      allow read: if signedIn()
+        && (resource.data.customerId == request.auth.uid
+          || resource.data.tailorId == request.auth.uid || admin());
+      allow write: if admin();
+    }
+
+    match /orders/{orderId} {
+      allow read: if signedIn()
+        && (resource.data.customerId == request.auth.uid
+          || resource.data.tailorId == request.auth.uid || admin());
+      allow write: if admin();
+    }
+
+    match /payments/{paymentId} {
+      allow read: if signedIn()
+        && (resource.data.customerId == request.auth.uid
+          || resource.data.tailorId == request.auth.uid || admin());
+      allow write: if admin();
+    }
+
+    match /fit_sessions/{sessionId} {
+      allow read: if signedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId;
+      allow delete: if signedIn()
+        && resource.data.userId == request.auth.uid;
+    }
+
+    match /conversations/{conversationId} {
+      allow create: if admin();
+      allow read: if signedIn()
+        && request.auth.uid in resource.data.participantIds;
+      allow update: if admin();
+
+      match /messages/{messageId} {
+        function participant() {
+          return signedIn()
+            && request.auth.uid in get(
+              /databases/$(database)/documents/conversations/$(conversationId)
+            ).data.participantIds;
+        }
+
+        allow read: if participant();
+        allow create: if participant()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.keys().hasOnly([
+            'senderId', 'body', 'attachmentRefs', 'createdAt'
+          ]);
+        allow update, delete: if admin();
+      }
     }
 
     match /reviews/{reviewId} {
@@ -45,16 +191,27 @@ service cloud.firestore {
         && request.resource.data.customerId == request.auth.uid
         && request.resource.data.rating is number
         && request.resource.data.rating >= 1
-        && request.resource.data.rating <= 5;
+        && request.resource.data.rating <= 5
+        && request.resource.data.keys().hasOnly([
+          'orderId', 'customerId', 'tailorId', 'rating', 'body', 'createdAt'
+        ]);
       allow update, delete: if admin();
     }
 
-    // Orders and payment status must be written by trusted server code.
-    match /orders/{orderId} {
-      allow read: if signedIn()
-        && (resource.data.customerId == request.auth.uid
-          || resource.data.tailorId == request.auth.uid || admin());
-      allow write: if admin();
+    match /notifications/{uid}/items/{notificationId} {
+      allow read: if owner(uid) || admin();
+      allow update: if owner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']);
+      allow create, delete: if admin();
+    }
+
+    match /admin_audit/{auditId} {
+      allow read: if admin();
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
