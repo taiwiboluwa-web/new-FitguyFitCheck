@@ -20,7 +20,6 @@ const _ink = AppConstants.primaryText;
 const _plum = AppConstants.primary;
 const _gold = AppConstants.gold;
 const _muted = AppConstants.muted;
-const _hero = 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=1000&q=88';
  
 Widget _personalisedTwinViewer({
   required double height,
@@ -622,7 +621,7 @@ class _TailorsScreenState extends State<TailorsScreen> {
           stream: FirebaseFirestore.instance.collection('tailors').where('isActive', isEqualTo: true).snapshots(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return const _EmptyState(icon: Icons.wifi_off_rounded, title: 'Designers unavailable', message: 'We could not load the verified designer directory. Check your connection and retry.');
+              return const _DesignerEmptyState(icon: Icons.wifi_off_rounded, title: 'Designers unavailable', message: 'We could not load the verified designer directory. Check your connection and retry.');
             }
             if (!snapshot.hasData) return const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()));
             final tailors = snapshot.data!.docs
@@ -631,7 +630,7 @@ class _TailorsScreenState extends State<TailorsScreen> {
               .toList()
               ..sort((a, b) => b.rating.compareTo(a.rating));
             if (tailors.isEmpty) {
-              return _EmptyState(
+              return _DesignerEmptyState(
                 icon: Icons.design_services_outlined,
                 title: 'No verified designers here yet',
                 message: area == 'All areas'
@@ -649,6 +648,31 @@ class _TailorsScreenState extends State<TailorsScreen> {
         ),
       ],
     ),
+  );
+}
+
+class _DesignerEmptyState extends StatelessWidget {
+  const _DesignerEmptyState({required this.icon, required this.title, required this.message, this.action, this.onTap});
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? action;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 34),
+    child: Column(children: [
+      Icon(icon, color: _plum, size: 34),
+      const SizedBox(height: 12),
+      Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _ink)),
+      const SizedBox(height: 6),
+      Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, height: 1.5, color: _muted)),
+      if (action != null && onTap != null) ...[
+        const SizedBox(height: 12),
+        TextButton(onPressed: onTap, child: Text(action!)),
+      ],
+    ]),
   );
 }
 
