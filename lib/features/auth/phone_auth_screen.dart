@@ -163,7 +163,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
         if (_otpSent) ...[
           Center(child: TextButton(onPressed: _loading ? null : () => _sendOtp(resend: true), child: const Text('Resend code'))),
           Center(child: TextButton(onPressed: _loading ? null : () => setState(() {
-            _otpSent = false; _verificationId = null; _otp.clear(); _error = null;
+            _otpSent = false; _verificationId = null; _webConfirmationResult = null; _otp.clear(); _error = null;
           }), child: const Text('Change phone number'))),
         ],
         const SizedBox(height: 28),
