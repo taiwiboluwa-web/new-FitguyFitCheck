@@ -1,7 +1,10 @@
 import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import 'avatar_morph_3d_view.dart';
 
 /// FitCheck's first avatar-emulator workspace.
 ///
@@ -179,11 +182,22 @@ class _AvatarEmulatorScreenState extends State<AvatarEmulatorScreen> {
               padding: const EdgeInsets.fromLTRB(26, 54, 26, 28),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 240),
-                child: CustomPaint(
-                  key: ValueKey('$_toneIndex-$_masculine-$_shoulders-$_waist-$_hips'),
-                  painter: _BodySilhouettePainter(skin: tone, heightFactor: _height, shoulders: _shoulders, chest: _chest, waist: _waist, hips: _hips, thighs: _thighs, masculine: _masculine),
-                  child: const SizedBox.expand(),
-                ),
+                child: kIsWeb
+                    ? CustomPaint(
+                        key: ValueKey('$_toneIndex-$_masculine-$_shoulders-$_waist-$_hips'),
+                        painter: _BodySilhouettePainter(skin: tone, heightFactor: _height, shoulders: _shoulders, chest: _chest, waist: _waist, hips: _hips, thighs: _thighs, masculine: _masculine),
+                        child: const SizedBox.expand(),
+                      )
+                    : AvatarMorph3DView(
+                        skinTone: tone,
+                        shoulders: _shoulders,
+                        chest: _chest,
+                        waist: _waist,
+                        hips: _hips,
+                        thighs: _thighs,
+                        height: _height,
+                        masculine: _masculine,
+                      ),
               ),
             ),
           ),
