@@ -17,6 +17,50 @@ const _plum = AppConstants.primary;
 const _gold = AppConstants.gold;
 const _muted = AppConstants.muted;
 const _hero = 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=1000&q=88';
+ 
+Widget _personalisedTwinViewer({
+  required double height,
+  String? outfit,
+  String environment = 'studio',
+  String animation = 'idle',
+  String detail = 'low',
+  String outfitColor = '#60466b',
+}) {
+  final user = FirebaseAuth.instance.currentUser;
+  if (Firebase.apps.isEmpty || user == null) {
+    return Avatar3DViewer(
+      height: height, outfit: outfit, environment: environment,
+      animation: animation, detail: detail, outfitColor: outfitColor,
+    );
+  }
+  return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance.collection('users').doc(user.uid)
+        .collection('measurements').doc('profile').snapshots(),
+    builder: (context, snapshot) {
+      final raw = snapshot.data?.data()?['values'];
+      final values = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      const keys = ['height','bust','waist','hips','shoulder','armLength','inseam'];
+      const modelKeys = {'shoulder':'shoulders'};
+      final measurements = <String, double>{};
+      for (final key in keys) {
+        final value = values[key];
+        if (value is num && value > 0) {
+          measurements[modelKeys[key] ?? key] = value.toDouble();
+        }
+      }
+      return Avatar3DViewer(
+        height: height,
+        outfit: outfit,
+        environment: environment,
+        animation: animation,
+        detail: detail,
+        outfitColor: outfitColor,
+        modelMeasurements: measurements.isEmpty ? null : measurements,
+      );
+    },
+  );
+}
+
 
 class FitCheckShell extends ConsumerStatefulWidget {
   const FitCheckShell({super.key});
@@ -217,7 +261,7 @@ class _AvatarBuilderScreenState extends State<AvatarBuilderScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Avatar3DViewer(),
+                _personalisedTwinViewer(height: 440),
               ],
             ),
           ),
@@ -469,7 +513,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen>{
             const Expanded(child:Text('YOUR DIGITAL TWIN',style:TextStyle(color:Color(0xFFE6D5B7),fontSize:9,letterSpacing:1.5,fontWeight:FontWeight.w900))),
             Text(scenes.firstWhere((s)=>s.$1==environment).$2.toUpperCase(),style:const TextStyle(color:Color(0xFFE6D5B7),fontSize:8,fontWeight:FontWeight.w800)),
           ])),
-          Avatar3DViewer(outfit:outfit,height:540,environment:environment,animation:pose,detail:quality,outfitColor:'#'+colorHex),
+          _personalisedTwinViewer(outfit:outfit,height:540,environment:environment,animation:pose,detail:quality,outfitColor:'#'+colorHex),
           const Padding(padding:EdgeInsets.fromLTRB(12,4,12,12),child:Text('Drag to rotate 360° · Pinch to zoom · Your avatar settings are reused from this device',style:TextStyle(color:Colors.white70,fontSize:9))),
         ]),
       ),
