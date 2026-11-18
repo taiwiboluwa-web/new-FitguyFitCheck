@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore, FieldValue, Timestamp, type DocumentReference } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, Timestamp, type DocumentReference, type DocumentData } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
@@ -467,8 +467,6 @@ async function markMarketplaceOrderPaid(orderRef: DocumentReference, reference: 
     const order = await tx.get(orderRef);
     if (!order.exists || order.get("paystackReference") !== reference ||
         order.get("paymentStatus") === "paid") return;
-    const expiry = order.get("expiresAt") as Timestamp | undefined;
-    if (expiry && expiry.toMillis() <= Date.now()) return;
     tx.update(orderRef, {
       paymentStatus: "paid",
       orderStatus: order.get("itemType") === "outfit" ? "deposit_paid" : "paid",
@@ -484,7 +482,7 @@ async function verifyPaystackReference(reference: string): Promise<Record<string
   return result.data as Record<string, any>;
 }
 
-function paymentCompletedBeforeExpiry(transaction: Record<string, any>, order: FirebaseFirestore.DocumentData): boolean {
+function paymentCompletedBeforeExpiry(transaction: Record<string, any>, order: DocumentData): boolean {
   const expiresAt = order.expiresAt as Timestamp | undefined;
   if (!expiresAt) return false;
   const paidAtValue = transaction.paid_at ?? transaction.created_at;
@@ -776,6 +774,7 @@ export const expireMarketplaceCheckouts = onSchedule({ schedule: "every 15 minut
         }
       } catch (error) {
         console.error("Could not reconcile expired marketplace payment", order.id, error);
+        continue;
       }
     }
     await db.runTransaction(async (tx) => {
