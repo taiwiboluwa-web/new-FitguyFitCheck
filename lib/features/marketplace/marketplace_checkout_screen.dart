@@ -99,8 +99,8 @@ class _MarketplaceCheckoutScreenState extends State<MarketplaceCheckoutScreen> {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.itemType == 'outfit' ? 'CUSTOM OUTFIT' : 'TAILORING SUPPLY', style: const TextStyle(fontSize: 8, letterSpacing: 1.4, fontWeight: FontWeight.w900, color: AppConstants.gold)),
             const SizedBox(height: 6), Text(widget.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppConstants.primaryText)),
-            const SizedBox(height: 5), Text('Sold by \${widget.sellerName}', style: const TextStyle(fontSize: 11, color: AppConstants.muted)),
-            const SizedBox(height: 5), Text('Quantity: \${widget.quantity}', style: const TextStyle(fontSize: 10, color: AppConstants.muted)),
+            const SizedBox(height: 5), Text('Sold by ${widget.sellerName}', style: const TextStyle(fontSize: 11, color: AppConstants.muted)),
+            const SizedBox(height: 5), Text('Quantity: ${widget.quantity}', style: const TextStyle(fontSize: 10, color: AppConstants.muted)),
           ])),
         ])),
         const SizedBox(height: 18),
