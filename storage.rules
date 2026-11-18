@@ -19,6 +19,22 @@ service firebase.storage {
       allow delete: if owner(uid);
     }
 
+    // Marketplace listing photos are visible to signed-in buyers; only the owner can upload or remove them.
+    match /users/{uid}/marketplace_assets/{fileName} {
+      allow read: if signedIn();
+      allow create, update: if owner(uid)
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if owner(uid);
+    }
+    match /users/{uid}/marketplace_outfits/{fileName} {
+      allow read: if signedIn();
+      allow create, update: if owner(uid)
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if owner(uid);
+    }
+
     // Server-generated avatars and try-on results are private to the account owner.
     // Client uploads are disabled; trusted Cloud Functions write these objects.
     match /users/{uid}/avatars/{fileName} {
