@@ -1,18 +1,20 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { defineSecret } from "firebase-functions/params";
 import { setGlobalOptions } from "firebase-functions/v2";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 
 initializeApp();
 setGlobalOptions({ region: "africa-south1", maxInstances: 10 });
 
 const db = getFirestore();
 const paystackSecret = defineSecret("PAYSTACK_SECRET_KEY");
+const falSecret = defineSecret("FAL_KEY");
 
 function requireUser(request: { auth?: { uid: string; token: Record<string, unknown> } | null }) {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in to continue.");
@@ -382,6 +384,472 @@ export const paystackWebhook = onRequest({ secrets: [paystackSecret], invoker: "
   }
   res.status(200).send("OK");
 });
+
+
+// -----------------------------------------------------------------------------
+// FitCheck Marketplace: trusted order creation, split payments and AI fitting.
+// -----------------------------------------------------------------------------
+
+const FASHN_MODEL = "fal-ai/fashn/tryon/v1.6";
+const FLUX_KONTEXT_MODEL = "fal-ai/flux-pro/kontext";
+const MARKETPLACE_PLATFORM_PERCENT = 20;
+const MARKETPLACE_ORDER_TTL_MINUTES = 30;
+
+type MarketplaceItemType = "outfit" | "asset";
+
+function safeHttpUrl(value: unknown, field: string): string {
+  const url = asText(value, field, 2048);
+  let parsed: URL;
+  try { parsed = new URL(url); } catch { throw new HttpsError("invalid-argument", "Invalid " + field + "."); }
+  if (parsed.protocol !== "https:") throw new HttpsError("invalid-argument", field + " must use HTTPS.");
+  return url;
+}
+
+async function paystackJson(path: string, init: RequestInit): Promise<Record<string, any>> {
+  const response = await fetch("https://api.paystack.co" + path, {
+    ...init,
+    headers: {
+      Authorization: "Bearer " + paystackSecret.value(),
+      "Content-Type": "application/json",
+      ...(init.headers ?? {})
+    }
+  });
+  const payload = await response.json() as Record<string, any>;
+  if (!response.ok || payload.status !== true) {
+    throw new HttpsError("unavailable", String(payload.message ?? "Paystack request failed."));
+  }
+  return payload;
+}
+
+async function verifiedMarketplaceSubaccount(sellerId: string): Promise<string> {
+  const seller = await db.collection("users").doc(sellerId).get();
+  const code = seller.get("paystackSubaccountCode");
+  if (typeof code !== "string" || !/^ACCT_[A-Za-z0-9]+$/.test(code)) {
+    throw new HttpsError("failed-precondition", "This seller has not completed Paystack payout setup.");
+  }
+  const subaccount = await paystackJson("/subaccount/" + encodeURIComponent(code), { method: "GET" });
+  const data = subaccount.data as Record<string, any>;
+  if (data.active !== true || data.currency !== "NGN" ||
+      Number(data.percentage_charge) !== MARKETPLACE_PLATFORM_PERCENT) {
+    throw new HttpsError("failed-precondition",
+      "Seller payout settings must be active, use NGN, and have a 20% platform percentage charge in Paystack.");
+  }
+  return code;
+}
+
+async function releaseMarketplaceInventory(orderRef: FirebaseFirestore.DocumentReference): Promise<void> {
+  await db.runTransaction(async (tx) => {
+    const order = await tx.get(orderRef);
+    if (!order.exists || order.get("inventoryReserved") !== true ||
+        order.get("paymentStatus") === "paid") return;
+    const itemId = String(order.get("itemId") ?? "");
+    const quantity = Number(order.get("quantity") ?? 0);
+    if (order.get("itemType") === "asset" && itemId && Number.isSafeInteger(quantity) && quantity > 0) {
+      const assetRef = db.collection("tailoring_assets").doc(itemId);
+      const asset = await tx.get(assetRef);
+      if (asset.exists) tx.update(assetRef, {
+        stockCount: Number(asset.get("stockCount") ?? 0) + quantity,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+    }
+    tx.update(orderRef, {
+      inventoryReserved: false,
+      paymentStatus: "failed",
+      orderStatus: "payment_failed",
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+}
+
+async function markMarketplaceOrderPaid(orderRef: FirebaseFirestore.DocumentReference, reference: string): Promise<void> {
+  await db.runTransaction(async (tx) => {
+    const order = await tx.get(orderRef);
+    if (!order.exists || order.get("paystackReference") !== reference ||
+        order.get("paymentStatus") === "paid") return;
+    tx.update(orderRef, {
+      paymentStatus: "paid",
+      orderStatus: "paid",
+      inventoryReserved: false,
+      paymentPaidAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+}
+
+async function verifyPaystackReference(reference: string): Promise<Record<string, any>> {
+  const result = await paystackJson("/transaction/verify/" + encodeURIComponent(reference), { method: "GET" });
+  return result.data as Record<string, any>;
+}
+
+/**
+ * Creates a marketplace order from server-owned listing data. Asset stock is
+ * reserved atomically and released on payment failure or checkout expiry.
+ * Custom outfits take a 50% booking deposit; physical supplies are paid in full.
+ */
+export const createMarketplaceOrder = onCall(async (request) => {
+  const auth = requireUser(request);
+  const itemType = request.data?.itemType as MarketplaceItemType;
+  if (itemType !== "outfit" && itemType !== "asset") throw new HttpsError("invalid-argument", "Choose an outfit or a tailoring asset.");
+  const itemId = asText(request.data?.itemId, "listing ID");
+  const quantity = request.data?.quantity == null ? 1 : Number(request.data.quantity);
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20 || (itemType === "outfit" && quantity !== 1)) {
+    throw new HttpsError("invalid-argument", "Invalid item quantity.");
+  }
+  const shareMeasurements = itemType === "outfit" && request.data?.shareMeasurements === true;
+  const orderRef = db.collection("orders").doc();
+  const itemRef = db.collection(itemType === "outfit" ? "outfits" : "tailoring_assets").doc(itemId);
+  const buyerRef = db.collection("users").doc(auth.uid);
+  const expiresAt = Timestamp.fromMillis(Date.now() + MARKETPLACE_ORDER_TTL_MINUTES * 60 * 1000);
+
+  const result = await db.runTransaction(async (tx) => {
+    const item = await tx.get(itemRef);
+    const buyer = await tx.get(buyerRef);
+    if (!item.exists || item.get("isActive") !== true) throw new HttpsError("not-found", "This listing is no longer available.");
+    if (!buyer.exists) throw new HttpsError("failed-precondition", "Complete your FitCheck profile before ordering.");
+
+    const sellerId = String(itemType === "outfit" ? item.get("tailorId") ?? "" : item.get("supplierId") ?? "");
+    if (!sellerId || sellerId === auth.uid) throw new HttpsError("failed-precondition", "This listing has an invalid seller.");
+    if (itemType === "outfit") {
+      const sellerProfile = await tx.get(db.collection("tailors").doc(sellerId));
+      if (!sellerProfile.exists || sellerProfile.get("isVerified") !== true || sellerProfile.get("isActive") !== true) {
+        throw new HttpsError("failed-precondition", "Only verified active designers can receive outfit orders.");
+      }
+    } else {
+      const sellerProfile = await tx.get(db.collection("users").doc(sellerId));
+      if (!sellerProfile.exists || sellerProfile.get("role") !== "supplier" || sellerProfile.get("isVerifiedVendor") !== true) {
+        throw new HttpsError("failed-precondition", "This supplier has not been verified by FitCheck.");
+      }
+      const stock = Number(item.get("stockCount") ?? 0);
+      if (!Number.isSafeInteger(stock) || stock < quantity) throw new HttpsError("failed-precondition", "There is not enough stock for this quantity.");
+      tx.update(itemRef, { stockCount: stock - quantity, updatedAt: FieldValue.serverTimestamp() });
+    }
+
+    const unitPrice = Number(item.get("priceNGN"));
+    if (!Number.isSafeInteger(unitPrice) || unitPrice < 1000 || unitPrice > 50000000) {
+      throw new HttpsError("failed-precondition", "This listing has an invalid price.");
+    }
+    const totalAmountNGN = unitPrice * quantity;
+    if (!Number.isSafeInteger(totalAmountNGN) || totalAmountNGN > 50000000) {
+      throw new HttpsError("invalid-argument", "The order total is above the marketplace limit.");
+    }
+    const depositAmountNGN = itemType === "outfit" ? Math.ceil(totalAmountNGN * 0.5) : totalAmountNGN;
+    let customMeasurements: Record<string, unknown> | undefined;
+    if (shareMeasurements) {
+      const measurements = await tx.get(buyerRef.collection("measurements").doc("profile"));
+      const values = measurements.data()?.values;
+      if (values && typeof values === "object" && !Array.isArray(values)) {
+        customMeasurements = values as Record<string, unknown>;
+      }
+    }
+    const order = {
+      buyerId: auth.uid, sellerId, itemType, itemId,
+      itemTitle: String(item.get("title") ?? "FitCheck marketplace item"),
+      quantity,
+      ...(customMeasurements ? { customMeasurements } : {}),
+      measurementShareConsent: shareMeasurements,
+      depositAmountNGN, totalAmountNGN,
+      paymentStatus: "pending",
+      orderStatus: "awaiting_payment",
+      inventoryReserved: itemType === "asset",
+      expiresAt,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    };
+    tx.create(orderRef, order);
+    return {
+      orderId: orderRef.id, sellerId, itemTitle: order.itemTitle, itemType,
+      quantity, depositAmountNGN, totalAmountNGN,
+      expiresAt: expiresAt.toDate().toISOString()
+    };
+  });
+  return result;
+});
+
+/** Paystack subaccount percentage_charge=20 sends 20% to FitCheck and 80% to seller. */
+export const initializeMarketplacePayment = onCall({ secrets: [paystackSecret] }, async (request) => {
+  const auth = requireUser(request);
+  const orderId = asText(request.data?.orderId, "order ID");
+  const email = asText(request.data?.email, "email", 254);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpsError("invalid-argument", "Enter a valid payment email.");
+  const orderRef = db.collection("orders").doc(orderId);
+  const order = await orderRef.get();
+  if (!order.exists || order.get("buyerId") !== auth.uid) throw new HttpsError("not-found", "Marketplace order not found.");
+  if (order.get("paymentStatus") === "paid") throw new HttpsError("failed-precondition", "This order has already been paid.");
+  const expiry = order.get("expiresAt") as Timestamp | undefined;
+  if (!expiry || expiry.toMillis() <= Date.now()) {
+    await releaseMarketplaceInventory(orderRef);
+    throw new HttpsError("deadline-exceeded", "This checkout expired. Please create the order again.");
+  }
+  const subaccountCode = await verifiedMarketplaceSubaccount(String(order.get("sellerId") ?? ""));
+  const amountNGN = Number(order.get("depositAmountNGN"));
+  if (!Number.isSafeInteger(amountNGN) || amountNGN < 1000) throw new HttpsError("failed-precondition", "The marketplace payment amount is invalid.");
+
+  const existingUrl = order.get("paystackAuthorizationUrl");
+  const existingReference = order.get("paystackReference");
+  if (order.get("paymentInitializationStatus") === "initialized" &&
+      typeof existingUrl === "string" && typeof existingReference === "string") {
+    return { authorizationUrl: existingUrl, reference: existingReference, amountNGN };
+  }
+
+  const reference = "fitcheck_market_" + orderId + "_" + randomUUID().replaceAll("-", "").slice(0, 12);
+  const initialized = await paystackJson("/transaction/initialize", {
+    method: "POST",
+    body: JSON.stringify({
+      email, amount: amountNGN * 100, currency: "NGN", reference,
+      subaccount: subaccountCode,
+      metadata: {
+        orderId, buyerId: auth.uid, sellerId: String(order.get("sellerId")),
+        itemType: String(order.get("itemType")),
+        platformCommissionPercent: MARKETPLACE_PLATFORM_PERCENT
+      }
+    })
+  });
+  const data = initialized.data as Record<string, any>;
+  if (typeof data.authorization_url !== "string") throw new HttpsError("unavailable", "Paystack did not return a checkout URL.");
+  await orderRef.update({
+    paystackReference: reference,
+    paystackAuthorizationUrl: data.authorization_url,
+    paymentInitializationStatus: "initialized",
+    paymentEmail: email,
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  return { authorizationUrl: data.authorization_url, reference, amountNGN };
+});
+
+/** Verify against Paystack's transaction API; never trust a client redirect as proof. */
+export const verifyMarketplacePayment = onCall({ secrets: [paystackSecret] }, async (request) => {
+  const auth = requireUser(request);
+  const orderId = asText(request.data?.orderId, "order ID");
+  const orderRef = db.collection("orders").doc(orderId);
+  const order = await orderRef.get();
+  if (!order.exists || order.get("buyerId") !== auth.uid) throw new HttpsError("not-found", "Marketplace order not found.");
+  if (order.get("paymentStatus") === "paid") return { orderId, paymentStatus: "paid" };
+  const reference = String(order.get("paystackReference") ?? "");
+  if (!reference) throw new HttpsError("failed-precondition", "No payment reference exists for this order.");
+  const transaction = await verifyPaystackReference(reference);
+  const expectedKobo = Number(order.get("depositAmountNGN")) * 100;
+  if (transaction.status !== "success" || transaction.currency !== "NGN" ||
+      Number(transaction.amount) !== expectedKobo || transaction.reference !== reference) {
+    throw new HttpsError("failed-precondition", "Paystack has not confirmed the expected payment for this order yet.");
+  }
+  await markMarketplaceOrderPaid(orderRef, reference);
+  return { orderId, paymentStatus: "paid" };
+});
+
+/** HMAC-verified Paystack webhook with server-side transaction verification. */
+export const marketplacePaystackWebhook = onRequest({ secrets: [paystackSecret], invoker: "public" }, async (req, res) => {
+  if (req.method !== "POST") { res.status(405).send("Method not allowed"); return; }
+  const signature = req.header("x-paystack-signature") ?? "";
+  const expected = createHmac("sha512", paystackSecret.value()).update(req.rawBody).digest();
+  let received: Buffer;
+  try { received = Buffer.from(signature, "hex"); } catch { res.status(401).send("Invalid signature"); return; }
+  if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
+    res.status(401).send("Invalid signature"); return;
+  }
+  const event = req.body as { event?: string; data?: { reference?: string } };
+  const reference = event.data?.reference;
+  if (!reference || !["charge.success", "charge.failed"].includes(String(event.event))) {
+    res.status(200).send("Ignored"); return;
+  }
+  const matches = await db.collection("orders").where("paystackReference", "==", reference).limit(1).get();
+  if (matches.empty) { res.status(200).send("No marketplace order"); return; }
+  const orderRef = matches.docs[0].ref;
+  if (event.event === "charge.success") {
+    try {
+      const transaction = await verifyPaystackReference(reference);
+      const order = await orderRef.get();
+      if (transaction.status === "success" && transaction.currency === "NGN" &&
+          Number(transaction.amount) === Number(order.get("depositAmountNGN")) * 100 &&
+          transaction.reference === reference) {
+        await markMarketplaceOrderPaid(orderRef, reference);
+      }
+    } catch (error) {
+      console.error("Marketplace Paystack verification failed", error);
+      res.status(500).send("Verification pending");
+      return;
+    }
+  } else {
+    await releaseMarketplaceInventory(orderRef);
+  }
+  res.status(200).send("OK");
+});
+
+/** Release unpaid asset reservations after the 30-minute checkout window. */
+export const expireMarketplaceCheckouts = onSchedule("every 15 minutes", async () => {
+  const expired = await db.collection("orders")
+    .where("paymentStatus", "==", "pending")
+    .where("expiresAt", "<=", Timestamp.now())
+    .limit(100)
+    .get();
+  for (const order of expired.docs) {
+    await db.runTransaction(async (tx) => {
+      const current = await tx.get(order.ref);
+      if (!current.exists || current.get("paymentStatus") !== "pending") return;
+      if (current.get("inventoryReserved") === true && current.get("itemType") === "asset") {
+        const assetRef = db.collection("tailoring_assets").doc(String(current.get("itemId") ?? ""));
+        const asset = await tx.get(assetRef);
+        if (asset.exists) tx.update(assetRef, {
+          stockCount: Number(asset.get("stockCount") ?? 0) + Number(current.get("quantity") ?? 0),
+          updatedAt: FieldValue.serverTimestamp()
+        });
+      }
+      tx.update(order.ref, {
+        inventoryReserved: false, paymentStatus: "expired",
+        orderStatus: "checkout_expired", updatedAt: FieldValue.serverTimestamp()
+      });
+    });
+  }
+});
+
+async function falQueueSubmit(model: string, input: Record<string, unknown>): Promise<Record<string, any>> {
+  const response = await fetch("https://queue.fal.run/" + model, {
+    method: "POST",
+    headers: { Authorization: "Key " + falSecret.value(), "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  });
+  const data = await response.json() as Record<string, any>;
+  if (!response.ok || typeof data.request_id !== "string" ||
+      typeof data.status_url !== "string" || typeof data.response_url !== "string") {
+    throw new HttpsError("unavailable", String(data.detail ?? data.message ?? "The AI service could not accept this request."));
+  }
+  return data;
+}
+
+async function getPrivateBodyReferenceUrl(uid: string): Promise<string> {
+  const profile = await db.collection("users").doc(uid).get();
+  const avatarUrl = profile.get("avatarUrl");
+  if (typeof avatarUrl === "string" && avatarUrl.startsWith("https://firebasestorage.googleapis.com/")) return avatarUrl;
+  const scans = await db.collection("users").doc(uid).collection("body_scans").get();
+  const saved = scans.docs
+    .filter((doc) => doc.get("isSavedBodyReference") === true)
+    .sort((a, b) => {
+      const aTime = (a.get("createdAt") as Timestamp | undefined)?.toMillis() ?? 0;
+      const bTime = (b.get("createdAt") as Timestamp | undefined)?.toMillis() ?? 0;
+      return bTime - aTime;
+    });
+  const photoPaths = saved[0]?.get("photoPaths") as Record<string, unknown> | undefined;
+  const frontPath = photoPaths?.front;
+  if (typeof frontPath !== "string" || !frontPath.startsWith("users/" + uid + "/body_scans/")) {
+    throw new HttpsError("failed-precondition", "Create and save a private front-view body reference in Body Studio before using AI Try-On.");
+  }
+  const [url] = await getStorage().bucket().file(frontPath).getSignedUrl({
+    action: "read", expires: Date.now() + 30 * 60 * 1000
+  });
+  return url;
+}
+
+async function saveFalImage(uid: string, sourceUrl: string, folder: "avatars" | "try_ons", fileId: string): Promise<string> {
+  const parsed = new URL(sourceUrl);
+  if (parsed.protocol !== "https:" ||
+      !["cdn.fashn.ai", "fal.media", "v3.fal.media", "storage.googleapis.com"].includes(parsed.hostname)) {
+    throw new HttpsError("unavailable", "The AI provider returned an unsupported image host.");
+  }
+  const response = await fetch(sourceUrl);
+  if (!response.ok) throw new HttpsError("unavailable", "The generated image could not be downloaded.");
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.length === 0 || bytes.length > 20 * 1024 * 1024) throw new HttpsError("resource-exhausted", "The generated image is empty or too large.");
+  const contentType = response.headers.get("content-type")?.split(";")[0] ?? "image/png";
+  if (!contentType.startsWith("image/")) throw new HttpsError("unavailable", "The AI provider did not return an image.");
+  const extension = contentType === "image/jpeg" ? "jpg" : "png";
+  const objectPath = "users/" + uid + "/" + folder + "/" + fileId + "." + extension;
+  const token = randomUUID();
+  const bucket = getStorage().bucket();
+  const file = bucket.file(objectPath);
+  await file.save(bytes, {
+    resumable: false,
+    metadata: { contentType, metadata: { firebaseStorageDownloadTokens: token, ownerUid: uid } }
+  });
+  return "https://firebasestorage.googleapis.com/v0/b/" + bucket.name +
+    "/o/" + encodeURIComponent(objectPath) + "?alt=media&token=" + token;
+}
+
+/** Start FASHN virtual try-on using the user's saved avatar or private body reference. */
+export const startMarketplaceTryOn = onCall({ secrets: [falSecret] }, async (request) => {
+  const auth = requireUser(request);
+  const outfitId = asText(request.data?.outfitId, "outfit ID");
+  const outfit = await db.collection("outfits").doc(outfitId).get();
+  if (!outfit.exists || outfit.get("isActive") !== true) throw new HttpsError("not-found", "This outfit is no longer available.");
+  const garmentImage = safeHttpUrl(outfit.get("garmentImageUrl"), "garment image");
+  const modelImage = await getPrivateBodyReferenceUrl(auth.uid);
+  const queued = await falQueueSubmit(FASHN_MODEL, {
+    model_image: modelImage, garment_image: garmentImage,
+    category: "auto", mode: "balanced", garment_photo_type: "auto",
+    moderation_level: "permissive", num_samples: 1,
+    segmentation_free: true, output_format: "png"
+  });
+  const ref = db.collection("users").doc(auth.uid).collection("marketplace_ai_jobs").doc();
+  await ref.create({
+    ownerUid: auth.uid, kind: "try_on", model: FASHN_MODEL, outfitId,
+    outfitTitle: String(outfit.get("title") ?? "Marketplace outfit"),
+    requestId: queued.request_id, statusUrl: queued.status_url,
+    responseUrl: queued.response_url, status: "in_queue",
+    createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+  });
+  return { jobId: ref.id, requestId: queued.request_id, status: "in_queue" };
+});
+
+/** Generate a stylised reusable avatar from the customer's saved private front photo. */
+export const generateMarketplaceAvatar = onCall({ secrets: [falSecret] }, async (request) => {
+  const auth = requireUser(request);
+  const sourceImage = await getPrivateBodyReferenceUrl(auth.uid);
+  const queued = await falQueueSubmit(FLUX_KONTEXT_MODEL, {
+    prompt: "Create a photorealistic full-body fashion fitting avatar of the same adult person in the reference photo. Preserve the person's identity, natural body silhouette, apparent height and proportions as faithfully as possible. Show a neutral front-facing standing pose, arms slightly separated from the torso, wearing a plain fitted charcoal t-shirt and fitted dark leggings, barefoot, with the entire body visible from head to feet against a clean neutral studio background. Natural realistic anatomy, even studio lighting, no accessories, no text, no watermark. Do not slim, enlarge, reshape or beautify the person's body.",
+    image_url: sourceImage, num_images: 1, output_format: "png", safety_tolerance: "2"
+  });
+  const ref = db.collection("users").doc(auth.uid).collection("marketplace_ai_jobs").doc();
+  await ref.create({
+    ownerUid: auth.uid, kind: "avatar", model: FLUX_KONTEXT_MODEL,
+    requestId: queued.request_id, statusUrl: queued.status_url,
+    responseUrl: queued.response_url, status: "in_queue",
+    createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+  });
+  return { jobId: ref.id, requestId: queued.request_id, status: "in_queue" };
+});
+
+/** Poll a fal queue job and persist completed output into the owner's Firebase Storage. */
+export const getMarketplaceAiJob = onCall({ secrets: [falSecret] }, async (request) => {
+  const auth = requireUser(request);
+  const jobId = asText(request.data?.jobId, "AI job ID");
+  const ref = db.collection("users").doc(auth.uid).collection("marketplace_ai_jobs").doc(jobId);
+  const job = await ref.get();
+  if (!job.exists || job.get("ownerUid") !== auth.uid) throw new HttpsError("not-found", "AI job not found.");
+  if (job.get("status") === "completed") {
+    return { jobId, status: "completed", kind: job.get("kind"), resultImageUrl: job.get("resultImageUrl") };
+  }
+  const statusUrl = safeHttpUrl(job.get("statusUrl"), "AI status URL");
+  if (new URL(statusUrl).hostname !== "queue.fal.run") throw new HttpsError("failed-precondition", "Invalid AI status endpoint.");
+  const statusResponse = await fetch(statusUrl, { headers: { Authorization: "Key " + falSecret.value() } });
+  const status = await statusResponse.json() as Record<string, any>;
+  if (!statusResponse.ok) throw new HttpsError("unavailable", "Could not check AI job status.");
+  if (status.status !== "COMPLETED") {
+    return { jobId, status: status.status === "IN_PROGRESS" ? "in_progress" : "in_queue", queuePosition: status.queue_position ?? null };
+  }
+  if (status.error) {
+    await ref.update({ status: "failed", error: String(status.error).slice(0, 500), updatedAt: FieldValue.serverTimestamp() });
+    throw new HttpsError("internal", "The AI provider could not complete this image. Please try again.");
+  }
+  const responseUrl = safeHttpUrl(job.get("responseUrl"), "AI result URL");
+  if (new URL(responseUrl).hostname !== "queue.fal.run") throw new HttpsError("failed-precondition", "Invalid AI result endpoint.");
+  const resultResponse = await fetch(responseUrl, { headers: { Authorization: "Key " + falSecret.value() } });
+  const result = await resultResponse.json() as Record<string, any>;
+  if (!resultResponse.ok) throw new HttpsError("unavailable", "The AI result is not ready yet.");
+  const imageUrl = result.images?.[0]?.url;
+  if (typeof imageUrl !== "string") throw new HttpsError("internal", "The AI provider returned no image.");
+  const outputUrl = await saveFalImage(auth.uid, imageUrl, job.get("kind") === "avatar" ? "avatars" : "try_ons", jobId);
+  if (job.get("kind") === "avatar") {
+    await db.collection("users").doc(auth.uid).set({
+      avatarUrl: outputUrl,
+      avatarUpdatedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+  }
+  await ref.update({
+    status: "completed", resultImageUrl: outputUrl,
+    completedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+  });
+  return { jobId, status: "completed", kind: job.get("kind"), resultImageUrl: outputUrl };
+});
+
 
 /** Designer application is private until reviewed by a platform administrator. */
 export const submitTailorVerification = onCall(async (request) => {
