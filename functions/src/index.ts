@@ -874,8 +874,7 @@ export const startMarketplaceTryOn = onCall({ secrets: [falSecret] }, async (req
   const queued = await falQueueSubmit(FASHN_MODEL, {
     model_image: modelImage, garment_image: garmentImage,
     category: "auto", mode: "balanced", garment_photo_type: "auto",
-    moderation_level: "permissive", num_samples: 1,
-    segmentation_free: true, output_format: "png"
+    output_format: "png", enable_safety_checker: true
   });
   const ref = db.collection("users").doc(auth.uid).collection("marketplace_ai_jobs").doc();
   await ref.create({
