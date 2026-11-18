@@ -19,6 +19,17 @@ service firebase.storage {
       allow delete: if owner(uid);
     }
 
+    // Server-generated avatars and try-on results are private to the account owner.
+    // Client uploads are disabled; trusted Cloud Functions write these objects.
+    match /users/{uid}/avatars/{fileName} {
+      allow read: if owner(uid);
+      allow write: if false;
+    }
+    match /users/{uid}/try_ons/{fileName} {
+      allow read: if owner(uid);
+      allow write: if false;
+    }
+
     // Customer body-scan photos are private. Only the owning account may
     // upload, view, replace or delete its own scan images.
     match /users/{uid}/body_scans/{scanId}/{fileName} {
