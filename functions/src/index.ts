@@ -898,6 +898,79 @@ export const reviewTailorVerification = onCall(async (request) => {
   return { uid, status: decision };
 });
 
+
+/** Supplier accounts are application-based; users cannot grant themselves vendor privileges. */
+export const submitSupplierApplication = onCall(async (request) => {
+  const auth = requireUser(request);
+  const businessName = asText(request.data?.businessName, "business name");
+  const phone = asText(request.data?.contactPhone, "contact phone", 30);
+  const location = asText(request.data?.location, "business location", 120);
+  const categories = request.data?.categories;
+  if (!Array.isArray(categories) || categories.length < 1 || categories.length > 5 ||
+      categories.some((item: unknown) => !["Fabrics", "Sewing Machines", "Threads & Needles", "Mannequins", "Accessories"].includes(String(item)))) {
+    throw new HttpsError("invalid-argument", "Choose at least one valid supplier category.");
+  }
+  const userRef = db.collection("users").doc(auth.uid);
+  const user = await userRef.get();
+  if (user.exists && user.get("role") === "tailor") {
+    throw new HttpsError("failed-precondition", "A tailor account cannot be converted to a supplier account. Contact FitCheck support to review your account.");
+  }
+  const applicationRef = db.collection("supplier_applications").doc(auth.uid);
+  const existing = await applicationRef.get();
+  if (existing.exists && existing.get("status") === "pending") {
+    throw new HttpsError("already-exists", "Your supplier application is already awaiting review.");
+  }
+  const batch = db.batch();
+  batch.set(applicationRef, {
+    uid: auth.uid, businessName, contactPhone: phone, location,
+    categories, status: "pending",
+    submittedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  }, { merge: true });
+  batch.set(userRef, {
+    uid: auth.uid,
+    role: "customer",
+    fullName: String(auth.token.name ?? ""),
+    email: String(auth.token.email ?? ""),
+    phoneNumber: String(auth.token.phone_number ?? phone),
+    supplierApplicationStatus: "pending",
+    updatedAt: FieldValue.serverTimestamp(),
+    ...(user.exists ? {} : { createdAt: FieldValue.serverTimestamp() })
+  }, { merge: true });
+  await batch.commit();
+  return { status: "pending" };
+});
+
+/** Platform admin approves a supplier; only this function can grant supplier publishing rights. */
+export const reviewSupplierApplication = onCall(async (request) => {
+  requireAdmin(request);
+  const uid = asText(request.data?.uid, "supplier UID");
+  const decision = request.data?.decision;
+  if (decision !== "approved" && decision !== "rejected") {
+    throw new HttpsError("invalid-argument", "Choose approved or rejected.");
+  }
+  const applicationRef = db.collection("supplier_applications").doc(uid);
+  const application = await applicationRef.get();
+  if (!application.exists || application.get("status") !== "pending") {
+    throw new HttpsError("not-found", "Pending supplier application not found.");
+  }
+  const userRef = db.collection("users").doc(uid);
+  const batch = db.batch();
+  batch.update(applicationRef, {
+    status: decision,
+    reviewedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  batch.set(userRef, {
+    ...(decision === "approved" ? { role: "supplier", isVerifiedVendor: true } : { supplierApplicationStatus: "rejected" }),
+    supplierApplicationStatus: decision,
+    supplierReviewedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  }, { merge: true });
+  await batch.commit();
+  return { uid, status: decision };
+});
+
 /** Requires recent sign-in. Private user subcollections and uploaded body-scan files are removed. */
 export const deleteMyAccount = onCall(async (request) => {
   const auth = requireUser(request);
