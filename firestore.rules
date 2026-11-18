@@ -12,12 +12,17 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if owner(uid) || admin();
-      allow create: if owner(uid)
-        && request.resource.data.uid == uid
-        && request.resource.data.role in ['customer', 'tailor'];
+      allow create: if (owner(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.role in ['customer', 'tailor'])
+        || (admin() && request.resource.data.uid == uid
+          && request.resource.data.role == 'supplier');
       allow update: if owner(uid)
         && request.resource.data.uid == resource.data.uid
-        && request.resource.data.role == resource.data.role;
+        && request.resource.data.role == resource.data.role
+        // Sensitive payment routing and measurement data are never client-writable here.
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasNone(['paystackSubaccountCode', 'bodyMeasurements', 'role']);
       allow delete: if admin();
 
       match /measurements/{measurementId} {
@@ -90,6 +95,73 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
+
+    function verifiedSupplier(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid))
+        && get(/databases/$(database)/documents/users/$(uid)).data.role == 'supplier'
+        && get(/databases/$(database)/documents/users/$(uid)).data.isVerifiedVendor == true;
+    }
+    function validListingPrice(data) {
+      return data.priceNGN is int && data.priceNGN > 0;
+    }
+
+    // Marketplace listings are public to signed-in users; only approved sellers manage them.
+    match /outfits/{outfitId} {
+      allow read: if signedIn()
+        && (resource.data.isActive == true || resource.data.tailorId == request.auth.uid || admin());
+      allow create: if signedIn()
+        && request.resource.data.tailorId == request.auth.uid
+        && verifiedTailor(request.auth.uid)
+        && request.resource.data.isActive == true
+        && request.resource.data.title is string
+        && request.resource.data.category in ['Ankara', 'Lace', 'Asoebi', 'Agbada', 'Corporate']
+        && validListingPrice(request.resource.data)
+        && request.resource.data.productionDays is int
+        && request.resource.data.productionDays > 0
+        && request.resource.data.garmentImageUrl is string;
+      allow update: if signedIn()
+        && resource.data.tailorId == request.auth.uid
+        && verifiedTailor(request.auth.uid)
+        && request.resource.data.tailorId == resource.data.tailorId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['title', 'description', 'category', 'priceNGN', 'productionDays',
+            'garmentImageUrl', 'vendorName', 'vendorRating', 'isActive', 'updatedAt'])
+        && request.resource.data.category in ['Ankara', 'Lace', 'Asoebi', 'Agbada', 'Corporate']
+        && validListingPrice(request.resource.data);
+      allow delete: if admin()
+        || (signedIn() && resource.data.tailorId == request.auth.uid);
+    }
+
+    match /tailoring_assets/{assetId} {
+      allow read: if signedIn()
+        && (resource.data.isActive == true || resource.data.supplierId == request.auth.uid || admin());
+      allow create: if signedIn()
+        && request.resource.data.supplierId == request.auth.uid
+        && verifiedSupplier(request.auth.uid)
+        && request.resource.data.isActive == true
+        && request.resource.data.title is string
+        && request.resource.data.category in ['Fabrics', 'Sewing Machines',
+          'Threads & Needles', 'Mannequins', 'Accessories']
+        && validListingPrice(request.resource.data)
+        && request.resource.data.stockCount is int
+        && request.resource.data.stockCount >= 0
+        && request.resource.data.imageUrl is string;
+      allow update: if signedIn()
+        && resource.data.supplierId == request.auth.uid
+        && verifiedSupplier(request.auth.uid)
+        && request.resource.data.supplierId == resource.data.supplierId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['title', 'description', 'category', 'priceNGN', 'stockCount',
+            'imageUrl', 'vendorName', 'vendorRating', 'isActive', 'updatedAt'])
+        && request.resource.data.category in ['Fabrics', 'Sewing Machines',
+          'Threads & Needles', 'Mannequins', 'Accessories']
+        && validListingPrice(request.resource.data)
+        && request.resource.data.stockCount is int
+        && request.resource.data.stockCount >= 0;
+      allow delete: if admin()
+        || (signedIn() && resource.data.supplierId == request.auth.uid);
+    }
+
     match /saved_looks/{lookId} {
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
       allow read, delete: if signedIn() && resource.data.userId == request.auth.uid;
@@ -111,7 +183,9 @@ service cloud.firestore {
     // All order creation, status changes, amounts and payment state are server-owned.
     match /orders/{orderId} {
       allow read: if signedIn()
-        && (resource.data.customerId == request.auth.uid
+        && (resource.data.buyerId == request.auth.uid
+          || resource.data.sellerId == request.auth.uid
+          || resource.data.customerId == request.auth.uid
           || resource.data.tailorId == request.auth.uid || admin());
       allow write: if admin();
     }
