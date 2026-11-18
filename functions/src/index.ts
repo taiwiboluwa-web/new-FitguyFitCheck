@@ -855,12 +855,16 @@ async function getPrivateBodyReferenceUrl(uid: string): Promise<string> {
       return bTime - aTime;
     });
   const photoPaths = saved[0]?.get("photoPaths") as Record<string, unknown> | undefined;
+  const consent = saved[0]?.get("consent") as Record<string, unknown> | undefined;
   const frontPath = photoPaths?.front;
+  if (consent?.privateBodyAnalysis !== true) {
+    throw new HttpsError("permission-denied", "Confirm private AI body-image processing in Body Studio before generating an avatar.");
+  }
   if (typeof frontPath !== "string" || !frontPath.startsWith("users/" + uid + "/body_scans/")) {
     throw new HttpsError("failed-precondition", "Create and save a private front-view body reference in Body Studio before using AI Try-On.");
   }
   const [url] = await getStorage().bucket().file(frontPath).getSignedUrl({
-    action: "read", expires: Date.now() + 30 * 60 * 1000
+    action: "read", expires: Date.now() + 2 * 60 * 60 * 1000
   });
   return url;
 }
@@ -873,6 +877,9 @@ async function saveFalImage(uid: string, sourceUrl: string, folder: "avatars" | 
   }
   const response = await fetch(sourceUrl);
   if (!response.ok) throw new HttpsError("unavailable", "The generated image could not be downloaded.");
+  if (!["cdn.fashn.ai", "fal.media", "v3.fal.media", "storage.googleapis.com"].includes(new URL(response.url).hostname)) {
+    throw new HttpsError("unavailable", "The generated image redirected to an unsupported host.");
+  }
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length === 0 || bytes.length > 20 * 1024 * 1024) throw new HttpsError("resource-exhausted", "The generated image is empty or too large.");
   const contentType = response.headers.get("content-type")?.split(";")[0] ?? "image/png";
@@ -950,6 +957,10 @@ export const getMarketplaceAiJob = onCall({ secrets: [falSecret] }, async (reque
   const statusResponse = await fetch(statusUrl, { headers: { Authorization: "Key " + falSecret.value() } });
   const status = await statusResponse.json() as Record<string, any>;
   if (!statusResponse.ok) throw new HttpsError("unavailable", "Could not check AI job status.");
+  if (status.status === "FAILED" || status.status === "ERROR" || status.error) {
+    await ref.update({ status: "failed", error: String(status.error ?? "fal job failed").slice(0, 500), updatedAt: FieldValue.serverTimestamp() });
+    throw new HttpsError("internal", "The AI provider could not complete this image. Please try again.");
+  }
   if (status.status !== "COMPLETED") {
     return { jobId, status: status.status === "IN_PROGRESS" ? "in_progress" : "in_queue", queuePosition: status.queue_position ?? null };
   }
