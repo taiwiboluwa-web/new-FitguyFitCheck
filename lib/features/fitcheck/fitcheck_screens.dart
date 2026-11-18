@@ -85,7 +85,7 @@ class _FitCheckShellState extends ConsumerState<FitCheckShell> {
     final isTailor = role == 'tailor';
     final pages = <Widget>[
       const HomeScreen(), const AvatarBuilderScreen(), const VirtualTryOnScreen(),
-      const TailorsScreen(), MarketplaceScreen(onTryOn: () => setState(() => tab = 2)), const MeasurementsScreen(),
+      const TailorsScreen(), const MarketplaceScreen(), const MeasurementsScreen(),
       if (isTailor) const TailorStudioScreen(),
     ];
     final destinations = <NavigationDestination>[
