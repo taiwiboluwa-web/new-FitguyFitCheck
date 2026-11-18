@@ -186,13 +186,27 @@ class _HomeHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SvgPicture.asset(
-                  'assets/branding/fitcheck-logo.svg',
-                  width: 184,
-                  height: 58,
-                  fit: BoxFit.contain,
-                  alignment: Alignment.centerLeft,
-                  semanticsLabel: 'FitCheck',
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SvgPicture.asset(
+                      'assets/branding/fitcheck-logo.svg',
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.contain,
+                      semanticsLabel: 'Official FitCheck emblem',
+                    ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'FITCHECK',
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2.1,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Text('Hello, ' + name + '.',
