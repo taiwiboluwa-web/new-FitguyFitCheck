@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, Timestamp, type DocumentReference } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
@@ -437,7 +437,7 @@ async function verifiedMarketplaceSubaccount(sellerId: string): Promise<string> 
   return code;
 }
 
-async function releaseMarketplaceInventory(orderRef: FirebaseFirestore.DocumentReference): Promise<void> {
+async function releaseMarketplaceInventory(orderRef: DocumentReference): Promise<void> {
   await db.runTransaction(async (tx) => {
     const order = await tx.get(orderRef);
     if (!order.exists || order.get("inventoryReserved") !== true ||
@@ -509,6 +509,7 @@ export const createMarketplaceOrder = onCall(async (request) => {
 
     const sellerId = String(itemType === "outfit" ? item.get("tailorId") ?? "" : item.get("supplierId") ?? "");
     if (!sellerId || sellerId === auth.uid) throw new HttpsError("failed-precondition", "This listing has an invalid seller.");
+    let reservedStockAfter: number | null = null;
     if (itemType === "outfit") {
       const sellerProfile = await tx.get(db.collection("tailors").doc(sellerId));
       if (!sellerProfile.exists || sellerProfile.get("isVerified") !== true || sellerProfile.get("isActive") !== true) {
@@ -521,7 +522,7 @@ export const createMarketplaceOrder = onCall(async (request) => {
       }
       const stock = Number(item.get("stockCount") ?? 0);
       if (!Number.isSafeInteger(stock) || stock < quantity) throw new HttpsError("failed-precondition", "There is not enough stock for this quantity.");
-      tx.update(itemRef, { stockCount: stock - quantity, updatedAt: FieldValue.serverTimestamp() });
+      reservedStockAfter = stock - quantity;
     }
 
     const unitPrice = Number(item.get("priceNGN"));
@@ -540,6 +541,9 @@ export const createMarketplaceOrder = onCall(async (request) => {
       if (values && typeof values === "object" && !Array.isArray(values)) {
         customMeasurements = values as Record<string, unknown>;
       }
+    }
+    if (reservedStockAfter !== null) {
+      tx.update(itemRef, { stockCount: reservedStockAfter, updatedAt: FieldValue.serverTimestamp() });
     }
     const order = {
       buyerId: auth.uid, sellerId, itemType, itemId,
