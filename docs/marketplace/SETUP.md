@@ -36,6 +36,7 @@ Configure a Paystack webhook for the deployed `marketplacePaystackWebhook` HTTPS
 - Asset stock is reserved when an order is created, then released on failed payment or checkout expiry.
 - Late successful payments after the reservation expires are sent for refund rather than being treated as a valid in-stock order.
 - A client redirect is never accepted as proof of payment; the app calls `verifyMarketplacePayment`.
+- Sellers can advance paid orders from their Tailor Studio or Supplier Studio: `paid` → `in_progress` → `delivered`, enforced by `updateMarketplaceOrderStatus`.
 
 ## AI fitting
 
