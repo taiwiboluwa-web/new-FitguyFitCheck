@@ -440,17 +440,19 @@ async function verifiedMarketplaceSubaccount(sellerId: string): Promise<string> 
 async function releaseMarketplaceInventory(orderRef: DocumentReference): Promise<void> {
   await db.runTransaction(async (tx) => {
     const order = await tx.get(orderRef);
-    if (!order.exists || order.get("inventoryReserved") !== true ||
-        order.get("paymentStatus") === "paid") return;
-    const itemId = String(order.get("itemId") ?? "");
-    const quantity = Number(order.get("quantity") ?? 0);
-    if (order.get("itemType") === "asset" && itemId && Number.isSafeInteger(quantity) && quantity > 0) {
-      const assetRef = db.collection("tailoring_assets").doc(itemId);
-      const asset = await tx.get(assetRef);
-      if (asset.exists) tx.update(assetRef, {
-        stockCount: Number(asset.get("stockCount") ?? 0) + quantity,
-        updatedAt: FieldValue.serverTimestamp()
-      });
+    if (!order.exists || order.get("paymentStatus") === "paid" ||
+        order.get("paymentStatus") === "refund_pending") return;
+    if (order.get("inventoryReserved") === true && order.get("itemType") === "asset") {
+      const itemId = String(order.get("itemId") ?? "");
+      const quantity = Number(order.get("quantity") ?? 0);
+      if (itemId && Number.isSafeInteger(quantity) && quantity > 0) {
+        const assetRef = db.collection("tailoring_assets").doc(itemId);
+        const asset = await tx.get(assetRef);
+        if (asset.exists) tx.update(assetRef, {
+          stockCount: Number(asset.get("stockCount") ?? 0) + quantity,
+          updatedAt: FieldValue.serverTimestamp()
+        });
+      }
     }
     tx.update(orderRef, {
       inventoryReserved: false,
@@ -461,11 +463,13 @@ async function releaseMarketplaceInventory(orderRef: DocumentReference): Promise
   });
 }
 
-async function markMarketplaceOrderPaid(orderRef: FirebaseFirestore.DocumentReference, reference: string): Promise<void> {
+async function markMarketplaceOrderPaid(orderRef: DocumentReference, reference: string): Promise<void> {
   await db.runTransaction(async (tx) => {
     const order = await tx.get(orderRef);
     if (!order.exists || order.get("paystackReference") !== reference ||
         order.get("paymentStatus") === "paid") return;
+    const expiry = order.get("expiresAt") as Timestamp | undefined;
+    if (expiry && expiry.toMillis() <= Date.now()) return;
     tx.update(orderRef, {
       paymentStatus: "paid",
       orderStatus: "paid",
@@ -479,6 +483,35 @@ async function markMarketplaceOrderPaid(orderRef: FirebaseFirestore.DocumentRefe
 async function verifyPaystackReference(reference: string): Promise<Record<string, any>> {
   const result = await paystackJson("/transaction/verify/" + encodeURIComponent(reference), { method: "GET" });
   return result.data as Record<string, any>;
+}
+
+async function refundExpiredMarketplacePayment(orderRef: DocumentReference, reference: string, amountKobo: number): Promise<void> {
+  await releaseMarketplaceInventory(orderRef);
+  try {
+    const refund = await paystackJson("/refund", {
+      method: "POST",
+      body: JSON.stringify({
+        transaction: reference,
+        amount: amountKobo,
+        customer_note: "FitCheck marketplace checkout expired before the order could be confirmed."
+      })
+    });
+    await orderRef.update({
+      paymentStatus: "refund_pending",
+      refundStatus: "requested",
+      refundReference: String(refund.data?.id ?? ""),
+      refundRequestedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  } catch (error) {
+    await orderRef.update({
+      paymentStatus: "payment_review",
+      refundStatus: "manual_review",
+      refundFailure: String(error).slice(0, 500),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    throw error;
+  }
 }
 
 /**
@@ -539,7 +572,7 @@ export const createMarketplaceOrder = onCall(async (request) => {
       const measurements = await tx.get(buyerRef.collection("measurements").doc("profile"));
       const values = measurements.data()?.values;
       if (values && typeof values === "object" && !Array.isArray(values)) {
-        customMeasurements = values as Record<string, unknown>;
+        customMeasurements = { unit: "cm", values: values as Record<string, unknown>, sharedAt: Timestamp.now() } as unknown as Record<string, unknown>;
       }
     }
     if (reservedStockAfter !== null) {
@@ -636,6 +669,11 @@ export const verifyMarketplacePayment = onCall({ secrets: [paystackSecret] }, as
       Number(transaction.amount) !== expectedKobo || transaction.reference !== reference) {
     throw new HttpsError("failed-precondition", "Paystack has not confirmed the expected payment for this order yet.");
   }
+  const expiry = order.get("expiresAt") as Timestamp | undefined;
+  if (order.get("paymentStatus") === "expired" || (expiry && expiry.toMillis() <= Date.now())) {
+    await refundExpiredMarketplacePayment(orderRef, reference, expectedKobo);
+    throw new HttpsError("deadline-exceeded", "This payment arrived after the stock reservation expired. A refund has been requested.");
+  }
   await markMarketplaceOrderPaid(orderRef, reference);
   return { orderId, paymentStatus: "paid" };
 });
@@ -662,10 +700,15 @@ export const marketplacePaystackWebhook = onRequest({ secrets: [paystackSecret],
     try {
       const transaction = await verifyPaystackReference(reference);
       const order = await orderRef.get();
+      const expectedKobo = Number(order.get("depositAmountNGN")) * 100;
       if (transaction.status === "success" && transaction.currency === "NGN" &&
-          Number(transaction.amount) === Number(order.get("depositAmountNGN")) * 100 &&
-          transaction.reference === reference) {
-        await markMarketplaceOrderPaid(orderRef, reference);
+          Number(transaction.amount) === expectedKobo && transaction.reference === reference) {
+        const expiry = order.get("expiresAt") as Timestamp | undefined;
+        if (order.get("paymentStatus") === "expired" || (expiry && expiry.toMillis() <= Date.now())) {
+          await refundExpiredMarketplacePayment(orderRef, reference, expectedKobo);
+        } else {
+          await markMarketplaceOrderPaid(orderRef, reference);
+        }
       }
     } catch (error) {
       console.error("Marketplace Paystack verification failed", error);
@@ -679,13 +722,27 @@ export const marketplacePaystackWebhook = onRequest({ secrets: [paystackSecret],
 });
 
 /** Release unpaid asset reservations after the 30-minute checkout window. */
-export const expireMarketplaceCheckouts = onSchedule("every 15 minutes", async () => {
+export const expireMarketplaceCheckouts = onSchedule({ schedule: "every 15 minutes", secrets: [paystackSecret] }, async () => {
   const expired = await db.collection("orders")
     .where("paymentStatus", "==", "pending")
     .where("expiresAt", "<=", Timestamp.now())
     .limit(100)
     .get();
   for (const order of expired.docs) {
+    const reference = order.get("paystackReference");
+    if (typeof reference === "string" && reference) {
+      try {
+        const transaction = await verifyPaystackReference(reference);
+        if (transaction.status === "success" && transaction.currency === "NGN" &&
+            Number(transaction.amount) === Number(order.get("depositAmountNGN")) * 100 &&
+            transaction.reference === reference) {
+          await markMarketplaceOrderPaid(order.ref, reference);
+          continue;
+        }
+      } catch (error) {
+        console.error("Could not reconcile expired marketplace payment", order.id, error);
+      }
+    }
     await db.runTransaction(async (tx) => {
       const current = await tx.get(order.ref);
       if (!current.exists || current.get("paymentStatus") !== "pending") return;
