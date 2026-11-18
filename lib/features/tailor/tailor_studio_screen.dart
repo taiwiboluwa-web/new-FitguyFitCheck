@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../fitcheck/avatar_3d_viewer.dart';
+import '../marketplace/outfit_listing_editor_screen.dart';
 
 const _studioInk = AppConstants.primaryText;
 const _studioPlum = AppConstants.primary;
@@ -78,6 +79,7 @@ class _TailorStudioScreenState extends ConsumerState<TailorStudioScreen> {
                         const SizedBox(height: 16),
                         Wrap(spacing: 8, runSpacing: 8, children: [
                           _StudioAction('Upload a piece', Icons.add_a_photo_outlined, () => _open(1)),
+                          _StudioAction('Publish to marketplace', Icons.storefront_outlined, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OutfitListingEditorScreen()))),
                           _StudioAction('Start a sketch', Icons.draw_outlined, () => _open(2)),
                         ]),
                       ]),
@@ -130,6 +132,7 @@ class _TailorStudioScreenState extends ConsumerState<TailorStudioScreen> {
       ]),
     ),
     const SizedBox(height: 19),
+    _StudioFeature(icon: Icons.storefront_outlined, title: 'Marketplace listings', detail: 'Publish finished outfits for customers to discover, try on and order.', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OutfitListingEditorScreen()))),
     _StudioFeature(icon: Icons.inventory_2_outlined, title: 'Garment catalogue', detail: 'Upload finished pieces, publish size charts and configure the display model.', onTap: () => _open(1)),
     _StudioFeature(icon: Icons.draw_outlined, title: 'Design sketchbook', detail: 'Draw freely, save concepts and return to your ideas whenever inspiration hits.', onTap: () => _open(2)),
     _StudioFeature(icon: Icons.straighten_rounded, title: 'Private client book', detail: 'Keep each client’s measurements, fitting notes and measurement unit organised.', onTap: () => _open(3)),
