@@ -1,22 +1,50 @@
 import type { Timestamp } from "firebase/firestore";
 
 /**
- * FitCheck Marketplace Firestore document contracts.
- * Store money as whole NGN units; convert to kobo only on the trusted server.
+ * FitCheck Marketplace Firestore contracts.
+ * Prices are stored as whole NGN units and converted to kobo only by Cloud Functions.
  */
 export type UserRole = "customer" | "tailor" | "supplier";
 export type OutfitCategory = "Ankara" | "Lace" | "Asoebi" | "Agbada" | "Corporate";
 export type AssetCategory = "Fabrics" | "Sewing Machines" | "Threads & Needles" | "Mannequins" | "Accessories";
 export type MarketplaceItemType = "outfit" | "asset";
-export type OrderPaymentStatus = "pending" | "paid" | "in_progress" | "delivered" | "cancelled" | "refunded";
+export type OrderPaymentStatus =
+  | "pending" | "paid" | "failed" | "expired" | "refund_pending"
+  | "payment_review" | "in_progress" | "delivered" | "cancelled" | "refunded";
+export type MarketplaceOrderStatus =
+  | "awaiting_payment" | "deposit_paid" | "paid" | "in_progress"
+  | "delivered" | "payment_failed" | "checkout_expired" | "cancelled";
 
-export interface BodyMeasurements {
+export interface BodyMeasurementValues {
+  height?: number;
+  bust?: number;
+  waist?: number;
+  hips?: number;
+  shoulder?: number;
+  armLength?: number;
+  sleeveLength?: number;
+  neck?: number;
+  bicep?: number;
+  wrist?: number;
+  thigh?: number;
+  inseam?: number;
+  outseam?: number;
+  dressLength?: number;
+}
+
+export interface PrivateMeasurementProfile {
+  userId: string;
+  values: BodyMeasurementValues;
   unit: "cm";
-  height?: number; bust?: number; waist?: number; hips?: number;
-  shoulder?: number; armLength?: number; sleeveLength?: number;
-  neck?: number; upperArm?: number; wrist?: number; thigh?: number;
-  inseam?: number; outseam?: number; garmentLength?: number;
+  displayUnit: "cm" | "in";
+  heightCm?: number;
   updatedAt: Timestamp;
+}
+
+export interface SharedMeasurementSnapshot {
+  unit: "cm";
+  values: BodyMeasurementValues;
+  sharedAt: Timestamp;
 }
 
 export interface UserDocument {
@@ -27,11 +55,12 @@ export interface UserDocument {
   phoneNumber?: string;
   photoUrl?: string;
   avatarUrl?: string;
-  /** Canonical storage is users/{uid}/measurements/profile; access is owner-only. */
-  bodyMeasurements?: BodyMeasurements;
-  /** Server/admin managed only; never writable by a client. */
+  /** Canonical measurement record: users/{uid}/measurements/profile. */
+  bodyMeasurements?: PrivateMeasurementProfile;
+  /** Admin-managed only. Never client writable. */
   paystackSubaccountCode?: string;
   isVerifiedVendor?: boolean;
+  supplierApplicationStatus?: "pending" | "approved" | "rejected";
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -73,12 +102,17 @@ export interface MarketplaceOrderDocument {
   itemId: string;
   itemTitle: string;
   quantity: number;
-  /** Copy only when the buyer explicitly consents to sharing measurements. */
-  customMeasurements?: BodyMeasurements;
+  /** Present only when the buyer explicitly consents to sharing measurements. */
+  customMeasurements?: SharedMeasurementSnapshot;
+  measurementShareConsent: boolean;
   depositAmountNGN: number;
   totalAmountNGN: number;
   paymentStatus: OrderPaymentStatus;
+  orderStatus: MarketplaceOrderStatus;
+  inventoryReserved: boolean;
+  expiresAt: Timestamp;
   paystackReference?: string;
+  paystackAuthorizationUrl?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
