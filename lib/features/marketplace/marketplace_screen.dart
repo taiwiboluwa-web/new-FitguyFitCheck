@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_constants.dart';
@@ -75,7 +76,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         const SizedBox(height: 21),
         Text(section == 0 ? 'Custom outfits' : 'Tailoring supplies & assets', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppConstants.primaryText)),
         const SizedBox(height: 13),
-        if (FirebaseAuth.instance.currentUser == null)
+        if (Firebase.apps.isEmpty || FirebaseAuth.instance.currentUser == null)
           const _Notice('Sign in to browse listings and use your saved fit profile.')
         else if (section == 0) _outfitListings() else _assetListings(),
       ])),
