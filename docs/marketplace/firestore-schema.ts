@@ -1,3 +1,5 @@
+import type { Timestamp } from "firebase/firestore";
+
 /**
  * FitCheck Marketplace Firestore document contracts.
  * Store money as whole NGN units; convert to kobo only on the trusted server.
@@ -14,7 +16,7 @@ export interface BodyMeasurements {
   shoulder?: number; armLength?: number; sleeveLength?: number;
   neck?: number; upperArm?: number; wrist?: number; thigh?: number;
   inseam?: number; outseam?: number; garmentLength?: number;
-  updatedAt: FirebaseFirestore.Timestamp;
+  updatedAt: Timestamp;
 }
 
 export interface UserDocument {
@@ -25,12 +27,13 @@ export interface UserDocument {
   phoneNumber?: string;
   photoUrl?: string;
   avatarUrl?: string;
+  /** Canonical storage is users/{uid}/measurements/profile; access is owner-only. */
   bodyMeasurements?: BodyMeasurements;
   /** Server/admin managed only; never writable by a client. */
   paystackSubaccountCode?: string;
   isVerifiedVendor?: boolean;
-  createdAt: FirebaseFirestore.Timestamp;
-  updatedAt: FirebaseFirestore.Timestamp;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
 
 export interface OutfitDocument {
@@ -44,8 +47,8 @@ export interface OutfitDocument {
   vendorName: string;
   vendorRating: number;
   isActive: boolean;
-  createdAt: FirebaseFirestore.Timestamp;
-  updatedAt: FirebaseFirestore.Timestamp;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
 
 export interface TailoringAssetDocument {
@@ -59,8 +62,8 @@ export interface TailoringAssetDocument {
   vendorName: string;
   vendorRating: number;
   isActive: boolean;
-  createdAt: FirebaseFirestore.Timestamp;
-  updatedAt: FirebaseFirestore.Timestamp;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
 
 export interface MarketplaceOrderDocument {
@@ -76,6 +79,6 @@ export interface MarketplaceOrderDocument {
   totalAmountNGN: number;
   paymentStatus: OrderPaymentStatus;
   paystackReference?: string;
-  createdAt: FirebaseFirestore.Timestamp;
-  updatedAt: FirebaseFirestore.Timestamp;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
