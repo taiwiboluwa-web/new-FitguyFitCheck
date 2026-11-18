@@ -58,7 +58,7 @@ android {
             isShrinkResources = false
         }
         getByName("debug") {
-            applicationIdSuffix = ".debug"
+            // Keep the registered Firebase package ID for debug builds too.
             versionNameSuffix = "-debug"
         }
     }
