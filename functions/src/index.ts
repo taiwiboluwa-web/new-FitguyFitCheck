@@ -959,6 +959,40 @@ export const reviewTailorVerification = onCall(async (request) => {
 });
 
 
+/** Platform admin attaches an existing Paystack NGN subaccount to an approved marketplace seller. */
+export const setMarketplaceSellerSubaccount = onCall({ secrets: [paystackSecret] }, async (request) => {
+  requireAdmin(request);
+  const uid = asText(request.data?.sellerUid, "seller UID");
+  const code = asText(request.data?.subaccountCode, "Paystack subaccount code", 80);
+  if (!/^ACCT_[A-Za-z0-9]+$/.test(code)) throw new HttpsError("invalid-argument", "Enter a valid Paystack subaccount code.");
+  const sellerRef = db.collection("users").doc(uid);
+  const seller = await sellerRef.get();
+  if (!seller.exists || !["tailor", "supplier"].includes(String(seller.get("role") ?? ""))) {
+    throw new HttpsError("failed-precondition", "Only a registered tailor or supplier can receive a marketplace subaccount.");
+  }
+  if (seller.get("role") === "supplier" && seller.get("isVerifiedVendor") !== true) {
+    throw new HttpsError("failed-precondition", "Verify the supplier before configuring payouts.");
+  }
+  if (seller.get("role") === "tailor") {
+    const tailor = await db.collection("tailors").doc(uid).get();
+    if (!tailor.exists || tailor.get("isVerified") !== true || tailor.get("isActive") !== true) {
+      throw new HttpsError("failed-precondition", "Verify the designer before configuring payouts.");
+    }
+  }
+  const result = await paystackJson("/subaccount/" + encodeURIComponent(code), { method: "GET" });
+  const data = result.data as Record<string, any>;
+  if (data.active !== true || data.currency !== "NGN" ||
+      Number(data.percentage_charge) !== MARKETPLACE_PLATFORM_PERCENT) {
+    throw new HttpsError("failed-precondition", "The Paystack subaccount must be active, use NGN and have percentage_charge set to 20.");
+  }
+  await sellerRef.update({
+    paystackSubaccountCode: code,
+    paystackSubaccountConfiguredAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  return { sellerUid: uid, configured: true, platformCommissionPercent: MARKETPLACE_PLATFORM_PERCENT };
+});
+
 /** Supplier accounts are application-based; users cannot grant themselves vendor privileges. */
 export const submitSupplierApplication = onCall(async (request) => {
   const auth = requireUser(request);
