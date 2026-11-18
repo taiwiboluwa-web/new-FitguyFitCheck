@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -183,22 +184,54 @@ class RoleSelectionScreen extends ConsumerStatefulWidget {
 class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
   String? _role;
   bool _loading = false;
+  final _supplierBusiness = TextEditingController();
+  final _supplierPhone = TextEditingController();
+  final _supplierLocation = TextEditingController();
+  final Set<String> _supplierCategories = {};
+
+  @override
+  void dispose() {
+    _supplierBusiness.dispose();
+    _supplierPhone.dispose();
+    _supplierLocation.dispose();
+    super.dispose();
+  }
 
   Future<void> _saveRole() async {
     final user = ref.read(firebaseAuthProvider).currentUser;
     if (user == null || _role == null) return;
+    if (_role == 'supplier') {
+      if (_supplierBusiness.text.trim().isEmpty || _supplierPhone.text.trim().isEmpty ||
+          _supplierLocation.text.trim().isEmpty || _supplierCategories.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Complete the supplier business details and choose at least one category.')));
+        return;
+      }
+    }
     setState(() => _loading = true);
     try {
-      final now = DateTime.now();
-      await ref.read(userRepositoryProvider).saveUser(UserModel(
-        uid: user.uid,
-        phoneNumber: user.phoneNumber ?? '',
-        role: _role!,
-        fullName: user.displayName,
-        photoUrl: user.photoURL,
-        createdAt: now,
-        updatedAt: now,
-      ));
+      if (_role == 'supplier') {
+        await FirebaseFunctions.instanceFor(region: 'africa-south1')
+            .httpsCallable('submitSupplierApplication').call(<String, dynamic>{
+          'businessName': _supplierBusiness.text.trim(),
+          'contactPhone': _supplierPhone.text.trim(),
+          'location': _supplierLocation.text.trim(),
+          'categories': _supplierCategories.toList(),
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Supplier application submitted. You can shop while FitCheck reviews your business details.')));
+        }
+      } else {
+        final now = DateTime.now();
+        await ref.read(userRepositoryProvider).saveUser(UserModel(
+          uid: user.uid,
+          phoneNumber: user.phoneNumber ?? '',
+          role: _role!,
+          fullName: user.displayName,
+          photoUrl: user.photoURL,
+          createdAt: now,
+          updatedAt: now,
+        ));
+      }
       // AuthGate reacts to the Firestore profile stream.
     } catch (_) {
       if (mounted) {
@@ -225,6 +258,28 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
         _roleCard('customer', 'I’m here to find my fit', 'Discover designers, build your digital twin, try outfits and book tailoring services.', Icons.shopping_bag_outlined),
         const SizedBox(height: 18),
         _roleCard('tailor', 'I’m a tailor / fashion designer', 'Get every customer feature plus your own Fashion Studio to manage designs, clients and bookings.', Icons.content_cut_rounded),
+        const SizedBox(height: 18),
+        _roleCard('supplier', 'I supply tailoring materials', 'Sell fabrics, sewing machines, threads, mannequins and accessories to designers across FitCheck.', Icons.inventory_2_outlined),
+        if (_role == 'supplier') ...[
+          const SizedBox(height: 18),
+          TextField(controller: _supplierBusiness, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Business name')),
+          const SizedBox(height: 10),
+          TextField(controller: _supplierPhone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Business phone', hintText: user.phoneNumber ?? '+234…')),
+          const SizedBox(height: 10),
+          TextField(controller: _supplierLocation, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Business location', hintText: 'City / state')),
+          const SizedBox(height: 12),
+          const Text('What do you supply?', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 7, runSpacing: 7, children: ['Fabrics', 'Sewing Machines', 'Threads & Needles', 'Mannequins', 'Accessories'].map((category) => FilterChip(
+            label: Text(category),
+            selected: _supplierCategories.contains(category),
+            onSelected: (selected) => setState(() {
+              if (selected) { _supplierCategories.add(category); } else { _supplierCategories.remove(category); }
+            }),
+          )).toList()),
+          const SizedBox(height: 8),
+          const Text('Supplier publishing is enabled only after FitCheck verifies your application.', style: TextStyle(fontSize: 10, color: AppConstants.muted)),
+        ],
         const SizedBox(height: 28),
         ElevatedButton(
           onPressed: _loading || _role == null ? null : _saveRole,
