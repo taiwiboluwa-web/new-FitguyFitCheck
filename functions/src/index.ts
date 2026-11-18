@@ -472,7 +472,7 @@ async function markMarketplaceOrderPaid(orderRef: DocumentReference, reference: 
     if (expiry && expiry.toMillis() <= Date.now()) return;
     tx.update(orderRef, {
       paymentStatus: "paid",
-      orderStatus: "paid",
+      orderStatus: order.get("itemType") === "outfit" ? "deposit_paid" : "paid",
       inventoryReserved: false,
       paymentPaidAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp()
@@ -831,6 +831,9 @@ export const startMarketplaceTryOn = onCall({ secrets: [falSecret] }, async (req
   const outfit = await db.collection("outfits").doc(outfitId).get();
   if (!outfit.exists || outfit.get("isActive") !== true) throw new HttpsError("not-found", "This outfit is no longer available.");
   const garmentImage = safeHttpUrl(outfit.get("garmentImageUrl"), "garment image");
+  if (!["firebasestorage.googleapis.com", "storage.googleapis.com"].includes(new URL(garmentImage).hostname)) {
+    throw new HttpsError("failed-precondition", "Marketplace garment images must be hosted in FitCheck Storage.");
+  }
   const modelImage = await getPrivateBodyReferenceUrl(auth.uid);
   const queued = await falQueueSubmit(FASHN_MODEL, {
     model_image: modelImage, garment_image: garmentImage,
@@ -987,9 +990,9 @@ export const submitSupplierApplication = onCall(async (request) => {
   batch.set(userRef, {
     uid: auth.uid,
     role: "customer",
-    fullName: String(auth.token.name ?? ""),
-    email: String(auth.token.email ?? ""),
-    phoneNumber: String(auth.token.phone_number ?? phone),
+    fullName: String(user.get("fullName") ?? auth.token.name ?? ""),
+    email: String(auth.token.email ?? user.get("email") ?? ""),
+    phoneNumber: String(auth.token.phone_number ?? user.get("phoneNumber") ?? phone),
     supplierApplicationStatus: "pending",
     updatedAt: FieldValue.serverTimestamp(),
     ...(user.exists ? {} : { createdAt: FieldValue.serverTimestamp() })
