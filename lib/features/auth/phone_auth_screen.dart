@@ -264,7 +264,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
           const SizedBox(height: 18),
           TextField(controller: _supplierBusiness, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Business name')),
           const SizedBox(height: 10),
-          TextField(controller: _supplierPhone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Business phone', hintText: user.phoneNumber ?? '+234…')),
+          TextField(controller: _supplierPhone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: 'Business phone', hintText: '+2348012345678')),
           const SizedBox(height: 10),
           TextField(controller: _supplierLocation, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Business location', hintText: 'City / state')),
           const SizedBox(height: 12),
