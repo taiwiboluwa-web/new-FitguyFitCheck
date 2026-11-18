@@ -399,11 +399,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
     );
   }
 
-  void _openDemoRoleSelection(String provider) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => _DemoRoleSelectionScreen(provider: provider),
-    ));
-  }
 }
 
 class _SocialButton extends StatelessWidget {
@@ -420,7 +415,7 @@ class _SocialButton extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             backgroundColor: const Color(0xFFFFFDFC),
             foregroundColor: AppConstants.primaryText,
-            side: const BorderSide(color: Color(0xFF302B34)),
+            side: const BorderSide(color: Color(0xFFE7DFD8)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
             padding: const EdgeInsets.symmetric(horizontal: 10),
           ),
