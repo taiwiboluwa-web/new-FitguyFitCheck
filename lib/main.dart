@@ -39,7 +39,7 @@ class AuthGate extends ConsumerWidget {
         return profile.when(
           loading: () => const _LoadingScreen(),
           error: (error, stack) => _ErrorScreen(message: 'Profile error: $error'),
-          data: (user) => user == null || (user.role != 'customer' && user.role != 'tailor')
+          data: (user) => user == null || (user.role != 'customer' && user.role != 'tailor' && user.role != 'supplier')
               ? const RoleSelectionScreen() : const FitCheckShell(),
         );
       },
