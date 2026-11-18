@@ -14,6 +14,7 @@ import 'body_scan_screen.dart';
 import '../../core/constants/app_constants.dart';
 import '../home/home_screen.dart';
 import '../tailor/tailor_studio_screen.dart';
+import '../marketplace/marketplace_screen.dart';
 import '../../providers/app_providers.dart';
 
 const _ink = AppConstants.primaryText;
@@ -84,7 +85,7 @@ class _FitCheckShellState extends ConsumerState<FitCheckShell> {
     final isTailor = role == 'tailor';
     final pages = <Widget>[
       const HomeScreen(), const AvatarBuilderScreen(), const VirtualTryOnScreen(),
-      const TailorsScreen(), const MeasurementsScreen(),
+      const TailorsScreen(), MarketplaceScreen(onTryOn: () => setState(() => tab = 2)), const MeasurementsScreen(),
       if (isTailor) const TailorStudioScreen(),
     ];
     final destinations = <NavigationDestination>[
@@ -92,6 +93,7 @@ class _FitCheckShellState extends ConsumerState<FitCheckShell> {
       const NavigationDestination(icon: Icon(Icons.view_in_ar_outlined), selectedIcon: Icon(Icons.view_in_ar_rounded), label: 'My Twin'),
       const NavigationDestination(icon: Icon(Icons.checkroom_outlined), selectedIcon: Icon(Icons.checkroom_rounded), label: 'Try-on'),
       const NavigationDestination(icon: Icon(Icons.design_services_outlined), selectedIcon: Icon(Icons.design_services_rounded), label: 'Makers'),
+      const NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront_rounded), label: 'Market'),
       const NavigationDestination(icon: Icon(Icons.straighten_outlined), selectedIcon: Icon(Icons.straighten_rounded), label: 'Fit profile'),
       if (isTailor) const NavigationDestination(icon: Icon(Icons.dashboard_customize_outlined), selectedIcon: Icon(Icons.dashboard_customize_rounded), label: 'Studio'),
     ];
