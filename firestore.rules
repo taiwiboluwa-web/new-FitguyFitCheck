@@ -17,7 +17,10 @@ service cloud.firestore {
           && request.resource.data.role in ['customer', 'tailor']
           && !('bodyMeasurements' in request.resource.data)
           && !('paystackSubaccountCode' in request.resource.data)
-          && !('isVerifiedVendor' in request.resource.data))
+          && !('isVerifiedVendor' in request.resource.data)
+          && !('supplierApplicationStatus' in request.resource.data)
+          && !('supplierReviewedAt' in request.resource.data)
+          && !('paystackSubaccountConfiguredAt' in request.resource.data))
         || (admin() && request.resource.data.uid == uid
           && request.resource.data.role == 'supplier');
       allow update: if owner(uid)
@@ -25,7 +28,8 @@ service cloud.firestore {
         && request.resource.data.role == resource.data.role
         // Sensitive payment routing and measurement data are never client-writable here.
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasNone(['paystackSubaccountCode', 'bodyMeasurements', 'role', 'isVerifiedVendor']);
+          .hasNone(['paystackSubaccountCode', 'bodyMeasurements', 'role', 'isVerifiedVendor',
+            'supplierApplicationStatus', 'supplierReviewedAt', 'paystackSubaccountConfiguredAt']);
       allow delete: if admin();
 
       match /measurements/{measurementId} {
@@ -131,6 +135,9 @@ service cloud.firestore {
         && request.resource.data.productionDays is int
         && request.resource.data.productionDays > 0
         && request.resource.data.garmentImageUrl is string
+        && request.resource.data.garmentImageUrl.matches('https://firebasestorage.googleapis.com/.*')
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.productionDays <= 180
         && (!('vendorRating' in request.resource.data) || request.resource.data.vendorRating == 0);
       allow update: if signedIn()
         && resource.data.tailorId == request.auth.uid
@@ -159,6 +166,9 @@ service cloud.firestore {
         && request.resource.data.stockCount is int
         && request.resource.data.stockCount >= 0
         && request.resource.data.imageUrl is string
+        && request.resource.data.imageUrl.matches('https://firebasestorage.googleapis.com/.*')
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.stockCount <= 100000
         && (!('vendorRating' in request.resource.data) || request.resource.data.vendorRating == 0);
       allow update: if signedIn()
         && resource.data.supplierId == request.auth.uid
@@ -171,7 +181,10 @@ service cloud.firestore {
           'Threads & Needles', 'Mannequins', 'Accessories']
         && validListingPrice(request.resource.data)
         && request.resource.data.stockCount is int
-        && request.resource.data.stockCount >= 0;
+        && request.resource.data.stockCount >= 0
+        && request.resource.data.stockCount <= 100000
+        && request.resource.data.imageUrl.matches('https://firebasestorage.googleapis.com/.*')
+        && request.resource.data.title.size() <= 100;
       allow delete: if admin()
         || (signedIn() && resource.data.supplierId == request.auth.uid);
     }
