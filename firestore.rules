@@ -14,7 +14,10 @@ service cloud.firestore {
       allow read: if owner(uid) || admin();
       allow create: if (owner(uid)
           && request.resource.data.uid == uid
-          && request.resource.data.role in ['customer', 'tailor'])
+          && request.resource.data.role in ['customer', 'tailor']
+          && !('bodyMeasurements' in request.resource.data)
+          && !('paystackSubaccountCode' in request.resource.data)
+          && !('isVerifiedVendor' in request.resource.data))
         || (admin() && request.resource.data.uid == uid
           && request.resource.data.role == 'supplier');
       allow update: if owner(uid)
@@ -22,7 +25,7 @@ service cloud.firestore {
         && request.resource.data.role == resource.data.role
         // Sensitive payment routing and measurement data are never client-writable here.
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasNone(['paystackSubaccountCode', 'bodyMeasurements', 'role']);
+          .hasNone(['paystackSubaccountCode', 'bodyMeasurements', 'role', 'isVerifiedVendor']);
       allow delete: if admin();
 
       match /measurements/{measurementId} {
@@ -53,6 +56,10 @@ service cloud.firestore {
       }
       match /device_tokens/{tokenId} {
         allow read, write, delete: if owner(uid);
+      }
+      match /marketplace_ai_jobs/{jobId} {
+        allow read: if owner(uid);
+        allow write: if false;
       }
     }
 
