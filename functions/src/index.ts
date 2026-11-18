@@ -704,6 +704,36 @@ export const verifyMarketplacePayment = onCall({ secrets: [paystackSecret] }, as
   return { orderId, paymentStatus: "paid" };
 });
 
+/** Sellers advance a paid marketplace order through production and delivery. */
+export const updateMarketplaceOrderStatus = onCall(async (request) => {
+  const auth = requireUser(request);
+  const orderId = asText(request.data?.orderId, "order ID");
+  const nextStatus = request.data?.nextStatus;
+  if (nextStatus !== "in_progress" && nextStatus !== "delivered") {
+    throw new HttpsError("invalid-argument", "Choose in_progress or delivered.");
+  }
+  const orderRef = db.collection("orders").doc(orderId);
+  const order = await orderRef.get();
+  if (!order.exists) throw new HttpsError("not-found", "Marketplace order not found.");
+  const isAdmin = auth.token.admin === true;
+  if (order.get("sellerId") !== auth.uid && !isAdmin) {
+    throw new HttpsError("permission-denied", "Only the order seller can update its fulfilment.");
+  }
+  const current = String(order.get("paymentStatus") ?? "");
+  if ((nextStatus === "in_progress" && current !== "paid") ||
+      (nextStatus === "delivered" && current !== "in_progress")) {
+    throw new HttpsError("failed-precondition", "This order cannot move to that status yet.");
+  }
+  await orderRef.update({
+    paymentStatus: nextStatus,
+    orderStatus: nextStatus,
+    ...(nextStatus === "in_progress" ? { productionStartedAt: FieldValue.serverTimestamp() } : { deliveredAt: FieldValue.serverTimestamp() }),
+    sellerStatusUpdatedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  return { orderId, paymentStatus: nextStatus };
+});
+
 /** HMAC-verified Paystack webhook with server-side transaction verification. */
 export const marketplacePaystackWebhook = onRequest({ secrets: [paystackSecret], invoker: "public" }, async (req, res) => {
   if (req.method !== "POST") { res.status(405).send("Method not allowed"); return; }
