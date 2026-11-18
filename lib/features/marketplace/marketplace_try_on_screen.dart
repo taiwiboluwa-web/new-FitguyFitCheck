@@ -14,7 +14,7 @@ class _MarketplaceTryOnScreenState extends State<MarketplaceTryOnScreen> {
   Timer? _poller;
   String? _jobId, _resultUrl, _error, _statusLabel;
   String? _jobKind;
-  bool _busy = false, _needsAvatar = false, _avatarReady = false;
+  bool _busy = false, _avatarReady = false;
 
   @override void dispose() { _poller?.cancel(); super.dispose(); }
 
@@ -50,7 +50,6 @@ class _MarketplaceTryOnScreenState extends State<MarketplaceTryOnScreen> {
       final message = error.message ?? 'Virtual Try-On could not be started.';
       setState(() {
         _error = message;
-        _needsAvatar = message.toLowerCase().contains('body reference') || message.toLowerCase().contains('body studio');
       });
     } catch (_) {
       setState(() => _error = 'Virtual Try-On could not be started. Check your connection and retry.');
