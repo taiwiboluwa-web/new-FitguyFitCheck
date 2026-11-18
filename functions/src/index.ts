@@ -485,7 +485,7 @@ async function verifyPaystackReference(reference: string): Promise<Record<string
 function paymentCompletedBeforeExpiry(transaction: Record<string, any>, order: DocumentData): boolean {
   const expiresAt = order.expiresAt as Timestamp | undefined;
   if (!expiresAt) return false;
-  const paidAtValue = transaction.paid_at ?? transaction.created_at;
+  const paidAtValue = transaction.paid_at;
   const paidAt = typeof paidAtValue === "string" ? Date.parse(paidAtValue) : NaN;
   return Number.isFinite(paidAt) && paidAt <= expiresAt.toMillis();
 }
@@ -693,9 +693,10 @@ export const verifyMarketplacePayment = onCall({ secrets: [paystackSecret] }, as
       Number(transaction.amount) !== expectedKobo || transaction.reference !== reference) {
     throw new HttpsError("failed-precondition", "Paystack has not confirmed the expected payment for this order yet.");
   }
+  const checkoutExpiry = order.get("expiresAt") as Timestamp | undefined;
+  const checkoutExpired = checkoutExpiry != null && checkoutExpiry.toMillis() <= Date.now();
   if (order.get("paymentStatus") === "expired" ||
-      (!paymentCompletedBeforeExpiry(transaction, order.data() ?? {}) &&
-       (order.get("expiresAt") as Timestamp | undefined)?.toMillis()! <= Date.now())) {
+      (checkoutExpired && !paymentCompletedBeforeExpiry(transaction, order.data() ?? {}))) {
     await refundExpiredMarketplacePayment(orderRef, reference, expectedKobo);
     throw new HttpsError("deadline-exceeded", "This payment arrived after the stock reservation expired. A refund has been requested.");
   }
@@ -729,9 +730,10 @@ export const marketplacePaystackWebhook = onRequest({ secrets: [paystackSecret],
       if (transaction.status === "success" && transaction.currency === "NGN" &&
           Number(transaction.amount) === expectedKobo && transaction.reference === reference) {
         const orderData = order.data() ?? {};
+        const checkoutExpiry = order.get("expiresAt") as Timestamp | undefined;
+        const checkoutExpired = checkoutExpiry != null && checkoutExpiry.toMillis() <= Date.now();
         if (order.get("paymentStatus") === "expired" ||
-            (!paymentCompletedBeforeExpiry(transaction, orderData) &&
-             (order.get("expiresAt") as Timestamp | undefined)?.toMillis()! <= Date.now())) {
+            (checkoutExpired && !paymentCompletedBeforeExpiry(transaction, orderData))) {
           await refundExpiredMarketplacePayment(orderRef, reference, expectedKobo);
         } else {
           await markMarketplaceOrderPaid(orderRef, reference);
