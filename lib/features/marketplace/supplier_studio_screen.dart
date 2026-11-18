@@ -5,6 +5,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/constants/app_constants.dart';
+import 'marketplace_seller_orders.dart';
 
 class SupplierStudioScreen extends StatefulWidget {
   const SupplierStudioScreen({super.key});
@@ -140,6 +141,8 @@ class _SupplierStudioScreenState extends State<SupplierStudioScreen> {
               }).toList());
             },
           ),
+          const SizedBox(height: 22),
+          MarketplaceSellerOrdersSection(sellerUid: user.uid),
         ])),
       ])),
     );
