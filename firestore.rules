@@ -118,14 +118,15 @@ service cloud.firestore {
         && validListingPrice(request.resource.data)
         && request.resource.data.productionDays is int
         && request.resource.data.productionDays > 0
-        && request.resource.data.garmentImageUrl is string;
+        && request.resource.data.garmentImageUrl is string
+        && (!('vendorRating' in request.resource.data) || request.resource.data.vendorRating == 0);
       allow update: if signedIn()
         && resource.data.tailorId == request.auth.uid
         && verifiedTailor(request.auth.uid)
         && request.resource.data.tailorId == resource.data.tailorId
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['title', 'description', 'category', 'priceNGN', 'productionDays',
-            'garmentImageUrl', 'vendorName', 'vendorRating', 'isActive', 'updatedAt'])
+            'garmentImageUrl', 'vendorName', 'isActive', 'updatedAt'])
         && request.resource.data.category in ['Ankara', 'Lace', 'Asoebi', 'Agbada', 'Corporate']
         && validListingPrice(request.resource.data);
       allow delete: if admin()
@@ -145,14 +146,15 @@ service cloud.firestore {
         && validListingPrice(request.resource.data)
         && request.resource.data.stockCount is int
         && request.resource.data.stockCount >= 0
-        && request.resource.data.imageUrl is string;
+        && request.resource.data.imageUrl is string
+        && (!('vendorRating' in request.resource.data) || request.resource.data.vendorRating == 0);
       allow update: if signedIn()
         && resource.data.supplierId == request.auth.uid
         && verifiedSupplier(request.auth.uid)
         && request.resource.data.supplierId == resource.data.supplierId
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['title', 'description', 'category', 'priceNGN', 'stockCount',
-            'imageUrl', 'vendorName', 'vendorRating', 'isActive', 'updatedAt'])
+            'imageUrl', 'vendorName', 'isActive', 'updatedAt'])
         && request.resource.data.category in ['Fabrics', 'Sewing Machines',
           'Threads & Needles', 'Mannequins', 'Accessories']
         && validListingPrice(request.resource.data)
