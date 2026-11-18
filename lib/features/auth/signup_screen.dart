@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../fitcheck/fitcheck_screens.dart';
@@ -219,17 +220,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: AppConstants.primaryText,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.checkroom_rounded, color: AppConstants.gold, size: 21),
+                        SvgPicture.asset(
+                          'assets/branding/fitcheck-logo.svg',
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.contain,
+                          semanticsLabel: 'Official FitCheck emblem',
                         ),
                         const SizedBox(width: 10),
-                        const Text('FITCHECK', style: TextStyle(fontSize: 12, letterSpacing: 2.5, fontWeight: FontWeight.w900)),
+                        const Text('FITCHECK', style: TextStyle(fontSize: 12, letterSpacing: 2.5, fontWeight: FontWeight.w900, color: AppConstants.primaryText)),
                         if (widget.demoMode) ...[
                           const SizedBox(width: 10),
                           const Text('PREVIEW', style: TextStyle(fontSize: 9, color: AppConstants.gold, letterSpacing: 1)),
