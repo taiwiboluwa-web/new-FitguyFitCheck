@@ -9,7 +9,7 @@ export type OutfitCategory = "Ankara" | "Lace" | "Asoebi" | "Agbada" | "Corporat
 export type AssetCategory = "Fabrics" | "Sewing Machines" | "Threads & Needles" | "Mannequins" | "Accessories";
 export type MarketplaceItemType = "outfit" | "asset";
 export type OrderPaymentStatus =
-  | "pending" | "paid" | "failed" | "expired" | "refund_pending"
+  | "pending" | "paid" | "failed" | "expired" | "refund_initiating" | "refund_pending"
   | "payment_review" | "in_progress" | "delivered" | "cancelled" | "refunded";
 export type MarketplaceOrderStatus =
   | "awaiting_payment" | "deposit_paid" | "paid" | "in_progress"
@@ -113,6 +113,9 @@ export interface MarketplaceOrderDocument {
   expiresAt: Timestamp;
   paystackReference?: string;
   paystackAuthorizationUrl?: string;
+  paymentInitializationStatus?: "initialized";
+  refundStatus?: "requested" | "manual_review";
+  refundReference?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
