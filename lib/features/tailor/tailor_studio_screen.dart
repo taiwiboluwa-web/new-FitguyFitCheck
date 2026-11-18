@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/constants/app_constants.dart';
 import '../fitcheck/avatar_3d_viewer.dart';
 import '../marketplace/outfit_listing_editor_screen.dart';
+import '../marketplace/marketplace_seller_orders.dart';
 
 const _studioInk = AppConstants.primaryText;
 const _studioPlum = AppConstants.primary;
@@ -137,6 +138,8 @@ class _TailorStudioScreenState extends ConsumerState<TailorStudioScreen> {
     _StudioFeature(icon: Icons.draw_outlined, title: 'Design sketchbook', detail: 'Draw freely, save concepts and return to your ideas whenever inspiration hits.', onTap: () => _open(2)),
     _StudioFeature(icon: Icons.straighten_rounded, title: 'Private client book', detail: 'Keep each client’s measurements, fitting notes and measurement unit organised.', onTap: () => _open(3)),
     _StudioFeature(icon: Icons.storefront_outlined, title: 'Customer marketplace', detail: 'Your Discover, My Twin and Try-on spaces remain available in the main navigation.', onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Use Discover, My Twin and Try-on in the main navigation.')))),
+    const SizedBox(height: 22),
+    MarketplaceSellerOrdersSection(sellerUid: uid),
   ]);
 }
 
