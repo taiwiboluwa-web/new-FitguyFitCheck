@@ -79,6 +79,11 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    match /supplier_applications/{uid} {
+      allow read: if owner(uid) || admin();
+      allow write: if false;
+    }
+
     match /tailor_applications/{uid} {
       allow create: if owner(uid)
         && request.resource.data.uid == uid
