@@ -22,7 +22,7 @@ For every approved tailor or supplier:
 1. Create a Paystack NGN subaccount for the seller.
 2. Set `percentage_charge` to `20` on that subaccount.
 3. Confirm the subaccount is active and its bank settlement details are correct.
-4. An administrator stores its `subaccount_code` in `users/{sellerUid}.paystackSubaccountCode`. This field is server/admin-managed and cannot be edited by the seller app.
+4. A platform administrator runs the `setMarketplaceSellerSubaccount` callable with the seller UID and `subaccount_code`. The function re-checks the live Paystack subaccount settings and stores the code in `users/{sellerUid}.paystackSubaccountCode`. This field is server/admin-managed and cannot be edited by the seller app.
 
 Paystack's split-payment rules send the configured percentage charge to the main Paystack account and the remainder to the subaccount. With `percentage_charge: 20`, FitCheck's main account receives 20% and the seller subaccount receives 80%. Marketplace initialization checks the subaccount settings before opening checkout.
 
