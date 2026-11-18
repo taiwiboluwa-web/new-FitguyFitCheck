@@ -13,6 +13,15 @@ abstract final class DefaultFirebaseOptions {
     storageBucket: 'fitcheck-403da.firebasestorage.app',
   );
 
+  static const ios = FirebaseOptions(
+    apiKey: 'AIzaSyAoIZFMaRreFttesKhytbKI6cnuWTSJqOI',
+    appId: '1:235010229978:ios:892446f61531d3cc62c7e3',
+    messagingSenderId: '235010229978',
+    projectId: 'fitcheck-403da',
+    storageBucket: 'fitcheck-403da.firebasestorage.app',
+    iosBundleId: 'com.fitcheck.fitcheck',
+  );
+
   static const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
   static const _appId = String.fromEnvironment('FIREBASE_APP_ID');
   static const _senderId = String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
@@ -24,6 +33,9 @@ abstract final class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return android;
+    }
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      return ios;
     }
 
     if (_apiKey.isEmpty || _appId.isEmpty || _senderId.isEmpty || _projectId.isEmpty) {
