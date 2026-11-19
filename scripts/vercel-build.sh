@@ -36,6 +36,8 @@ mkdir -p web/icons
 cp pwa/manifest.json web/manifest.json
 cp pwa/fitcheck-icon.svg web/icons/fitcheck-icon.svg
 cp pwa/fitcheck-icon.svg web/icons/Icon-192.svg
+# Brand artwork used by Open Graph and social link previews.
+cp assets/branding/fitcheck-logo.svg web/og-image.svg
 base64 -d pwa/fitcheck-icon-192.png.base64 > web/icons/Icon-192.png
 cp web/icons/Icon-192.png web/icons/apple-touch-icon.png
 cp pwa/install.js web/install.js
@@ -51,6 +53,21 @@ head = [
     '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">',
     '<meta name="theme-color" content="#2F0B59">',
     '<meta name="description" content="Discover styles, connect with tailors and preview your fit with FitCheck.">',
+    '<link rel="canonical" href="https://fitcheck-one-theta.vercel.app/">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:site_name" content="FitCheck">',
+    '<meta property="og:title" content="FitCheck — Find Your Fit. Own Your Style.">',
+    '<meta property="og:description" content="Discover fashion, connect with tailors and preview your fit with FitCheck.">',
+    '<meta property="og:url" content="https://fitcheck-one-theta.vercel.app/">',
+    '<meta property="og:image" content="https://fitcheck-one-theta.vercel.app/og-image.svg">',
+    '<meta property="og:image:secure_url" content="https://fitcheck-one-theta.vercel.app/og-image.svg">',
+    '<meta property="og:image:type" content="image/svg+xml">',
+    '<meta property="og:image:width" content="1024">',
+    '<meta property="og:image:height" content="1024">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:title" content="FitCheck — Find Your Fit. Own Your Style.">',
+    '<meta name="twitter:description" content="Discover fashion, connect with tailors and preview your fit with FitCheck.">',
+    '<meta name="twitter:image" content="https://fitcheck-one-theta.vercel.app/og-image.svg">',
     '<meta name="apple-mobile-web-app-capable" content="yes">',
     '<meta name="apple-mobile-web-app-title" content="FitCheck">',
     '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
