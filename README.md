@@ -70,3 +70,15 @@ The Avatar Atelier now links to a guided three-view camera capture flow:
 The current scan capture and private storage flow is implemented, but the AI body-measurement inference service and calibrated 3D reconstruction are **not connected yet**. New scans are deliberately marked `awaiting_ai_service`; the app does not invent bust, hip, arm, leg or other measurements. A production integration still needs a validated multi-view body-measurement provider, confidence scores, customer review/correction, and a trusted server-side processor using Firebase Admin credentials. The customer must approve any measurement sharing with a tailor.
 
 Style cards now open a garment detail view. The first-stage try-on chooses the closest available Ara outfit preset based on the listing category. It is an approximate silhouette preview, not an exact reconstruction of the tailor's sample, fabric texture, or physical cloth drape. Exact listing-to-avatar garment fitting requires a 3D garment asset (or a supported garment reconstruction service) for each listing.
+
+## Firebase configuration files (kept out of Git)
+
+Firebase client configuration is environment-specific and must be supplied by each developer or deployment environment. The repository intentionally does not track these generated files:
+
+- `android/app/google-services.json`
+- `ios/Runner/GoogleService-Info.plist`
+- `lib/firebase_options.dart`
+
+To configure a local checkout, run `flutterfire configure` for the Firebase project and the Android/iOS app identifiers. Download the Android and iOS configuration files from Firebase Console when required by the native build setup, and place them at the paths above. Do not commit these files; they are already listed in `.gitignore`. Do not put service-account JSON files, private keys, Paystack secret keys, or other server credentials in the Flutter client repository. Use restricted client API keys and server-side environment secrets for privileged services.
+
+Removing the tracked Firebase configuration files from this branch does not erase their earlier Git history. Review and restrict the Firebase API keys in Google Cloud Console, and rotate them if they were unrestricted or otherwise exposed. If the keys must be removed from all Git history, perform a coordinated history rewrite and invalidate the old keys; deleting the current files alone is not history scrubbing.
