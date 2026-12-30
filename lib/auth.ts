@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { dash } from "@better-auth/infra";
 import { Pool } from "pg";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -70,6 +71,11 @@ export const auth = betterAuth({
     ...google,
     ...github,
   },
+  plugins: [
+    // Better Auth Infrastructure: user/session analytics, activity monitoring,
+    // and audit events. The API key is read only on the server.
+    dash({ apiKey: process.env.BETTER_AUTH_API_KEY }),
+  ],
   advanced: {
     useSecureCookies: true,
   },
