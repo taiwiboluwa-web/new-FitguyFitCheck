@@ -7,7 +7,8 @@
   },
   "dependencies": {
     "better-auth": "^1.7.32",
-    "pg": "^8.16.3"
+    "pg": "^8.16.3",
+    "@better-auth/infra": "^0.4.38"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",
