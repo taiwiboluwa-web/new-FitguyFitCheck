@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -46,12 +47,16 @@ class BetterAuthService {
     required String path,
     required Map<String, dynamic> body,
   }) async {
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    };
+    // Native HTTP clients do not add Origin automatically; Better Auth checks
+    // it on state-changing endpoints. Browsers add Origin themselves.
+    if (!kIsWeb) headers['Origin'] = _baseUrl;
     final response = await _client.post(
       Uri.parse('$_baseUrl$path'),
-      headers: const {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
+      headers: headers,
       body: jsonEncode(body),
     );
 
@@ -103,9 +108,14 @@ class BetterAuthService {
     final cookie = await _storage.read(key: _cookieStorageKey);
     if (cookie == null || cookie.isEmpty) return;
 
+    final headers = <String, String>{
+      'Cookie': cookie,
+      'Accept': 'application/json',
+    };
+    if (!kIsWeb) headers['Origin'] = _baseUrl;
     final response = await _client.post(
       Uri.parse('$_baseUrl/api/auth/delete-user'),
-      headers: {'Cookie': cookie, 'Accept': 'application/json'},
+      headers: headers,
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final payload = _decode(response.body);
@@ -120,9 +130,11 @@ class BetterAuthService {
     final cookie = await _storage.read(key: _cookieStorageKey);
     if (cookie != null) {
       try {
+        final headers = <String, String>{'Cookie': cookie};
+        if (!kIsWeb) headers['Origin'] = _baseUrl;
         await _client.post(
           Uri.parse('$_baseUrl/api/auth/sign-out'),
-          headers: {'Cookie': cookie},
+          headers: headers,
         );
       } catch (_) {
         // Local Firebase sign-out must still complete if the network is offline.
