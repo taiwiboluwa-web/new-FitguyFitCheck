@@ -1247,7 +1247,9 @@ export const notifyOrderParticipants = onDocumentWritten("orders/{orderId}", asy
     });
   }
 });
-\n\n/** Exchange a Better Auth session for a Firebase custom token.
+
+
+/** Exchange a Better Auth session for a Firebase custom token.
  *
  * The Better Auth cookie is validated by the deployed Better Auth API before
  * any Firebase token is minted. Existing Firebase accounts are never silently
@@ -1260,14 +1262,13 @@ export const exchangeBetterAuthSession = onCall(async (request) => {
   if (
     !["better-auth.session_token", "__Secure-better-auth.session_token",
       "__Host-better-auth.session_token"].includes(cookieName) ||
-    sessionCookie.includes("\\r") ||
-    sessionCookie.includes("\\n")
+    /[\r\n]/.test(sessionCookie)
   ) {
     throw new HttpsError("unauthenticated", "Your authentication session is invalid. Please sign in again.");
   }
 
   const authBaseUrl = "https://fitcheck-one-theta.vercel.app";
-  const sessionResponse = await fetch(`${authBaseUrl}/api/auth/get-session`, {
+  const sessionResponse = await fetch(\`\${authBaseUrl}/api/auth/get-session\`, {
     method: "GET",
     headers: {
       cookie: sessionCookie,
