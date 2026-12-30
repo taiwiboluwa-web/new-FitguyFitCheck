@@ -112,21 +112,25 @@ class _SignUpScreenState extends State<SignUpScreen> {
       final email = _email.text.trim();
       final password = _password.text;
       if (_isLogin) {
-        // Keep existing Firebase email/password accounts working. New Better Auth
-        // accounts fall through to the Better Auth + Firebase custom-token bridge.
+        // Better Auth is the primary email/password identity provider. The
+        // Firebase fallback exists only for accounts created before this
+        // migration; it preserves those users without bypassing Better Auth
+        // for newly registered accounts.
         try {
-          await FirebaseAuth.instance.signInWithEmailAndPassword(
+          await BetterAuthService.instance.signIn(
             email: email,
             password: password,
           );
-          return;
-        } on FirebaseAuthException catch (error) {
-          if (!const {'user-not-found', 'wrong-password', 'invalid-credential'}
-              .contains(error.code)) {
-            rethrow;
+        } on BetterAuthException catch (betterAuthError) {
+          try {
+            await FirebaseAuth.instance.signInWithEmailAndPassword(
+              email: email,
+              password: password,
+            );
+          } on FirebaseAuthException {
+            rethrow betterAuthError;
           }
         }
-        await BetterAuthService.instance.signIn(email: email, password: password);
       } else {
         final fullName = '${_firstName.text.trim()} ${_lastName.text.trim()}'.trim();
         await BetterAuthService.instance.signUp(
