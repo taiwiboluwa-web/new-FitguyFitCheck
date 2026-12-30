@@ -57,6 +57,9 @@ export const auth = betterAuth({
     "http://localhost:3000",
     "http://localhost:5000",
   ],
+  user: {
+    deleteUser: { enabled: true },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

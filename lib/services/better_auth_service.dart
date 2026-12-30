@@ -99,6 +99,23 @@ class BetterAuthService {
     }
   }
 
+  Future<void> deleteAccount() async {
+    final cookie = await _storage.read(key: _cookieStorageKey);
+    if (cookie == null || cookie.isEmpty) return;
+
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/api/auth/delete-user'),
+      headers: {'Cookie': cookie, 'Accept': 'application/json'},
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final payload = _decode(response.body);
+      throw BetterAuthException(
+        _readMessage(payload) ?? 'The Better Auth account could not be deleted.',
+      );
+    }
+    await _storage.delete(key: _cookieStorageKey);
+  }
+
   Future<void> signOut() async {
     final cookie = await _storage.read(key: _cookieStorageKey);
     if (cookie != null) {

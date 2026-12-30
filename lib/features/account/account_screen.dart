@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/notification_service.dart';
+import '../../services/better_auth_service.dart';
 import '../fitcheck/measurement_profile_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -149,7 +150,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await FirebaseAuth.instance.signOut();
+      await BetterAuthService.instance.signOut();
       if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -183,6 +184,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     setState(() => _busy = true);
     try {
       await FirebaseFunctions.instanceFor(region: 'africa-south1').httpsCallable('deleteMyAccount').call();
+      await BetterAuthService.instance.deleteAccount();
       await FirebaseAuth.instance.signOut();
       if (mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);

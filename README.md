@@ -104,6 +104,7 @@ This command applies Better Auth's core user, account, session and verification 
 - Existing Firebase email/password users are tried first during login, preserving their current credentials.
 - Google, Apple and phone authentication remain on the existing Firebase providers.
 - The custom-token bridge deliberately refuses to auto-link an existing Firebase account by matching email alone. That would permit account takeover when an unverified Better Auth address matches another person's Firebase account. Existing provider accounts must continue using their original provider until an explicit, authenticated account-linking flow is added.
+- Better Auth account deletion is enabled and the account screen revokes its Better Auth identity when the Firebase account deletion succeeds; sign-out clears both session systems.
 - The Vercel web build currently uses `FITCHECK_DEMO=true`; its visible preview signup journey remains a simulation. The deployed Better Auth API is available, while the native Flutter app uses the real Better Auth + Firebase bridge.
 
 ### Deployment
