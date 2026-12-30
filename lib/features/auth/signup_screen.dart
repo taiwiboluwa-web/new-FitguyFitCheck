@@ -128,7 +128,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               password: password,
             );
           } on FirebaseAuthException {
-            rethrow betterAuthError;
+            throw betterAuthError;
           }
         }
       } else {
