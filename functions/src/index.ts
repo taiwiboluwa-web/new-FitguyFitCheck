@@ -1261,7 +1261,7 @@ export const notifyOrderParticipants = onDocumentWritten("orders/{orderId}", asy
  * linked by email: a conflicting legacy identity is rejected to prevent
  * account takeover. Existing Firebase sign-in providers remain available.
  */
-export const exchangeBetterAuthSession = onCall(async (request) => {
+export const exchangeBetterAuthSession = onCall({ region: "africa-south1" }, async (request) => {
   const sessionCookie = asText(request.data?.sessionCookie, "session cookie", 4096);
   const cookieName = sessionCookie.slice(0, sessionCookie.indexOf("="));
   if (
