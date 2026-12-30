@@ -264,7 +264,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     ),
                     const SizedBox(height: 7),
                     Text(
-                      _isLogin ? 'Log in to continue your FitCheck journey.' : 'Enter your personal data to create your account.',
+                      _isLogin ? 'Sign in securely to continue your FitCheck journey.' : 'Enter your personal data to create your account.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 11, color: Color(0xFFAAA2AD)),
                     ),
