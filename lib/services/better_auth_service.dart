@@ -81,7 +81,7 @@ class BetterAuthService {
       if (token == null || token.isEmpty) {
         throw BetterAuthException('FitCheck could not establish your app session.');
       }
-      return FirebaseAuth.instance.signInWithCustomToken(token);
+      return await FirebaseAuth.instance.signInWithCustomToken(token);
     } on FirebaseFunctionsException catch (error) {
       throw BetterAuthException(
         error.message ?? 'Your account could not be connected to FitCheck.',
