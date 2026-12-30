@@ -1,0 +1,16 @@
+{
+  "name": "fitcheck-auth-api",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.32",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@types/pg": "^8.15.5"
+  }
+}

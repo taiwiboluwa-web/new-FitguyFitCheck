@@ -1247,3 +1247,88 @@ export const notifyOrderParticipants = onDocumentWritten("orders/{orderId}", asy
     });
   }
 });
+\n\n/** Exchange a Better Auth session for a Firebase custom token.
+ *
+ * The Better Auth cookie is validated by the deployed Better Auth API before
+ * any Firebase token is minted. Existing Firebase accounts are never silently
+ * linked by email: a conflicting legacy identity is rejected to prevent
+ * account takeover. Existing Firebase sign-in providers remain available.
+ */
+export const exchangeBetterAuthSession = onCall(async (request) => {
+  const sessionCookie = asText(request.data?.sessionCookie, "session cookie", 4096);
+  const cookieName = sessionCookie.slice(0, sessionCookie.indexOf("="));
+  if (
+    !["better-auth.session_token", "__Secure-better-auth.session_token",
+      "__Host-better-auth.session_token"].includes(cookieName) ||
+    sessionCookie.includes("\\r") ||
+    sessionCookie.includes("\\n")
+  ) {
+    throw new HttpsError("unauthenticated", "Your authentication session is invalid. Please sign in again.");
+  }
+
+  const authBaseUrl = "https://fitcheck-one-theta.vercel.app";
+  const sessionResponse = await fetch(`${authBaseUrl}/api/auth/get-session`, {
+    method: "GET",
+    headers: {
+      cookie: sessionCookie,
+      origin: authBaseUrl,
+      accept: "application/json",
+    },
+    cache: "no-store",
+  });
+
+  if (!sessionResponse.ok) {
+    throw new HttpsError("unauthenticated", "Your authentication session has expired. Please sign in again.");
+  }
+
+  const sessionPayload = await sessionResponse.json() as {
+    user?: { id?: string; email?: string; name?: string; emailVerified?: boolean };
+  };
+  const user = sessionPayload.user;
+  const uid = user?.id?.trim();
+  const email = user?.email?.trim().toLowerCase();
+
+  if (!uid || !email || uid.length > 128 || !email.includes("@")) {
+    throw new HttpsError("unauthenticated", "The Better Auth session does not contain a valid user.");
+  }
+
+  let firebaseUser: import("firebase-admin/auth").UserRecord;
+  try {
+    firebaseUser = await getAuth().getUser(uid);
+    if (firebaseUser.email?.toLowerCase() !== email) {
+      throw new HttpsError("failed-precondition", "This FitCheck identity is already linked to a different email.");
+    }
+  } catch (error) {
+    if (error instanceof HttpsError) throw error;
+    if ((error as { code?: string }).code !== "auth/user-not-found") throw error;
+
+    try {
+      const existingByEmail = await getAuth().getUserByEmail(email);
+      if (existingByEmail.uid !== uid) {
+        throw new HttpsError(
+          "failed-precondition",
+          "This email already belongs to an existing FitCheck sign-in. Use your original Google, Apple, phone or Firebase login method.",
+        );
+      }
+      firebaseUser = existingByEmail;
+    } catch (lookupError) {
+      if (lookupError instanceof HttpsError) throw lookupError;
+      if ((lookupError as { code?: string }).code !== "auth/user-not-found") throw lookupError;
+      firebaseUser = await getAuth().createUser({
+        uid,
+        email,
+        displayName: user?.name?.trim() || undefined,
+        emailVerified: user?.emailVerified === true,
+      });
+    }
+  }
+
+  if (firebaseUser.disabled) {
+    throw new HttpsError("permission-denied", "This FitCheck account is disabled.");
+  }
+
+  const firebaseCustomToken = await getAuth().createCustomToken(firebaseUser.uid, {
+    betterAuthUserId: uid,
+  });
+  return { firebaseCustomToken, uid: firebaseUser.uid };
+});

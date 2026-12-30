@@ -70,3 +70,51 @@ The Avatar Atelier now links to a guided three-view camera capture flow:
 The current scan capture and private storage flow is implemented, but the AI body-measurement inference service and calibrated 3D reconstruction are **not connected yet**. New scans are deliberately marked `awaiting_ai_service`; the app does not invent bust, hip, arm, leg or other measurements. A production integration still needs a validated multi-view body-measurement provider, confidence scores, customer review/correction, and a trusted server-side processor using Firebase Admin credentials. The customer must approve any measurement sharing with a tailor.
 
 Style cards now open a garment detail view. The first-stage try-on chooses the closest available Ara outfit preset based on the listing category. It is an approximate silhouette preview, not an exact reconstruction of the tailor's sample, fabric texture, or physical cloth drape. Exact listing-to-avatar garment fitting requires a 3D garment asset (or a supported garment reconstruction service) for each listing.
+
+
+## Better Auth + Firebase identity bridge
+
+FitCheck now uses Better Auth for email/password authentication, backed by a dedicated Neon PostgreSQL database. The Better Auth HTTP API is served from the Vercel project at `/api/auth/*`. The Flutter client calls Better Auth for email/password sign-up and sign-in, then exchanges the validated Better Auth session for a Firebase custom token through the `exchangeBetterAuthSession` callable function. This keeps existing Firestore, Storage, Cloud Functions, bookings and user-profile authorization on Firebase Auth.
+
+### Configuration
+
+The Vercel project has server-side environment variables for:
+
+- `DATABASE_URL` — Neon PostgreSQL connection string (sensitive).
+- `BETTER_AUTH_SECRET` — 64-character high-entropy secret (sensitive).
+- `BETTER_AUTH_URL` — canonical FitCheck Vercel origin.
+
+Optional Google and GitHub OAuth providers are enabled only when both matching client ID and client secret variables are configured. No OAuth credentials were present when this integration was prepared. Do not add secrets to source control or Flutter `--dart-define` values.
+
+For local development, copy `.env.example` to `.env` and supply private values. Install the root Node dependencies with `npm install`.
+
+### Database schema
+
+The Better Auth configuration uses the built-in PostgreSQL/Kysely adapter through `pg.Pool`. Apply its schema from the repository root with:
+
+```bash
+npx auth@latest migrate --yes
+```
+
+This command applies Better Auth's core user, account, session and verification tables to the Neon `fitcheck_auth` database. Do not run it against the Firestore project.
+
+### Flutter integration and account safety
+
+- New email/password sign-ups use Better Auth and then create a Firebase identity with the same Better Auth user ID.
+- Existing Firebase email/password users are tried first during login, preserving their current credentials.
+- Google, Apple and phone authentication remain on the existing Firebase providers.
+- The custom-token bridge deliberately refuses to auto-link an existing Firebase account by matching email alone. That would permit account takeover when an unverified Better Auth address matches another person's Firebase account. Existing provider accounts must continue using their original provider until an explicit, authenticated account-linking flow is added.
+- The Vercel web build currently uses `FITCHECK_DEMO=true`; its visible preview signup journey remains a simulation. The deployed Better Auth API is available, while the native Flutter app uses the real Better Auth + Firebase bridge.
+
+### Deployment
+
+Vercel automatically deploys the Better Auth API route from the repository's production branch. Deploy the Firebase bridge after installing the repository's Functions dependencies and authenticating the Firebase CLI:
+
+```bash
+cd functions
+npm install
+npm run build
+firebase deploy --only functions:exchangeBetterAuthSession
+```
+
+The bridge uses the existing Firebase project `fitcheck-403da` and region `africa-south1`. No new Firebase project is created.

@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/constants/app_constants.dart';
 import '../fitcheck/fitcheck_screens.dart';
 import 'phone_auth_screen.dart';
+import '../../services/better_auth_service.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key, this.demoMode = false});
@@ -107,19 +108,35 @@ class _SignUpScreenState extends State<SignUpScreen> {
         _openDemoRoleSelection('Email');
         return;
       }
-      final credential = _isLogin
-          ? await FirebaseAuth.instance.signInWithEmailAndPassword(
-              email: _email.text.trim(),
-              password: _password.text,
-            )
-          : await FirebaseAuth.instance.createUserWithEmailAndPassword(
-              email: _email.text.trim(),
-              password: _password.text,
-            );
-      if (!_isLogin) {
+
+      final email = _email.text.trim();
+      final password = _password.text;
+      if (_isLogin) {
+        // Keep existing Firebase email/password accounts working. New Better Auth
+        // accounts fall through to the Better Auth + Firebase custom-token bridge.
+        try {
+          await FirebaseAuth.instance.signInWithEmailAndPassword(
+            email: email,
+            password: password,
+          );
+          return;
+        } on FirebaseAuthException catch (error) {
+          if (!const {'user-not-found', 'wrong-password', 'invalid-credential'}
+              .contains(error.code)) {
+            rethrow;
+          }
+        }
+        await BetterAuthService.instance.signIn(email: email, password: password);
+      } else {
         final fullName = '${_firstName.text.trim()} ${_lastName.text.trim()}'.trim();
-        if (fullName.isNotEmpty) await credential.user?.updateDisplayName(fullName);
+        await BetterAuthService.instance.signUp(
+          name: fullName,
+          email: email,
+          password: password,
+        );
       }
+    } on BetterAuthException catch (error) {
+      if (mounted) setState(() => _error = error.message);
     } on FirebaseAuthException catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
     } catch (_) {
