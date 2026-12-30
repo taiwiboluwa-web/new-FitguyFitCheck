@@ -192,6 +192,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           const SnackBar(content: Text('Your FitCheck account deletion has been processed.')),
         );
       }
+    } on BetterAuthException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Your FitCheck data was deleted, but Better Auth credential cleanup needs support: ${error.message}')),
+        );
+      }
     } on FirebaseFunctionsException catch (error) {
       if (mounted) {
         final message = error.code == 'failed-precondition'

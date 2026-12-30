@@ -1215,6 +1215,11 @@ export const deleteMyAccount = onCall(async (request) => {
   await db.recursiveDelete(db.collection("users").doc(uid));
   await db.recursiveDelete(db.collection("tailors").doc(uid));
   await db.recursiveDelete(db.collection("tailor_applications").doc(uid));
+  // Keep a server-only tombstone so a surviving Better Auth credential cannot
+  // recreate a deleted Firebase identity through the custom-token bridge.
+  await db.collection("deleted_auth_identities").doc(uid).set({
+    deletedAt: FieldValue.serverTimestamp(),
+  });
   await getAuth().deleteUser(uid);
   return { deleted: true };
 });
@@ -1291,6 +1296,11 @@ export const exchangeBetterAuthSession = onCall(async (request) => {
 
   if (!uid || !email || uid.length > 128 || !email.includes("@")) {
     throw new HttpsError("unauthenticated", "The Better Auth session does not contain a valid user.");
+  }
+
+  const deletedIdentity = await db.collection("deleted_auth_identities").doc(uid).get();
+  if (deletedIdentity.exists) {
+    throw new HttpsError("permission-denied", "This FitCheck account has been deleted.");
   }
 
   let firebaseUser: import("firebase-admin/auth").UserRecord;
