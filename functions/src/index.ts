@@ -1268,7 +1268,7 @@ export const exchangeBetterAuthSession = onCall(async (request) => {
   }
 
   const authBaseUrl = "https://fitcheck-one-theta.vercel.app";
-  const sessionResponse = await fetch(\`\${authBaseUrl}/api/auth/get-session\`, {
+  const sessionResponse = await fetch(authBaseUrl + "/api/auth/get-session", {
     method: "GET",
     headers: {
       cookie: sessionCookie,
